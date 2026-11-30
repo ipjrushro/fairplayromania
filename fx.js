@@ -64,11 +64,11 @@ const H=mk(cv,hero,60,9),N=innerWidth<800?350:900,pos=new Float32Array(N*3),col=
 const pal=[[0,.89,.81],[0,.89,.81],[0,.89,.81],[1,.16,.3],[.16,.42,1]];
 for(let i=0;i<N;i++){pos.set([(Math.random()-.5)*26,(Math.random()-.5)*14,(Math.random()-.5)*16],i*3);col.set(pal[Math.random()*5|0],i*3);spd[i]=.3+Math.random()*.9}
 const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));pg.setAttribute('color',new THREE.BufferAttribute(col,3));
-const pts=new THREE.Points(pg,new THREE.PointsMaterial({size:.22,map:dot,vertexColors:true,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending}));H.s.add(pts);
+const pts=new THREE.Points(pg,new THREE.PointsMaterial({size:.38,map:dot,vertexColors:true,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));H.s.add(pts);
 const RN=innerWidth<800?60:180,rp=new Float32Array(RN*6);
 for(let i=0;i<RN;i++){const x=(Math.random()-.5)*28,y=(Math.random()-.5)*16,z=(Math.random()-.5)*14;rp.set([x,y,z,x,y-.7,z],i*6)}
 const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(rp,3));
-H.s.add(new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0x5ff4e8,transparent:true,opacity:.22,blending:THREE.AdditiveBlending})));
+H.s.add(new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0x5ff4e8,transparent:true,opacity:.35,blending:THREE.AdditiveBlending})));
 
 /* join: nod 3D wireframe */
 const jb=document.querySelector('.join-banner'),jc=document.createElement('canvas');jc.id='fxJoin';jb.prepend(jc);
