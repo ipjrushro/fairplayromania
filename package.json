@@ -1,0 +1,9 @@
+{
+  "name": "fairplay-roleplay-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FairPlay Roleplay landing page",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050b0d">
+  <meta name="description" content="FairPlay Roleplay — Orașul e al tău. Scrie-ți povestea.">
+  <title>FairPlay Roleplay — Orașul e al tău</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="FairPlay acasă">
+      <span class="brand-mark">FP</span><span>FAIRPLAY</span>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Deschide meniul">☰</button>
+    <nav class="nav" id="nav">
+      <a class="active" href="#acasa">Acasă</a>
+      <a href="#departamente">Departamente</a>
+      <a href="#evenimente">Evenimente</a>
+      <a href="#media">Media</a>
+      <a href="#magazin">Magazin</a>
+      <a href="#regulament">Regulament</a>
+      <a href="#staff">Staff</a>
+    </nav>
+    <div class="actions">
+      <a class="btn btn-primary" href="#joaca">▷ <span>Joacă</span></a>
+      <button class="icon-btn" id="themeToggle" aria-label="Schimbă tema">☼</button>
+      <a class="btn btn-outline" href="#" id="discordLogin">◉ <span>Login cu Discord</span></a>
+    </div>
+  </header>
+
+  <main id="acasa">
+    <section class="hero">
+      <div class="hero-shade"></div>
+      <div class="hero-content">
+        <div class="eyebrow"><span class="pulse"></span> FairPlay Roleplay</div>
+        <h1>ORAȘUL E AL TĂU.<br><em>SCRIE-ȚI</em><br>POVESTEA.</h1>
+        <p class="intro">Mafii, poliție, DIICOT, business-uri și evenimente în fiecare săptămână. Intră pe server și fă-ți un nume în oraș.</p>
+        <div class="hero-buttons">
+          <a class="btn btn-primary btn-large" href="#joaca">▷ <span>Joacă acum</span></a>
+          <a class="btn btn-outline btn-large" href="#" id="discordCta">◉ <span>Intră pe Discord</span></a>
+        </div>
+        <a class="new-player" href="/cum-intri.html">ⓘ <span>Ești nou pe FairPlay? Vezi cum intri pe server</span> <b>→</b></a>
+      </div>
+
+      <aside class="event-card" id="evenimente">
+        <div class="event-title"><span>ϟ</span> ACUM ÎN ORAȘ</div>
+        <div class="event-row"><span>Eveniment: <strong>RAID</strong></span><strong>Azi · 20:30</strong></div>
+        <a href="#evenimente">Toate evenimentele <b>→</b></a>
+      </aside>
+      <div class="hero-bottom">
+        <div class="feature"><span class="feature-icon">♧</span><div><strong>Comunitate activă</strong><small>Jucători serioși, roleplay de calitate</small></div></div>
+        <div class="feature"><span class="feature-icon">⬡</span><div><strong>Sisteme avansate</strong><small>Poliție, DIICOT, mafii, business-uri</small></div></div>
+        <div class="feature"><span class="feature-icon">▦</span><div><strong>Evenimente săptămânale</strong><small>Acțiuni unice și premii speciale</small></div></div>
+        <div class="feature"><span class="feature-icon">▤</span><div><strong>Server stabil</strong><small>Performanță și suport constant</small></div></div>
+      </div>
+    </section>
+  </main>
+  <script src="/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+</body>
+</html>

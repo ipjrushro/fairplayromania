@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050b0d">
+  <meta name="description" content="Află cum intri pe serverul FairPlay Roleplay.">
+  <title>Cum intri pe FairPlay — FairPlay Roleplay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/guide.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="FairPlay acasă"><span class="brand-mark">FP</span><span>FAIRPLAY</span></a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Deschide meniul">☰</button>
+    <nav class="nav" id="nav">
+      <a href="/">Acasă</a><a href="/#departamente">Departamente</a><a href="/#evenimente">Evenimente</a>
+      <a href="/#media">Media</a><a href="/#magazin">Magazin</a><a href="/#regulament">Regulament</a><a href="/#staff">Staff</a>
+    </nav>
+    <div class="actions">
+      <a class="btn btn-primary" href="#conectare">▷ <span>Joacă</span></a>
+      <a class="btn btn-outline" href="#" id="discordLogin">◉ <span>Login cu Discord</span></a>
+    </div>
+  </header>
+
+  <main class="guide-page">
+    <section class="guide-wrap">
+      <div class="guide-eyebrow"><span class="pulse"></span> BUN VENIT ÎN ORAȘ</div>
+      <h1>CUM INTRI PE <em>FAIRPLAY</em></h1>
+      <p class="guide-lead">Urmează pașii de mai jos și pregătește-te să-ți începi povestea. Ne vedem în oraș!</p>
+
+      <section class="connect-panel" id="conectare">
+        <div>
+          <span class="panel-kicker">EȘTI GATA DE JOC?</span>
+          <h2>Intră direct pe server</h2>
+          <p>Pornește FiveM și folosește codul de conectare.</p>
+        </div>
+        <div class="connect-actions">
+          <a class="btn btn-primary btn-large" href="#" id="playButton">▷ Joacă acum</a>
+          <div class="connect-code">
+            <small>SAU INTRODU ÎN FIVEM, F8:</small>
+            <code id="connectCommand">connect COD_SERVER</code>
+            <button type="button" class="copy-btn" id="copyConnect">Copiază comanda</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="steps">
+        <article class="step-card">
+          <span class="step-number">01</span>
+          <div><h2>Ai nevoie de GTA V pe PC</h2><p>Asigură-te că ai o copie validă de Grand Theft Auto V instalată pe calculator. FiveM nu este disponibil pentru console.</p></div>
+        </article>
+        <article class="step-card">
+          <span class="step-number">02</span>
+          <div><h2>Instalează FiveM</h2><p>Descarcă FiveM de pe <a href="https://fivem.net/" target="_blank" rel="noopener">site-ul oficial fivem.net</a>, instalează-l și pornește aplicația.</p></div>
+        </article>
+        <article class="step-card">
+          <span class="step-number">03</span>
+          <div><h2>Conectează-te la FairPlay</h2><p>Apasă pe „Joacă acum”. Dacă jocul nu pornește automat, deschide FiveM, apasă F8 și introdu comanda de conectare afișată mai sus.</p></div>
+        </article>
+        <article class="step-card">
+          <span class="step-number">04</span>
+          <div><h2>Intră pe Discord</h2><p>Alătură-te comunității FairPlay pentru anunțuri, suport, regulament și informații despre activitățile din oraș.</p><a class="inline-link" href="#" id="discordInvite">Intră pe serverul de Discord ↗</a></div>
+        </article>
+        <article class="step-card">
+          <span class="step-number">05</span>
+          <div><h2>Citește regulamentul</h2><p>Înainte să începi roleplay-ul, citește regulamentul comunității și respectă indicațiile staff-ului.</p><a class="inline-link" href="/#regulament">Consultă regulamentul ↗</a></div>
+        </article>
+        <article class="step-card">
+          <span class="step-number">06</span>
+          <div><h2>Leagă-ți contul de site</h2><p>Autentifică-te cu Discord pentru a-ți accesa profilul FairPlay și funcționalitățile care vor fi disponibile în contul tău.</p><a class="inline-link" href="#" id="accountLogin">Conectează-te cu Discord ↗</a></div>
+        </article>
+      </div>
+
+      <aside class="help-panel">
+        <div class="help-icon">!</div>
+        <div><h2>Ai întâmpinat o problemă?</h2>
+          <ul>
+            <li><strong>FiveM nu pornește?</strong> Deschide mai întâi FiveM, apoi încearcă din nou comanda de conectare.</li>
+            <li><strong>Rămâi blocat la încărcare?</strong> Închide FiveM și repornește-l. Verifică dacă GTA V este actualizat.</li>
+            <li><strong>Ai nevoie de ajutor?</strong> Intră pe Discord și solicită sprijinul echipei FairPlay.</li>
+          </ul>
+        </div>
+      </aside>
+      <a class="back-home" href="/">← Înapoi la pagina principală</a>
+    </section>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/script.js"></script>
+  <script>
+    // Complete these two values when the FairPlay server connection code and Discord invite are available.
+    const FAIRPLAY_CONNECT_COMMAND = 'connect COD_SERVER';
+    const FAIRPLAY_DISCORD_INVITE = '';
+    document.getElementById('connectCommand').textContent = FAIRPLAY_CONNECT_COMMAND;
+    document.getElementById('copyConnect').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(FAIRPLAY_CONNECT_COMMAND);
+      document.getElementById('copyConnect').textContent = 'Copiat!';
+    });
+    document.getElementById('playButton').addEventListener('click', event => {
+      event.preventDefault();
+      if (FAIRPLAY_CONNECT_COMMAND.includes('COD_SERVER')) {
+        alert('Comanda de conectare FairPlay trebuie completată cu codul serverului.');
+      } else {
+        window.location.href = 'fivem://' + FAIRPLAY_CONNECT_COMMAND;
+      }
+    });
+    ['discordInvite'].forEach(id => document.getElementById(id).addEventListener('click', event => {
+      if (!FAIRPLAY_DISCORD_INVITE) {
+        event.preventDefault();
+        alert('Linkul de Discord FairPlay va fi adăugat aici.');
+      } else {
+        event.currentTarget.href = FAIRPLAY_DISCORD_INVITE;
+      }
+    }));
+  </script>
+</body>
+</html>
