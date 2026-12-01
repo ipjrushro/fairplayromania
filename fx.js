@@ -25,7 +25,7 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.targ
 R.forEach(([s,t])=>$(s).forEach((el,i)=>{el.dataset.r=t;el.style.setProperty('--d',(i%4)*.09+'s');io.observe(el)}));
 
 /* tilt 3D + glare */
-if(FINE&&!RM)$('.platform-card,.mafia-feature,.event-card,.events-column,.news-featured,.mini-stats article,.info-panel').forEach(el=>{
+if(FINE&&!RM)$('.platform-card,.mafia-feature,.events-column,.news-featured,.mini-stats article,.info-panel').forEach(el=>{
  el.classList.add('tilt');const g=document.createElement('span');g.className='glare';el.append(g);
  const lift=el.matches('.platform-card')?-8:0;
  el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
