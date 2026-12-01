@@ -33,15 +33,80 @@ const loginButtons = [
 ].filter(Boolean);
 
 function showLoggedIn(user) {
-  const label = user?.user_metadata?.full_name ||
-    user?.user_metadata?.name ||
-    user?.email ||
-    'Contul meu';
+  const meta = user?.user_metadata || {};
+  const label = meta.custom_claims?.global_name || meta.full_name || meta.name || user?.email || 'Contul meu';
+  const avatarUrl = meta.avatar_url || '';
 
-  loginButtons.forEach(button => {
-    button.textContent = `Cont: ${label}`;
-    button.setAttribute('aria-label', 'Apasă pentru deconectare');
-  });
+  const makeAvatar = () => {
+    const box = document.createElement('span');
+    box.className = 'acc-avatar';
+    if (avatarUrl) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.src = avatarUrl;
+      img.onerror = () => { img.remove(); box.textContent = label.charAt(0).toUpperCase(); };
+      box.append(img);
+    } else {
+      box.textContent = label.charAt(0).toUpperCase();
+    }
+    return box;
+  };
+
+  const topBtn = document.getElementById('discordLogin');
+  if (topBtn) {
+    topBtn.classList.add('account');
+    topBtn.setAttribute('aria-label', 'Meniu cont');
+    topBtn.setAttribute('aria-haspopup', 'true');
+    const name = document.createElement('span');
+    name.className = 'acc-name';
+    name.textContent = label;
+    const chev = document.createElement('i');
+    chev.className = 'acc-chev';
+    chev.textContent = '▾';
+    topBtn.replaceChildren(makeAvatar(), name, chev);
+
+    if (!document.getElementById('accMenu')) {
+      const menu = document.createElement('div');
+      menu.className = 'acc-menu';
+      menu.id = 'accMenu';
+      const head = document.createElement('div');
+      head.className = 'acc-head';
+      const info = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = label;
+      const small = document.createElement('small');
+      small.textContent = 'Conectat prin Discord';
+      info.append(strong, small);
+      head.append(makeAvatar(), info);
+      const out = document.createElement('button');
+      out.className = 'acc-out';
+      out.type = 'button';
+      out.textContent = 'Deconectare';
+      out.addEventListener('click', signOutNow);
+      menu.append(head, out);
+      topBtn.parentElement.append(menu);
+      document.addEventListener('click', e => {
+        if (!menu.contains(e.target) && !topBtn.contains(e.target)) {
+          menu.classList.remove('open');
+          topBtn.classList.remove('open');
+        }
+      });
+    }
+  }
+
+  const cta = document.getElementById('discordCta');
+  if (cta) {
+    cta.textContent = '✓ Ești conectat';
+    cta.setAttribute('aria-label', 'Ești conectat cu Discord');
+  }
+}
+
+async function signOutNow() {
+  if (!fairplaySupabase) return;
+  const { error } = await fairplaySupabase.auth.signOut();
+  if (error) alert('Deconectarea nu a reușit: ' + error.message);
+  else location.reload();
 }
 
 async function saveProfile(user) {
@@ -76,9 +141,12 @@ async function handleLoginClick(event) {
   const { data } = await fairplaySupabase.auth.getSession();
 
   if (data.session) {
-    const { error } = await fairplaySupabase.auth.signOut();
-    if (error) alert('Deconectarea nu a reușit: ' + error.message);
-    else location.reload();
+    // Logat: butonul din meniu deschide dropdown-ul, butonul din hero nu face nimic.
+    if (event.currentTarget.id === 'discordLogin') {
+      const menu = document.getElementById('accMenu');
+      const open = menu?.classList.toggle('open');
+      event.currentTarget.classList.toggle('open', !!open);
+    }
     return;
   }
 
