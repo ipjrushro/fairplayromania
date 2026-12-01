@@ -312,7 +312,7 @@
     if (!item) return;
     const isAccept = status === 'approved';
     const promptText = isAccept
-      ? `Confirmi acceptarea aplicației ${item.applicationTypeLabel} pentru ${item.username}?`
+      ? `Confirmi acceptarea aplicației ${item.applicationTypeLabel} pentru ${item.username}?\n\nImportant: acceptarea NU acordă automat gradul Helper în Teste și nu modifică rolurile Discord. Gradul se acordă separat după test, din Discord sau Management Staff.`
       : `Confirmi respingerea aplicației pentru ${item.username}?`;
     if (!window.confirm(promptText)) return;
     const reviewerNote = window.prompt('Notă internă pentru istoricul Conducerii (opțional):', '') || '';
@@ -323,7 +323,7 @@
       const result = await api('/api/admin/applications/update', { method: 'POST', body: { id, status, reviewerNote, candidateMessage } });
       const notification = result.notification || {};
       if (notification.dmStatus === 'sent') {
-        notify(`${isAccept ? 'Aplicația a fost acceptată' : 'Aplicația a fost respinsă'}. Mesajul privat a fost trimis${notification.logStatus === 'sent' ? ' și decizia a fost înregistrată în canal' : ''}.`);
+        notify(`${isAccept ? 'Aplicația a fost acceptată. Gradul NU a fost acordat automat; se atribuie separat după test.' : 'Aplicația a fost respinsă.'} Mesajul privat a fost trimis${notification.logStatus === 'sent' ? ' și decizia a fost înregistrată în canal' : ''}.`);
       } else {
         notify(`Decizia a fost salvată, dar DM-ul nu a putut fi trimis: ${notification.dmError || 'verifică setările botului și mesajele private ale candidatului.'}`, 'error');
       }

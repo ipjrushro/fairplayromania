@@ -32,10 +32,10 @@ const STAFF_GRADES = [
 const GRADE_BY_KEY = new Map(STAFF_GRADES.map(grade => [grade.key, grade]));
 const DEFAULT_GRADE_ROLE_MAP = Object.fromEntries(STAFF_GRADES.map(grade => [grade.key, grade.defaultRoleId]));
 const STAFF_APPLICATION_TYPES = [
-  { key: 'helper', label: 'Helper', assignedGrade: 'helper_in_teste', defaultOpen: true },
-  { key: 'helper_advanced', label: 'Helper Avansat', assignedGrade: 'helper_avansat', defaultOpen: false },
-  { key: 'moderator', label: 'Moderator', assignedGrade: 'moderator', defaultOpen: false },
-  { key: 'reentry', label: 'Reintrare Staff', assignedGrade: null, defaultOpen: true }
+  { key: 'helper', label: 'Helper', defaultOpen: true },
+  { key: 'helper_advanced', label: 'Helper Avansat', defaultOpen: false },
+  { key: 'moderator', label: 'Moderator', defaultOpen: false },
+  { key: 'reentry', label: 'Reintrare Staff', defaultOpen: true }
 ];
 const APPLICATION_TYPE_BY_KEY = new Map(STAFF_APPLICATION_TYPES.map(item => [item.key, item]));
 // Destinații Discord furnizate de conducerea FairPlay: canal de evidență și chat pentru programarea testelor.
@@ -1388,23 +1388,11 @@ async function handleAdminApi(req, res, pathname) {
       if (!application) return sendJson(res, 404, { error: 'Aplicația nu a fost găsită.' });
       if (application.status !== 'pending') return sendJson(res, 409, { error: 'Această aplicație a fost deja soluționată.' });
 
-      let assignedGrade = null;
-      if (status === 'approved') {
-        const applicationType = APPLICATION_TYPE_BY_KEY.get(application.application_type);
-        if (applicationType?.assignedGrade) assignedGrade = applicationType.assignedGrade;
-        else {
-          const previousLabel = String(application.payload?.previousGrade || '');
-          assignedGrade = STAFF_GRADES.find(grade => grade.group === 'staff' && grade.label === previousLabel)?.key || 'staff_member';
-        }
-        await supabaseRest('staff_access', 'on_conflict=user_id', {
-          method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
-          body: {
-            user_id: application.user_id, access_mode: 'site', site_role: 'staff', site_grade: assignedGrade,
-            note: `Acceptat prin aplicația ${APPLICATION_TYPE_BY_KEY.get(application.application_type)?.label || application.application_type}.`,
-            updated_by: manager.user.id, updated_at: new Date().toISOString()
-          }
-        });
-      }
+      // Acceptarea unei aplicații NU acordă automat un grad sau acces Staff pe site.
+      // Candidatul primește doar verdictul și instrucțiunile pentru testare; gradul real
+      // este recunoscut după atribuirea rolului corespunzător în Discord sau printr-o
+      // decizie separată, explicită, în Management Staff.
+      const assignedGrade = null;
 
       const reviewedAt = new Date().toISOString();
       await supabaseRest('staff_applications', `id=eq.${encodeURIComponent(id)}`, {
