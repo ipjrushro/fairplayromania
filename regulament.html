@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070d10">
-  <meta name="description" content="Regulamentul oficial FairPlay Romania Roleplay. Navighează rapid printre reguli, caută subiecte și consultă prevederile comunității.">
-  <title>Regulament General — FairPlay Roleplay</title>
+  <meta name="description" content="Regulamentul oficial și grila de sancțiuni FairPlay Romania Roleplay. Navighează printre reguli, caută abateri și consultă sancțiunile comunității.">
+  <title>Regulament &amp; Sancțiuni — FairPlay Roleplay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="regulament.css?v=20261201-2">
+  <link rel="stylesheet" href="regulament.css?v=20261201-3">
 </head>
 <body class="rules-page">
   <div class="reading-progress" aria-hidden="true"><span id="readingProgress"></span></div>
@@ -19,7 +19,7 @@
       <span class="brand-mark">FP</span>
       <span class="brand-copy"><b>FAIRPLAY</b><small>ROMANIA ROLEPLAY</small></span>
     </a>
-    <div class="header-center"><span class="header-live-dot"></span><span>COMMUNITY RULEBOOK</span></div>
+    <div class="header-center"><span class="header-live-dot"></span><span>REGULAMENT &amp; SANCȚIUNI</span></div>
     <a class="header-back" href="/">
       <span class="back-arrow" aria-hidden="true">↗</span>
       <span>Înapoi la site</span>
@@ -27,7 +27,7 @@
   </header>
 
   <main class="rules-shell">
-    <div class="breadcrumbs"><a href="/">Acasă</a><span>／</span><span aria-current="page">Regulament</span><span class="breadcrumbs-spacer"></span><span class="official-pill"><i></i> DOCUMENT OFICIAL</span></div>
+    <div class="breadcrumbs"><a href="/">Acasă</a><span>／</span><span aria-current="page">Regulament &amp; Sancțiuni</span><span class="breadcrumbs-spacer"></span><span class="official-pill"><i></i> DOCUMENT OFICIAL</span></div>
 
     <section class="rules-hero" aria-labelledby="pageTitle">
       <div class="hero-grid" aria-hidden="true"></div>
@@ -35,8 +35,8 @@
       <div class="hero-glow hero-glow-b" aria-hidden="true"></div>
       <div class="hero-copy">
         <div class="hero-kicker"><span class="kicker-line"></span> FAIRPLAY <span class="kicker-slash">/</span> COMMUNITY GUIDELINES</div>
-        <h1 id="pageTitle">Regulament<br><span>General.</span></h1>
-        <p>Regulile care păstrează experiența FairPlay corectă, echilibrată și plăcută pentru toată comunitatea. Explorează capitolele sau caută direct subiectul dorit.</p>
+        <h1 id="pageTitle">Regulament<br><span>&amp; Sancțiuni.</span></h1>
+        <p>Regulile comunității și grila oficială de sancțiuni FairPlay, organizate într-un singur loc. Consultă regulile generale sau verifică sancțiunea aferentă unei abateri.</p>
         <a class="hero-cta" href="#continut"><span>Explorează regulamentul</span><b aria-hidden="true">↓</b></a>
       </div>
       <div class="hero-visual" aria-hidden="true">
@@ -46,18 +46,23 @@
       </div>
       <div class="hero-bottom">
         <div class="hero-stat"><b>45</b><span>REGULI</span></div>
-        <div class="hero-stat"><b>05</b><span>CATEGORII</span></div>
+        <div class="hero-stat"><b>10</b><span>SECȚIUNI</span></div>
         <div class="hero-stat hero-stat-note"><b>FAIRPLAY STANDARD</b><span>Un singur regulament pentru toți.</span></div>
       </div>
     </section>
 
-    <section class="search-panel" aria-label="Caută în regulament">
+    <nav class="rules-mode-switch" id="continut" aria-label="Tip document">
+      <button type="button" class="mode-tab active" data-rules-mode="general" aria-pressed="true"><span class="mode-tab-icon">▤</span><span><b>Regulament general</b><small>Regulile comunității</small></span></button>
+      <button type="button" class="mode-tab" data-rules-mode="sanctions" aria-pressed="false"><span class="mode-tab-icon">⚖</span><span><b>Regulament &amp; Sancțiuni</b><small>Jail, mute, CK și ban</small></span><i class="mode-tab-arrow">↗</i></button>
+    </nav>
+
+    <section class="search-panel" aria-label="Caută în document">
       <div class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg></div>
-      <div class="search-copy"><label for="rulesSearch">Caută în regulament</label><span>Găsește rapid o regulă, o prescurtare sau un cuvânt-cheie.</span></div>
+      <div class="search-copy"><label id="rulesSearchLabel" for="rulesSearch">Caută în regulament</label><span id="rulesSearchHint">Găsește rapid o regulă, o prescurtare sau un cuvânt-cheie.</span></div>
       <div class="search-field"><input id="rulesSearch" type="search" placeholder="Ex: metagaming, jaf, cop-fear..." autocomplete="off" spellcheck="false"><kbd>/</kbd><button id="clearSearch" type="button" aria-label="Șterge căutarea" hidden>×</button></div>
     </section>
 
-    <div class="rules-layout" id="continut">
+    <div class="rules-layout" id="generalRulesView">
       <aside class="rules-sidebar" aria-label="Navigare regulament">
         <div class="sidebar-panel">
           <div class="sidebar-heading"><div><span class="section-overline">INDEX RAPID</span><h2>Navigare</h2></div><span class="sidebar-total">45 <small>ITEMS</small></span></div>
@@ -83,9 +88,29 @@
         <footer class="rules-footer-note"><div class="footer-mark">FP</div><div class="footer-copy"><span>FAIRPLAY / ROMANIA ROLEPLAY</span><p>Prin continuarea activității pe server, jucătorii au responsabilitatea de a cunoaște și respecta regulamentul comunității.</p></div><a href="/" class="footer-home">PAGINA PRINCIPALĂ <span>↗</span></a></footer>
       </section>
     </div>
+
+    <section class="sanctions-view" id="sanctionsView" hidden aria-label="Grila de sancțiuni FairPlay">
+      <header class="sanctions-overview">
+        <div class="sanctions-overview-copy"><span class="section-overline">FAIRPLAY / DISCIPLINARY CODE</span><h2>Grila de <span>sancțiuni.</span></h2><p>Consultă măsurile aplicabile în funcție de abatere. Caută după denumire, categorie sau durată.</p></div>
+        <div class="sanctions-overview-stats"><div><b>05</b><small>CATEGORII</small></div><div><b>89</b><small>ABATERI ȘI NOTE</small></div><div><b>FAIRPLAY</b><small>STANDARD</small></div></div>
+      </header>
+      <div class="sanctions-layout">
+        <aside class="rules-sidebar sanctions-sidebar" aria-label="Categorii de sancțiuni">
+          <div class="sidebar-panel"><div class="sidebar-heading"><div><span class="section-overline">INDEX RAPID</span><h2>Categorii</h2></div><span class="sidebar-total">05 <small>SECȚIUNI</small></span></div><nav id="sanctionsNav" class="sanctions-nav"></nav>
+            <div class="sidebar-help"><span class="help-icon">!</span><div><b>Important</b><p>Sancțiunile pot fi escaladate în funcție de gravitate și recidivă.</p></div></div>
+          </div>
+        </aside>
+        <div class="sanctions-content">
+          <div class="sanctions-content-heading"><div><span class="section-overline">SANCTION REGISTER</span><h3>Lista sancțiunilor</h3><p>Duratele și condițiile sunt afișate conform grilei FairPlay.</p></div><span id="sanctionsResultsCount" class="results-count">Sancțiuni și mențiuni</span></div>
+          <div id="sanctionSections" class="sanction-sections"></div>
+          <div id="sanctionsEmpty" class="no-rules" hidden><span class="no-rules-icon">⌕</span><b>Nu am găsit nicio sancțiune.</b><p>Încearcă alt cuvânt sau o durată diferită.</p><button type="button" id="resetSearchSanctions">Resetează căutarea</button></div>
+          <div class="sanctions-closing-note"><span>FP</span><p><b>FAIRPLAY / ROMANIA ROLEPLAY</b><br>Aplicarea sancțiunilor trebuie să țină cont de gravitatea faptei, dovezi și prevederile regulamentului.</p></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <button id="backToTop" class="back-to-top" type="button" aria-label="Înapoi sus">↑</button>
-  <script src="regulament.js?v=20261201-2"></script>
+  <script src="regulament.js?v=20261201-3"></script>
 </body>
 </html>

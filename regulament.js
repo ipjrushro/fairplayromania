@@ -9,6 +9,10 @@ const GROUPS = [
   { id: "staff", title: "Staff, proceduri & bunuri", range: [40, 45], note: "Ticket-uri, sancțiuni și bunuri", short: "STAFF" }
 ];
 
+
+const SANCTION_GROUPS = [{"id":"jail","title":"Sancțiuni Jail","short":"JAIL","eyebrow":"RESTRICȚII DE JOC","icon":"🔒","note":"Sancțiuni exprimate în minute de jail sau respawn.","items":[{"title":"AFK (în RP / ON DUTY / zonă periculoasă)","sanction":"Respawn","detail":""},{"title":"Anunț CNN Non-RP","sanction":"120 min","detail":""},{"title":"Aroganțe la ticket","sanction":"240 min","detail":""},{"title":"Armă în zonă publică","sanction":"120 min","detail":""},{"title":"Bug Abuse","sanction":"600 min","detail":""},{"title":"Car Jack","sanction":"120 min","detail":""},{"title":"Car Ram","sanction":"180 min","detail":""},{"title":"Car Surf","sanction":"120 min","detail":""},{"title":"Cerere peste limita impusă în regulament pentru un ostatic","sanction":"180 min","detail":""},{"title":"Chicken Run","sanction":"120 min","detail":""},{"title":"Comportament de bombardier","sanction":"180 min","detail":""},{"title":"Condus Non-RP (Haotic Drive)","sanction":"180 min","detail":""},{"title":"Cop Bait","sanction":"300 min","detail":""},{"title":"Cop Fear","sanction":"300 min","detail":""},{"title":"Deathmatch (DM)","sanction":"240 min","detail":""},{"title":"Deranjare event","sanction":"120 min","detail":""},{"title":"Deranjare ticket","sanction":"120 min","detail":""},{"title":"Deschidere OOC în IC","sanction":"300 min","detail":""},{"title":"Disconnect în RP","sanction":"720 min","detail":""},{"title":"Disconnect la ticket","sanction":"720 min","detail":""},{"title":"Fail Roleplay","sanction":"180 min","detail":""},{"title":"Fake Cop","sanction":"240 min","detail":""},{"title":"Fake Gang","sanction":"240 min","detail":""},{"title":"Haine interzise","sanction":"145 min","detail":""},{"title":"Heli Blade","sanction":"145 min","detail":""},{"title":"ID Checking (tasta DEL)","sanction":"200 min","detail":""},{"title":"Ilegalități în zone publice","sanction":"200 min","detail":""},{"title":"Injurii la ticket","sanction":"180 min","detail":""},{"title":"Jaf (ca civil) fără ostatic","sanction":"120 min","detail":""},{"title":"Jaf sub numărul de persoane admis","sanction":"120 min","detail":""},{"title":"Jefuirea aceleiași persoane sub minutele admise","sanction":"120 min","detail":""},{"title":"Jefuirea în zone publice","sanction":"120 min","detail":""},{"title":"Jefuirea / omorârea în safezone","sanction":"120 min","detail":""},{"title":"Jefuirea / omorârea unui cadru medical","sanction":"240 min","detail":""},{"title":"Jefuirea unui cadru MAI","sanction":"240 min","detail":""},{"title":"Jefuirea persoanelor care nu au 5 ore","sanction":"120 min","detail":"+ ce au furat"},{"title":"Jefuirea sub 25 ore","sanction":"180 min","detail":""},{"title":"Jefuirea unei persoane de obiecte legale","sanction":"180 min","detail":""},{"title":"Jigniri OOC","sanction":"145 min","detail":""},{"title":"Meta-Gaming","sanction":"300 min","detail":""},{"title":"Minciuni la ticket","sanction":"120 min","detail":""},{"title":"Mixing","sanction":"240 min","detail":""},{"title":"Moduri interzise","sanction":"300 min","detail":"+ scoatera modului interzis (sau ban 3 zile)"},{"title":"Necooperare cu un membru Staff","sanction":"120 min","detail":""},{"title":"Nefilmare Turf","sanction":"600 min","detail":""},{"title":"Nerespectare reguli jaf","sanction":"120 min","detail":""},{"title":"Ninja Jack","sanction":"120 min","detail":""},{"title":"Non-Fear Roleplay","sanction":"300 min","detail":""},{"title":"Olympic Swim","sanction":"120 min","detail":""},{"title":"Pit Stop (folosire necorespunzătoare)","sanction":"120 min","detail":""},{"title":"Power-Gaming","sanction":"360 min","detail":""},{"title":"Provoking (provocare intenționată)","sanction":"120 min","detail":""},{"title":"Random Deathmatch (RDM)","sanction":"360 min","detail":""},{"title":"Refuz Roleplay","sanction":"360 min","detail":""},{"title":"Revenge Kill","sanction":"240 min","detail":""},{"title":"Rob and Kill / Kill and Rob / Drop and Kill","sanction":"120 min","detail":""},{"title":"Roleplay scârbos / dezgustător","sanction":"360 min","detail":""},{"title":"Scam","sanction":"600 min","detail":"Bunurile vor fi restituite."},{"title":"Sfidare Staff / Injurii Staff","sanction":"240 min","detail":""},{"title":"Sound Pad","sanction":"360 min","detail":""},{"title":"Stream Snipe","sanction":"600 min","detail":""},{"title":"Suferințe (IC & OOC)","sanction":"240 min","detail":""},{"title":"Ticket inutil","sanction":"120 min","detail":""},{"title":"Ticket în Roleplay","sanction":"120 min","detail":""},{"title":"Ținerea unui ostatic peste 60 de minute","sanction":"120 min","detail":""},{"title":"Troll","sanction":"720 min","detail":""},{"title":"Vehicle Deathmatch (VDM)","sanction":"240 min","detail":""}]},{"id":"mute","title":"Mute Chat","short":"MUTE","eyebrow":"RESTRICȚII CHAT","icon":"🔇","note":"Sancțiuni pentru comunicare și comportament în chat.","items":[{"title":"Mixing (IC pe OOC / OOC pe IC)","sanction":"120 min","detail":""},{"title":"Limbaj vulgar","sanction":"300 min","detail":""},{"title":"Free Chat","sanction":"80 min","detail":""},{"title":"Injurii la adresa serverului","sanction":"600 min","detail":""}]},{"id":"ck","title":"Sancțiune CK","short":"CK","eyebrow":"SANCȚIUNI DEFINITIVE","icon":"☠","note":"Sancțiuni grave, aplicate exclusiv în condițiile menționate.","items":[{"title":"Corupție","sanction":"CK","detail":""},{"title":"Atentat SINDICAT","sanction":"CK","detail":""},{"title":"Atentat Poliție + Medici în VAMĂ / Secția de Poliție","sanction":"CK","detail":""},{"title":"Nerespectare PK","sanction":"CK","detail":""},{"title":"Abuz de bug-uri (bunuri obținute prin duplicare)","sanction":"CK","detail":""},{"title":"Divulgarea sau vânzarea de bug-uri","sanction":"CK","detail":""},{"title":"Toxicitate","sanction":"CK","detail":"După gravitate, decis doar de persoane eligibile."},{"title":"Hack în timp ce face parte dintr-o mafie","sanction":"CK","detail":""}],"warning":"CK-ul este o sancțiune gravă. Se acordă doar de persoanele eligibile și doar cu dovadă concretă."},{"id":"ban","title":"Ban permanent / temporar","short":"BAN","eyebrow":"SUSPENDAREA ACCESULUI","icon":"⛔","note":"Durata și condițiile fiecărei sancțiuni sunt afișate separat.","items":[{"title":"Expose / defăimare","sanction":"Ban permanent","detail":"Fără drept de plată."},{"title":"Afaceri OOC / Tranzacții fictive","sanction":"Ban 14–30 zile","detail":"Cu drept de plată."},{"title":"Toxicitate","sanction":"Ban 3–7 zile","detail":"În funcție de context."},{"title":"Hack (No Clip, Godmode, Carry Vehicle etc.)","sanction":"Ban permanent","detail":"Cu drept de plată. Nu se aplică pentru Silent Aimbot / Magic Bullet."},{"title":"Refuz PC Check","sanction":"Ban permanent","detail":"Cu drept de plată."}]},{"id":"mentiuni","title":"Mențiuni finale","short":"NOTE","eyebrow":"APLICAREA REGULAMENTULUI","icon":"📌","note":"Prevederi generale privind aplicarea și escaladarea sancțiunilor.","items":[{"title":"Staff-ul își rezervă dreptul de a escalada sancțiunea în funcție de gravitate și recidivă.","sanction":"MENȚIUNE","detail":""},{"title":"Necunoașterea regulamentului nu constituie scuză.","sanction":"MENȚIUNE","detail":""},{"title":"Se acordă un singur warn per sancțiune.","sanction":"MENȚIUNE","detail":""},{"title":"Sub 3 fail-uri se aplică sancțiunea cea mai mare, iar peste 3 se aplică sancțiunea de TROLL.","sanction":"MENȚIUNE","detail":""},{"title":"Coordonator Staff+ are voie să sancționeze în propriul roleplay.","sanction":"MENȚIUNE","detail":""}]}];
+const SANCTION_TOTAL = SANCTION_GROUPS.reduce((sum, group) => sum + group.items.length, 0);
+
 const nav = document.getElementById("rulesNav");
 const sections = document.getElementById("rulesSections");
 const search = document.getElementById("rulesSearch");
@@ -22,6 +26,16 @@ const collapseAll = document.getElementById("collapseAll");
 const resetSearch = document.getElementById("resetSearch");
 const backToTop = document.getElementById("backToTop");
 const readingProgress = document.getElementById("readingProgress");
+const generalView = document.getElementById("generalRulesView");
+const sanctionsView = document.getElementById("sanctionsView");
+const sanctionsNav = document.getElementById("sanctionsNav");
+const sanctionSections = document.getElementById("sanctionSections");
+const sanctionsResultsCount = document.getElementById("sanctionsResultsCount");
+const sanctionsEmpty = document.getElementById("sanctionsEmpty");
+const modeButtons = [...document.querySelectorAll("[data-rules-mode]")];
+const searchLabel = document.getElementById("rulesSearchLabel");
+const searchHint = document.getElementById("rulesSearchHint");
+let currentMode = "general";
 
 const escapeHTML = value => String(value).replace(/[&<>"']/g, ch => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -62,6 +76,40 @@ function renderBody(lines) {
 function formatInline(value) {
   const safe = escapeHTML(value);
   return safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+}
+
+function renderSanctionNavigation() {
+  sanctionsNav.innerHTML = SANCTION_GROUPS.map((group, index) => `
+    <a class="sanction-nav-link ${index === 0 ? 'active' : ''}" href="#sanctiuni-${group.id}" data-sanction-link="sanctiuni-${group.id}">
+      <span class="sanction-nav-icon">${group.icon}</span>
+      <span><b>${escapeHTML(group.title)}</b><small>${group.items.length} poziții</small></span>
+      <i aria-hidden="true">↗</i>
+    </a>`).join("");
+}
+
+function renderSanctionSections() {
+  sanctionSections.innerHTML = SANCTION_GROUPS.map((group, groupIndex) => `
+    <section class="sanction-group" id="sanctiuni-${group.id}" data-sanction-group="${group.id}">
+      <header class="sanction-group-heading">
+        <div class="sanction-group-icon">${group.icon}</div>
+        <div class="sanction-group-heading-copy">
+          <span>${pad(groupIndex + 1)} / ${escapeHTML(group.eyebrow)}</span>
+          <h3>${escapeHTML(group.title)}</h3>
+          <p>${escapeHTML(group.note)}</p>
+        </div>
+        <div class="sanction-group-count"><b>${pad(group.items.length)}</b><small>POZIȚII</small></div>
+      </header>
+      ${group.warning ? `<div class="sanction-warning"><span>!</span><p>${escapeHTML(group.warning)}</p></div>` : ""}
+      <div class="sanction-list">${group.items.map((item, index) => {
+        const searchable = normalizeSearch(`${group.title} ${item.title} ${item.sanction} ${item.detail || ""}`);
+        const badgeClass = item.sanction === "CK" ? "is-ck" : item.sanction.toLowerCase().includes("ban") ? "is-ban" : item.sanction === "Respawn" ? "is-respawn" : item.sanction === "MENȚIUNE" ? "is-note" : "is-jail";
+        return `<article class="sanction-entry" data-sanction-entry data-search="${escapeHTML(searchable)}">
+          <span class="sanction-entry-number">${pad(index + 1)}</span>
+          <div class="sanction-entry-copy"><strong>${escapeHTML(item.title)}</strong>${item.detail ? `<small>${escapeHTML(item.detail)}</small>` : ""}</div>
+          <span class="sanction-value ${badgeClass}">${escapeHTML(item.sanction)}</span>
+        </article>`;
+      }).join("")}</div>
+    </section>`).join("");
 }
 
 function renderNavigation() {
@@ -105,6 +153,8 @@ function renderSections() {
 
 renderNavigation();
 renderSections();
+renderSanctionNavigation();
+renderSanctionSections();
 
 function updateProgress() {
   const opened = document.querySelectorAll(".rule-card[open]").length;
@@ -132,8 +182,7 @@ document.querySelectorAll("[data-rule-link]").forEach(link => link.addEventListe
   updateProgress();
 }));
 
-function applySearch() {
-  const query = normalizeSearch(search.value.trim());
+function applyGeneralSearch(query) {
   const cards = [...document.querySelectorAll(".rule-card")];
   let visible = 0;
   cards.forEach(card => {
@@ -145,8 +194,7 @@ function applySearch() {
     }
   });
   document.querySelectorAll(".rule-group").forEach(group => {
-    const hasVisible = !!group.querySelector(".rule-card:not([hidden])");
-    group.hidden = !hasVisible;
+    group.hidden = !group.querySelector(".rule-card:not([hidden])");
   });
   document.querySelectorAll("[data-rule-link]").forEach(link => {
     const card = document.getElementById(link.dataset.ruleLink);
@@ -162,13 +210,65 @@ function applySearch() {
   });
   resultsCount.textContent = query ? `${visible} ${visible === 1 ? "rezultat" : "rezultate"}` : `${visible} reguli afișate`;
   noRules.hidden = visible !== 0;
-  clearSearch.hidden = !query;
   updateProgress();
 }
+
+function applySanctionSearch(query) {
+  let visible = 0;
+  document.querySelectorAll("[data-sanction-entry]").forEach(entry => {
+    const match = !query || entry.dataset.search.includes(query);
+    entry.hidden = !match;
+    if (match) visible++;
+  });
+  document.querySelectorAll(".sanction-group").forEach(group => {
+    group.hidden = !group.querySelector("[data-sanction-entry]:not([hidden])");
+  });
+  sanctionsNav.querySelectorAll("[data-sanction-link]").forEach(link => {
+    const target = document.getElementById(link.dataset.sanctionLink);
+    link.hidden = !target || target.hidden;
+    link.classList.toggle("active", !!target && !target.hidden && target.id === location.hash.slice(1));
+  });
+  sanctionsResultsCount.textContent = query ? `${visible} ${visible === 1 ? "rezultat" : "rezultate"}` : `${visible} sancțiuni și mențiuni`;
+  sanctionsEmpty.hidden = visible !== 0;
+}
+
+function applySearch() {
+  const query = normalizeSearch(search.value.trim());
+  clearSearch.hidden = !query;
+  if (currentMode === "sanctions") applySanctionSearch(query);
+  else applyGeneralSearch(query);
+}
+
+function setMode(mode) {
+  currentMode = mode === "sanctions" ? "sanctions" : "general";
+  const sanctions = currentMode === "sanctions";
+  generalView.hidden = sanctions;
+  sanctionsView.hidden = !sanctions;
+  modeButtons.forEach(button => {
+    const active = button.dataset.rulesMode === currentMode;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  searchLabel.textContent = sanctions ? "Caută în sancțiuni" : "Caută în regulament";
+  searchHint.textContent = sanctions ? "Caută o abatere, o durată sau o categorie de sancțiune." : "Găsește rapid o regulă, o prescurtare sau un cuvânt-cheie.";
+  search.placeholder = sanctions ? "Ex: Meta-Gaming, 300 min, CK, ban..." : "Ex: metagaming, jaf, cop-fear...";
+  document.getElementById("expandAll").parentElement.hidden = sanctions;
+  if (sanctions) applySanctionSearch(normalizeSearch(search.value.trim()));
+  else applyGeneralSearch(normalizeSearch(search.value.trim()));
+  window.scrollTo({ top: document.querySelector(".rules-mode-switch").offsetTop - 90, behavior: "smooth" });
+}
+
+modeButtons.forEach(button => button.addEventListener("click", () => setMode(button.dataset.rulesMode)));
+sanctionsNav.addEventListener("click", event => {
+  const link = event.target.closest("[data-sanction-link]");
+  if (!link) return;
+  sanctionsNav.querySelectorAll("[data-sanction-link]").forEach(item => item.classList.toggle("active", item === link));
+});
 
 search.addEventListener("input", applySearch);
 clearSearch.addEventListener("click", () => { search.value = ""; applySearch(); search.focus(); });
 resetSearch.addEventListener("click", () => { search.value = ""; applySearch(); search.focus(); });
+document.getElementById("resetSearchSanctions").addEventListener("click", () => { search.value = ""; applySearch(); search.focus(); });
 
 document.addEventListener("keydown", event => {
   if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
