@@ -9,6 +9,8 @@
   let staffItems = [];
   let applicationItems = [];
   let settingsData = null;
+  let applicationSettings = { helper: true, helper_advanced: false, moderator: false, reentry: true };
+  let applicationSettingsConfigured = true;
   let toastTimer = null;
 
   const gates = {
@@ -99,7 +101,12 @@
     }
     if (action === 'discord.sync') return { title: 'Sincronizare Discord finalizată', detail: `${details?.synced ?? 0} profiluri verificate · ${details?.notFound ?? 0} în afara serverului · ${details?.failed ?? 0} erori.` };
     if (action === 'settings.discord_roles.update') return { title: 'Mapare roluri Discord actualizată', detail: `${details?.configuredRoleCount ?? 0} roluri configurate în Control Center.` };
-    if (action === 'staff.application.submit') return { title: 'Aplicație Staff nouă', detail: `Tip: ${details?.applicationType === 'helper' ? 'Helper' : 'Reintrare Staff'}.` };
+    if (action === 'staff.application_settings.update') {
+      const states = details?.settings || {};
+      const opened = Object.entries(states).filter(([, value]) => value).length;
+      return { title: 'Disponibilitate recrutare actualizată', detail: `${opened} din 4 tipuri de aplicații sunt deschise.` };
+    }
+    if (action === 'staff.application.submit') return { title: 'Aplicație Staff nouă', detail: `Tip: ${{ helper: 'Helper', helper_advanced: 'Helper Avansat', moderator: 'Moderator', reentry: 'Reintrare Staff' }[details?.applicationType] || details?.applicationType || 'Staff'}.` };
     if (action === 'staff.application.review') return { title: `Aplicație ${details?.status === 'approved' ? 'acceptată' : 'respinsă'}${suffix}`, detail: details?.assignedGrade ? `Grad acordat: ${gradeName(details.assignedGrade)}.` : 'Cererea a fost evaluată de Conducere.' };
     return { title: String(action || 'Acțiune administrativă'), detail: target ? `Membru vizat: ${target}` : 'Eveniment înregistrat în jurnal.' };
   }
@@ -123,10 +130,10 @@
 
   function renderApplicationPayload(item) {
     const payload = item.payload || {};
-    if (item.applicationType === 'helper') {
+    if (item.applicationType !== 'reentry') {
       return `
         <div class="application-detail-grid">
-          <div><small>ORE JUCATE</small><b>${escapeHtml(payload.playedHours || '—')} ore</b></div>
+          <div><small>ORE JUCATE</small><b>${escapeHtml(payload.playedHours ?? '—')} ore</b></div>
           <div><small>EXPERIENȚĂ</small><b>${escapeHtml(payload.experience || '—')}</b></div>
           <div><small>DISPONIBILITATE</small><b>${escapeHtml(payload.availability || '—')}</b></div>
         </div>
@@ -178,8 +185,60 @@
     $$('[data-review]', host).forEach(button => button.addEventListener('click', () => reviewApplication(button.dataset.review, button.dataset.status, button)));
   }
 
+  const applicationControlTypes = [
+    { key: 'helper', label: 'Helper', note: 'Recrutare de bază · minimum 20 ore' },
+    { key: 'helper_advanced', label: 'Helper Avansat', note: 'Selecție pentru membri cu experiență' },
+    { key: 'moderator', label: 'Moderator', note: 'Selecție pentru rolul de moderare' },
+    { key: 'reentry', label: 'Reintrare Staff', note: 'Cereri de revenire pentru foști membri' }
+  ];
+
+  function renderApplicationControls() {
+    const host = $('#applicationControls');
+    if (!host) return;
+    const warning = applicationSettingsConfigured ? '' : '<div class="application-settings-warning">Setările recrutării nu sunt inițializate în Supabase. Rulează <b>FAIRPLAY_STAFF_APPLICATION_CONTROLS_SETUP.sql</b> pentru a activa comenzile de deschidere și închidere.</div>' ;
+    host.innerHTML = warning + applicationControlTypes.map(type => {
+      const isOpen = applicationSettings[type.key] === true;
+      return `<article class="application-control-item ${isOpen ? 'is-open' : 'is-closed'}">
+        <div class="application-control-copy"><span class="application-control-light"></span><div><b>${escapeHtml(type.label)}</b><small>${escapeHtml(type.note)}</small></div></div>
+        <div class="application-control-actions"><span class="application-control-state ${isOpen ? 'open' : 'closed'}">${isOpen ? 'DESCHISĂ' : 'ÎNCHISĂ'}</span><button type="button" class="application-toggle ${isOpen ? 'close' : 'open'}" data-toggle-application="${escapeHtml(type.key)}" ${applicationSettingsConfigured ? '' : 'disabled title="Rulează migrarea SQL pentru setările de recrutare"'}>${isOpen ? 'Închide' : 'Deschide'}</button></div>
+      </article>`;
+    }).join('');
+    host.querySelectorAll('[data-toggle-application]').forEach(button => {
+      button.addEventListener('click', () => toggleApplication(button.dataset.toggleApplication, button));
+    });
+  }
+
+  async function toggleApplication(type, button) {
+    const definition = applicationControlTypes.find(item => item.key === type);
+    if (!definition) return;
+    if (!applicationSettingsConfigured) return notify('Rulează mai întâi migrarea FAIRPLAY_STAFF_APPLICATION_CONTROLS_SETUP.sql în Supabase.', 'error');
+    const nextOpen = applicationSettings[type] !== true;
+    const action = nextOpen ? 'deschizi' : 'închizi';
+    if (!window.confirm(`Confirmi că dorești să ${action} aplicațiile pentru ${definition.label}?`)) return;
+    button.disabled = true;
+    button.textContent = 'Se salvează…';
+    const nextSettings = { ...applicationSettings, [type]: nextOpen };
+    try {
+      const result = await api('/api/admin/application-settings', { method: 'POST', body: { settings: nextSettings } });
+      applicationSettings = result.settings || nextSettings;
+      renderApplicationControls();
+      notify(`Aplicațiile pentru ${definition.label} au fost ${nextOpen ? 'deschise' : 'închise'}.`);
+      await loadActivity().catch(() => {});
+    } catch (error) {
+      notify(error.message, 'error');
+      button.disabled = false;
+      button.textContent = nextOpen ? 'Deschide' : 'Închide';
+    }
+  }
+
   async function loadApplications() {
-    const data = await api('/api/admin/applications');
+    const [data, controls] = await Promise.all([
+      api('/api/admin/applications'),
+      api('/api/admin/application-settings')
+    ]);
+    applicationSettings = controls.settings || applicationSettings;
+    applicationSettingsConfigured = controls.configured === true;
+    renderApplicationControls();
     applicationItems = data.items || [];
     $('#applicationsTotal').textContent = data.stats?.total ?? 0;
     $('#applicationsPending').textContent = data.stats?.pending ?? 0;
@@ -379,7 +438,7 @@
       await api('/api/admin/staff/update', { method: 'POST', body: { userId: row.id, mode, grade, note: row.note || '' } });
       notify(`Gradul și accesul pentru ${row.username} au fost actualizate.`);
       await loadStaff();
-      await loadActivity();
+      await loadActivity().catch(() => {});
     } catch (error) {
       notify(error.message, 'error');
       button.disabled = false;
@@ -396,7 +455,7 @@
       const data = await api('/api/admin/sync', { method: 'POST' });
       notify(`Discord: ${data.memberCount ?? data.scanned ?? 0} membri verificați · ${data.staffFound ?? data.synced ?? 0} membri Staff importați · ${data.failed ?? 0} erori.`);
       await loadStaff();
-      await loadActivity();
+      await loadActivity().catch(() => {});
     } catch (error) {
       notify(error.message, 'error');
       $('#syncState').textContent = 'EROARE';

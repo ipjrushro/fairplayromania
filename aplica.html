@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/fx.css">
   <link rel="stylesheet" href="/account.css">
-  <link rel="stylesheet" href="/aplica.css?v=20261201-1">
+  <link rel="stylesheet" href="/aplica.css?v=20261201-2">
 </head>
 <body class="staff-page">
   <header class="topbar staff-topbar">
@@ -50,7 +50,7 @@
           <span class="staff-hero-note"><i></i> Aplicarea necesită autentificare Discord</span>
         </div>
         <div class="staff-hero-metrics">
-          <div><b>02</b><span>POZIȚII DESCHISE</span></div>
+          <div><b id="staffOpenCount">02</b><span>POZIȚII DESCHISE</span></div>
           <div><b>04</b><span>OPȚIUNI DE ÎNSCRIERE</span></div>
           <div><b>01</b><span>ECHIPĂ · UN SINGUR SCOP</span></div>
         </div>
@@ -70,7 +70,7 @@
     <section class="staff-opportunities" id="oportunitati">
       <div class="staff-section-heading">
         <div><span class="staff-overline">OPORTUNITĂȚI / 01</span><h2>Alege-ți <em>rolul.</em></h2><p>Vezi pozițiile disponibile și selectează traseul potrivit experienței tale.</p></div>
-        <div class="staff-open-count"><span class="staff-open-pulse"></span><div><b>2 poziții active</b><small>actualizat pentru această sesiune</small></div></div>
+        <div class="staff-open-count"><span class="staff-open-pulse"></span><div><b id="staffOpenCountLabel">2 poziții active</b><small id="staffOpenCountHint">stare actualizată în timp real</small></div></div>
       </div>
 
       <div class="staff-role-grid">
@@ -85,14 +85,14 @@
           <div class="role-card-glow" aria-hidden="true"></div>
         </article>
 
-        <article class="staff-role-card role-closed" data-role-card="helper-advanced">
+        <article class="staff-role-card role-closed" data-role-card="helper_advanced">
           <div class="role-card-top"><span class="role-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.2 5.2L20 10l-5.8 1.8L12 17l-2.2-5.2L4 10l5.8-1.8L12 3Z"/><path d="m19 16 .8 1.8L22 18.5l-2.2.7L19 21l-.8-1.8-2.2-.8 2.2-.7L19 16Z"/></svg></span><span class="role-status is-closed"><i></i> MOMENTAN ÎNCHIS</span></div>
           <div class="role-index">02 <span>/ EXPERIENCE TRACK</span></div>
           <h3>Helper Avansat</h3>
           <p>Pentru membrii care au experiență în echipă, cunosc procedurile și pot sprijini activitatea celorlalți Helperi.</p>
           <div class="role-tags"><span>Experiență Staff</span><span>Mentorat</span></div>
           <div class="role-requirement"><span class="requirement-mark muted">◷</span><span><b>Selecție temporar oprită</b><small>urmărește anunțurile comunității</small></span></div>
-          <button class="role-apply is-disabled" type="button" disabled><span>Înscrieri închise</span><b>⌑</b></button>
+          <button class="role-apply is-disabled" type="button" data-apply="helper_advanced" disabled><span>Înscrieri închise</span><b>⌑</b></button>
           <div class="role-card-glow" aria-hidden="true"></div>
         </article>
 
@@ -103,7 +103,7 @@
           <p>Un rol cu responsabilitate ridicată, dedicat celor care au experiență solidă și pot gestiona situații complexe.</p>
           <div class="role-tags"><span>Experiență avansată</span><span>Responsabilitate</span></div>
           <div class="role-requirement"><span class="requirement-mark muted">◷</span><span><b>Selecție temporar oprită</b><small>poziția nu acceptă cereri acum</small></span></div>
-          <button class="role-apply is-disabled" type="button" disabled><span>Înscrieri închise</span><b>⌑</b></button>
+          <button class="role-apply is-disabled" type="button" data-apply="moderator" disabled><span>Înscrieri închise</span><b>⌑</b></button>
           <div class="role-card-glow" aria-hidden="true"></div>
         </article>
 
@@ -164,7 +164,7 @@
       <form id="applicationForm" novalidate>
         <input type="hidden" id="applicationType" name="applicationType">
         <div id="helperFields" class="application-fields" hidden>
-          <label class="form-field"><span>Ore jucate pe FairPlay <i>*</i></span><input type="number" id="playedHours" min="20" max="10000" required placeholder="Minimum 20 ore"><small>Condiția minimă pentru aplicația Helper este de 20 de ore pe server.</small></label>
+          <label class="form-field"><span id="playedHoursLabel">Ore jucate pe FairPlay <i>*</i></span><input type="number" id="playedHours" min="20" max="10000" required placeholder="Minimum 20 ore"><small id="playedHoursHint">Condiția minimă pentru aplicația Helper este de 20 de ore pe server.</small></label>
           <label class="form-field"><span>Ai mai avut experiență în Staff?</span><select id="staffExperience"><option value="Nu, este prima experiență">Nu, este prima experiență</option><option value="Da, pe FairPlay">Da, pe FairPlay</option><option value="Da, pe altă comunitate">Da, pe altă comunitate</option></select></label>
           <label class="form-field"><span>De ce vrei să intri în echipa FairPlay? <i>*</i></span><textarea id="helperMotivation" rows="4" minlength="40" maxlength="1600" required placeholder="Spune-ne ce te motivează și cum ai putea ajuta comunitatea..."></textarea><small>Minimum 40 de caractere.</small></label>
           <label class="form-field"><span>Cât timp poți dedica activității? <i>*</i></span><select id="availability"><option value="1–2 ore pe zi">1–2 ore pe zi</option><option value="2–4 ore pe zi">2–4 ore pe zi</option><option value="4+ ore pe zi">4+ ore pe zi</option><option value="Program variabil">Program variabil</option></select></label>
@@ -187,6 +187,6 @@
   <script src="/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/script.js"></script>
-  <script src="/aplica.js?v=20261201-1"></script>
+  <script src="/aplica.js?v=20261201-2"></script>
 </body>
 </html>

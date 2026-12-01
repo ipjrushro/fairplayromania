@@ -79,12 +79,19 @@ function showLoggedIn(user) {
       small.textContent = 'Conectat prin Discord';
       info.append(strong, small);
       head.append(makeAvatar(), info);
+      const adminLink = document.createElement('a');
+      adminLink.className = 'acc-admin';
+      adminLink.id = 'accAdminLink';
+      adminLink.href = '/admin.html';
+      adminLink.textContent = 'Panou Admin';
+      adminLink.hidden = true;
+
       const out = document.createElement('button');
       out.className = 'acc-out';
       out.type = 'button';
       out.textContent = 'Deconectare';
       out.addEventListener('click', signOutNow);
-      menu.append(head, out);
+      menu.append(head, adminLink, out);
       topBtn.parentElement.append(menu);
       document.addEventListener('click', e => {
         if (!menu.contains(e.target) && !topBtn.contains(e.target)) {
@@ -99,6 +106,34 @@ function showLoggedIn(user) {
   if (cta) {
     cta.textContent = '✓ Ești conectat';
     cta.setAttribute('aria-label', 'Ești conectat cu Discord');
+  }
+}
+
+async function refreshAdminMenuAccess(authSession) {
+  const menuLink = document.getElementById('accAdminLink');
+  const footerLink = document.getElementById('footerAdminLink');
+  const platformCard = document.getElementById('platformAdminCard');
+  if (!authSession?.access_token) {
+    if (menuLink) menuLink.hidden = true;
+    if (footerLink) footerLink.hidden = true;
+    if (platformCard) platformCard.hidden = true;
+    return;
+  }
+  try {
+    const response = await fetch('/api/admin/me', {
+      headers: { Authorization: `Bearer ${authSession.access_token}` },
+      cache: 'no-store'
+    });
+    const data = await response.json().catch(() => ({}));
+    const allowed = response.ok && data?.access?.allowed === true;
+    if (menuLink) menuLink.hidden = !allowed;
+    if (footerLink) footerLink.hidden = !allowed;
+    if (platformCard) platformCard.hidden = !allowed;
+  } catch (error) {
+    console.warn('Nu am putut verifica accesul la Panou Admin:', error.message);
+    if (menuLink) menuLink.hidden = true;
+    if (footerLink) footerLink.hidden = true;
+    if (platformCard) platformCard.hidden = true;
   }
 }
 
@@ -164,19 +199,25 @@ async function handleLoginClick(event) {
 loginButtons.forEach(button => button.addEventListener('click', handleLoginClick));
 
 if (fairplaySupabase) {
-  fairplaySupabase.auth.onAuthStateChange((event, session) => {
-    if (session?.user) {
-      showLoggedIn(session.user);
+  fairplaySupabase.auth.onAuthStateChange((event, authSession) => {
+    if (authSession?.user) {
+      showLoggedIn(authSession.user);
+      // Verificarea este făcută prin endpoint-ul serverului, nu prin roluri stocate în browser.
+      setTimeout(() => refreshAdminMenuAccess(authSession), 0);
       if (event === 'SIGNED_IN') {
-        // Defer the database write to avoid doing Supabase work inside the auth callback.
-        setTimeout(() => saveProfile(session.user), 0);
+        setTimeout(() => saveProfile(authSession.user), 0);
       }
+    } else if (event === 'SIGNED_OUT') {
+      refreshAdminMenuAccess(null);
     }
   });
 
   fairplaySupabase.auth.getSession().then(({ data, error }) => {
     if (error) console.error('Nu am putut verifica sesiunea:', error.message);
-    if (data.session?.user) showLoggedIn(data.session.user);
+    if (data.session?.user) {
+      showLoggedIn(data.session.user);
+      refreshAdminMenuAccess(data.session);
+    }
   });
 }
 

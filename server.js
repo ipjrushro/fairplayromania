@@ -30,6 +30,13 @@ const STAFF_GRADES = [
 ];
 const GRADE_BY_KEY = new Map(STAFF_GRADES.map(grade => [grade.key, grade]));
 const DEFAULT_GRADE_ROLE_MAP = Object.fromEntries(STAFF_GRADES.map(grade => [grade.key, grade.defaultRoleId]));
+const STAFF_APPLICATION_TYPES = [
+  { key: 'helper', label: 'Helper', assignedGrade: 'helper_in_teste', defaultOpen: true },
+  { key: 'helper_advanced', label: 'Helper Avansat', assignedGrade: 'helper_avansat', defaultOpen: false },
+  { key: 'moderator', label: 'Moderator', assignedGrade: 'moderator', defaultOpen: false },
+  { key: 'reentry', label: 'Reintrare Staff', assignedGrade: null, defaultOpen: true }
+];
+const APPLICATION_TYPE_BY_KEY = new Map(STAFF_APPLICATION_TYPES.map(item => [item.key, item]));
 const ROLE_RANK = { none: 0, staff: 1, conducere: 2, owner: 3 };
 // ID-urile de bootstrap acordă acces de recuperare la nivelul Coordonator Staff,
 // fără să afișeze artificial gradul Fondator Comunitate.
@@ -70,6 +77,32 @@ function normalizeGradeRoleMap(input) {
 
 function defaultGradeRoleMap() {
   return { ...DEFAULT_GRADE_ROLE_MAP };
+}
+
+function defaultStaffApplicationSettings() {
+  return Object.fromEntries(STAFF_APPLICATION_TYPES.map(item => [item.key, item.defaultOpen]));
+}
+
+async function getStaffApplicationSettings() {
+  const settings = defaultStaffApplicationSettings();
+  try {
+    const rows = await supabaseRest('staff_application_settings', 'select=application_type,is_open,updated_at,updated_by&limit=20');
+    for (const row of rows || []) {
+      if (APPLICATION_TYPE_BY_KEY.has(row.application_type)) settings[row.application_type] = row.is_open === true;
+    }
+    return { settings, configured: true };
+  } catch (error) {
+    console.error('Nu am putut citi setările de recrutare FairPlay:', error.message);
+    return { settings, configured: false, error: error.message };
+  }
+}
+
+function publicStaffApplicationSettings(data) {
+  return {
+    settings: data.settings,
+    types: STAFF_APPLICATION_TYPES.map(item => ({ key: item.key, label: item.label, isOpen: data.settings[item.key] === true })),
+    configured: Boolean(data.configured)
+  };
 }
 
 async function getAdminSettings() {
@@ -732,6 +765,42 @@ async function handleAdminApi(req, res, pathname) {
       return sendJson(res, 200, { ok: true, message: 'Permisiunile și gradul au fost actualizate.' });
     }
 
+    if (req.method === 'GET' && pathname === '/api/admin/application-settings') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const data = await getStaffApplicationSettings();
+      return sendJson(res, 200, { ok: true, ...publicStaffApplicationSettings(data), updatedAt: data.updatedAt || null });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/application-settings') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const body = await readJsonBody(req);
+      const input = body.settings;
+      if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        return sendJson(res, 400, { error: 'Setările aplicațiilor nu sunt valide.' });
+      }
+      const settings = {};
+      for (const type of STAFF_APPLICATION_TYPES) {
+        if (typeof input[type.key] !== 'boolean') {
+          return sendJson(res, 400, { error: `Starea pentru ${type.label} trebuie să fie deschisă sau închisă.` });
+        }
+        settings[type.key] = input[type.key];
+      }
+      const now = new Date().toISOString();
+      const rows = STAFF_APPLICATION_TYPES.map(type => ({
+        application_type: type.key, is_open: settings[type.key], updated_at: now, updated_by: manager.user.id
+      }));
+      await supabaseRest('staff_application_settings', 'on_conflict=application_type', {
+        method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: rows
+      });
+      await writeAudit(manager.user.id, 'staff.application_settings.update', null, { settings });
+      return sendJson(res, 200, {
+        ok: true, message: 'Starea aplicațiilor a fost actualizată.',
+        ...publicStaffApplicationSettings({ settings, configured: true })
+      });
+    }
+
     if (req.method === 'GET' && pathname === '/api/admin/applications') {
       const manager = await requireManager(req, res);
       if (!manager) return;
@@ -747,7 +816,7 @@ async function handleAdminApi(req, res, pathname) {
           username: profile.username || 'Membru FairPlay', avatarUrl: profile.avatar_url || null,
           discordId: item.discord_id || profile.discord_id || null,
           applicationType: item.application_type,
-          applicationTypeLabel: item.application_type === 'helper' ? 'Helper' : 'Reintrare Staff',
+          applicationTypeLabel: APPLICATION_TYPE_BY_KEY.get(item.application_type)?.label || item.application_type,
           status: item.status, payload: item.payload || {}, submittedAt: item.submitted_at,
           reviewedAt: item.reviewed_at, reviewerNote: item.reviewer_note || ''
         };
@@ -779,7 +848,8 @@ async function handleAdminApi(req, res, pathname) {
 
       let assignedGrade = null;
       if (status === 'approved') {
-        if (application.application_type === 'helper') assignedGrade = 'helper_in_teste';
+        const applicationType = APPLICATION_TYPE_BY_KEY.get(application.application_type);
+        if (applicationType?.assignedGrade) assignedGrade = applicationType.assignedGrade;
         else {
           const previousLabel = String(application.payload?.previousGrade || '');
           assignedGrade = STAFF_GRADES.find(grade => grade.group === 'staff' && grade.label === previousLabel)?.key || 'staff_member';
@@ -788,7 +858,7 @@ async function handleAdminApi(req, res, pathname) {
           method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
           body: {
             user_id: application.user_id, access_mode: 'site', site_role: 'staff', site_grade: assignedGrade,
-            note: `Acceptat prin aplicația ${application.application_type === 'helper' ? 'Helper' : 'Reintrare Staff'}.`,
+            note: `Acceptat prin aplicația ${APPLICATION_TYPE_BY_KEY.get(application.application_type)?.label || application.application_type}.`,
             updated_by: manager.user.id, updated_at: new Date().toISOString()
           }
         });
@@ -847,7 +917,7 @@ async function handleStaffApi(req, res, pathname) {
         ok: true,
         latest: latest ? {
           id: String(latest.id), applicationType: latest.application_type,
-          applicationTypeLabel: latest.application_type === 'helper' ? 'Helper' : 'Reintrare Staff',
+          applicationTypeLabel: APPLICATION_TYPE_BY_KEY.get(latest.application_type)?.label || latest.application_type,
           status: latest.status, submittedAt: latest.submitted_at,
           reviewedAt: latest.reviewed_at, reviewerNote: latest.reviewer_note || ''
         } : null
@@ -858,7 +928,12 @@ async function handleStaffApi(req, res, pathname) {
       const body = await readJsonBody(req, 12_000);
       const applicationType = String(body.applicationType || '');
       const payload = body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload) ? body.payload : {};
-      if (!['helper', 'reentry'].includes(applicationType)) return sendJson(res, 400, { error: 'Tipul aplicației nu este valid sau înscrierile sunt închise.' });
+      const applicationDefinition = APPLICATION_TYPE_BY_KEY.get(applicationType);
+      if (!applicationDefinition) return sendJson(res, 400, { error: 'Tipul aplicației nu este valid.' });
+      const applicationSettings = await getStaffApplicationSettings();
+      if (applicationSettings.settings[applicationType] !== true) {
+        return sendJson(res, 403, { error: `Înscrierile pentru ${applicationDefinition.label} sunt momentan închise de Conducere.` });
+      }
 
       const profile = await getProfile(user.id).catch(() => null);
       const identity = Array.isArray(user.identities) ? user.identities.find(item => item.provider === 'discord') : null;
@@ -869,10 +944,16 @@ async function handleStaffApi(req, res, pathname) {
       const clean = value => String(value || '').trim();
       const limited = (value, max) => clean(value).slice(0, max);
       let storedPayload;
-      if (applicationType === 'helper') {
-        const hours = Number(payload.playedHours);
+      if (applicationType !== 'reentry') {
+        const rawHours = clean(payload.playedHours);
+        const hours = rawHours === '' ? null : Number(rawHours);
         const motivation = limited(payload.motivation, 1600);
-        if (!Number.isInteger(hours) || hours < 20 || hours > 10000) return sendJson(res, 400, { error: 'Pentru aplicația Helper ai nevoie de minimum 20 de ore jucate pe server.' });
+        if (applicationType === 'helper' && (!Number.isInteger(hours) || hours < 20 || hours > 10000)) {
+          return sendJson(res, 400, { error: 'Pentru aplicația Helper ai nevoie de minimum 20 de ore jucate pe server.' });
+        }
+        if (hours !== null && (!Number.isInteger(hours) || hours < 0 || hours > 10000)) {
+          return sendJson(res, 400, { error: 'Numărul orelor jucate nu este valid.' });
+        }
         if (motivation.length < 40) return sendJson(res, 400, { error: 'Motivația trebuie să conțină cel puțin 40 de caractere.' });
         storedPayload = {
           playedHours: hours,
@@ -936,6 +1017,10 @@ async function handleStaffApi(req, res, pathname) {
 
 async function handleRequest(req, res) {
   const pathname = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (req.method === 'GET' && pathname === '/api/public/staff-application-settings') {
+    const data = await getStaffApplicationSettings();
+    return sendJson(res, 200, { ok: true, ...publicStaffApplicationSettings(data) });
+  }
   if (pathname.startsWith('/api/admin/')) return handleAdminApi(req, res, pathname);
   if (pathname.startsWith('/api/staff/')) return handleStaffApi(req, res, pathname);
 

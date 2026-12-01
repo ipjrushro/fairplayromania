@@ -16,3 +16,8 @@
 .acc-out{width:100%;margin-top:14px;height:42px;border-radius:3px 13px 3px 13px;border:1px solid #ff2a4d66;background:#ff2a4d14;color:#ff8da0;font:750 13px Inter,sans-serif;cursor:pointer;transition:.2s}
 .acc-out:hover{background:#ff2a4d33;color:#fff}
 @media(max-width:800px){.actions .btn-outline.account{padding:0 6px;height:43px}.actions .btn-outline.account .acc-avatar{display:grid}.acc-name,.acc-chev{display:none}.acc-menu{position:fixed;right:12px;top:76px}}
+
+.acc-admin{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:12px 13px;border:1px solid #00e2cf50;border-radius:4px 12px 4px 12px;background:linear-gradient(110deg,#00e2cf16,#0b2325);color:#a7fff4;font:800 12px Inter,sans-serif;transition:background .2s,border-color .2s,transform .2s}
+.acc-admin:before{content:"⌑";display:grid;place-items:center;width:25px;height:25px;border:1px solid #00e2cf3f;border-radius:7px;background:#00e2cf12;color:#00e2cf;font-size:16px}
+.acc-admin:hover{transform:translateY(-1px);border-color:#00e2cfaa;background:linear-gradient(110deg,#00e2cf25,#0b2325);color:#fff}
+.acc-admin[hidden],#footerAdminLink[hidden],#platformAdminCard[hidden]{display:none!important}

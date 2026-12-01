@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin.css?v=20261201-3">
+  <link rel="stylesheet" href="/admin.css?v=20261201-4">
 </head>
 <body class="admin-body">
   <div class="admin-backdrop" aria-hidden="true"><span class="admin-orb orb-one"></span><span class="admin-orb orb-two"></span><span class="admin-grid"></span></div>
@@ -122,7 +122,11 @@
         </section>
 
         <section class="view-section" id="view-applications">
-          <div class="page-heading compact-heading"><div><span class="eyebrow">PEOPLE / RECRUITMENT</span><h1>Aplicații <em>Staff.</em></h1><p>Analizează solicitările trimise prin pagina publică de recrutare.</p></div><button class="secondary-button" id="refreshApplications">↻ Reîmprospătează</button></div>
+          <div class="page-heading compact-heading"><div><span class="eyebrow">PEOPLE / RECRUITMENT</span><h1>Aplicații <em>Staff.</em></h1><p>Analizează solicitările și controlează recrutările publice dintr-un singur loc.</p></div><button class="secondary-button" id="refreshApplications">↻ Reîmprospătează</button></div>
+          <article class="surface-card application-control-card">
+            <div class="application-control-heading"><div><span class="eyebrow">RECRUITMENT CONTROL</span><h3>Deschide sau închide înscrierile</h3><p>Doar Conducerea poate modifica disponibilitatea. Schimbările se aplică imediat pe pagina publică Staff.</p></div><span class="audit-lock">DOAR CONDUCERE</span></div>
+            <div class="application-controls-grid" id="applicationControls"><div class="empty-state">Se încarcă setările recrutării…</div></div>
+          </article>
           <div class="stats-grid staff-stats application-stats">
             <article class="stat-card"><small>TOTAL CERERI</small><b id="applicationsTotal">—</b><span>Toate aplicațiile înregistrate</span></article>
             <article class="stat-card"><small>ÎN AȘTEPTARE</small><b id="applicationsPending">—</b><span>Necesită evaluare</span></article>
@@ -162,6 +166,6 @@
 
   <script src="/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/admin.js?v=20261201-3"></script>
+  <script src="/admin.js?v=20261201-4"></script>
 </body>
 </html>
