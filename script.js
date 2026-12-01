@@ -221,4 +221,62 @@ if (fairplaySupabase) {
   });
 }
 
+
+
+// Evenimentele sunt sincronizate pe server din canalul Discord configurat de Conducere.
+(() => {
+  const host = document.getElementById('publicEventsList');
+  if (!host) return;
+  const escapeEvent = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+  const dateTime = value => {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return 'Data urmează să fie confirmată';
+    return new Intl.DateTimeFormat('ro-RO', { timeZone: 'Europe/Bucharest', weekday: 'short', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(date);
+  };
+  const dateBadge = value => {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return { day: '—', month: 'EVENT' };
+    const parts = new Intl.DateTimeFormat('ro-RO', { timeZone: 'Europe/Bucharest', day: '2-digit', month: 'short' }).formatToParts(date);
+    return { day: parts.find(item => item.type === 'day')?.value || '—', month: (parts.find(item => item.type === 'month')?.value || 'EVENT').replace('.', '').toUpperCase() };
+  };
+  function render(events) {
+    if (!events.length) {
+      host.innerHTML = '<div class="events-empty"><span>✦</span><b>Nu există evenimente programate momentan.</b><small>Urmărește Discordul FairPlay pentru următorul anunț.</small></div>';
+      return;
+    }
+    host.innerHTML = events.map(event => {
+      const badge = dateBadge(event.startsAt);
+      const isActive = event.status === 'active';
+      const image = event.imageUrl ? `<div class="public-event-image"><img src="${escapeEvent(event.imageUrl)}" alt="Imagine ${escapeEvent(event.title)}" loading="lazy" referrerpolicy="no-referrer"><span class="public-event-image-glow"></span></div>` : '';
+      const prizes = Array.isArray(event.prizes) && event.prizes.length
+        ? `<div class="public-event-prizes"><small>PREMII</small><ul>${event.prizes.map(prize => `<li>${escapeEvent(prize)}</li>`).join('')}</ul></div>` : '';
+      const source = event.sourceUrl && /^https:\/\/discord\.com\//i.test(event.sourceUrl)
+        ? `<a class="public-event-source" href="${escapeEvent(event.sourceUrl)}" target="_blank" rel="noopener noreferrer">ANUNȚ ORIGINAL PE DISCORD ↗</a>` : '';
+      return `<article class="public-event-card ${isActive ? 'is-upcoming' : 'is-finished'}">
+        ${image}
+        <div class="public-event-body">
+          <div class="public-event-topline"><span class="public-event-status ${isActive ? 'active' : 'finished'}"><i></i>${isActive ? 'EVENIMENT ACTIV' : 'EVENIMENT ÎNCHEIAT'}</span><span class="public-event-index">FAIRPLAY / EVENT</span></div>
+          <div class="public-event-main"><span class="public-event-date"><b>${badge.day}</b><small>${badge.month}</small></span><div class="public-event-heading"><h3>${escapeEvent(event.title)}</h3><p>${escapeEvent(dateTime(event.startsAt))}</p></div></div>
+          ${event.description ? `<p class="public-event-description">${escapeEvent(event.description)}</p>` : ''}
+          ${prizes}
+          ${source}
+        </div>
+      </article>`;
+    }).join('');
+  }
+  async function load() {
+    try {
+      const response = await fetch('/api/public/events', { cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Evenimentele nu pot fi încărcate.');
+      render(Array.isArray(data.events) ? data.events : []);
+    } catch (error) {
+      host.innerHTML = '<div class="events-empty"><span>!</span><b>Nu am putut încărca evenimentele.</b><small>Revino în câteva momente.</small></div>';
+      console.warn('FairPlay events:', error.message);
+    }
+  }
+  load();
+  window.setInterval(load, 60_000);
+})();
+
 // The Discord invite and FiveM connect links will be set when their final URLs are supplied.

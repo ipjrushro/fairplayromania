@@ -1,6 +1,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const root = __dirname;
 const types = {
@@ -273,6 +274,291 @@ async function discordApiGet(url) {
   throw new Error('Discord limitează temporar sincronizarea. Încearcă din nou peste câteva secunde.');
 }
 
+
+// Evenimente Discord -> site. Canalul se configurează din Control Center;
+// botul are nevoie de View Channel + Read Message History.
+const EVENTS_SYNC_INTERVAL_MS = 60_000;
+let eventsSyncLastAttempt = 0;
+let eventsSyncInFlight = null;
+let eventsSyncLastResult = null;
+
+async function getDiscordEventsSettings() {
+  try {
+    const rows = await supabaseRest('fairplay_events_settings', 'select=id,discord_channel_id,last_synced_at,last_sync_count,last_sync_error,updated_at,updated_by&id=eq.1&limit=1');
+    return { configured: true, ...(rows?.[0] || { discord_channel_id: null, last_synced_at: null, last_sync_count: 0, last_sync_error: null }) };
+  } catch (error) {
+    return { configured: false, discord_channel_id: null, last_synced_at: null, last_sync_count: 0, last_sync_error: error.message };
+  }
+}
+
+function romanianLocalDateToUtc(year, month, day, hour, minute) {
+  // Transformă ora locală Europe/Bucharest în UTC fără a depinde de fusul serverului Render.
+  const localGuess = Date.UTC(year, month - 1, day, hour, minute, 0);
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).formatToParts(new Date(localGuess));
+  const get = type => Number(parts.find(part => part.type === type)?.value || 0);
+  const represented = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), 0);
+  const offset = represented - localGuess;
+  return new Date(localGuess - offset);
+}
+
+function parseRomanianDateParts(text) {
+  const value = String(text || '').toLocaleLowerCase('ro');
+  let match = value.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+  if (match) return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  match = value.match(/\b(\d{1,2})[./-](\d{1,2})[./-](20\d{2})\b/);
+  if (match) return { year: Number(match[3]), month: Number(match[2]), day: Number(match[1]) };
+  const months = {
+    ianuarie: 1, ian: 1, februarie: 2, feb: 2, martie: 3, mar: 3,
+    aprilie: 4, apr: 4, mai: 5, iunie: 6, iun: 6, iulie: 7, iul: 7,
+    august: 8, aug: 8, septembrie: 9, sept: 9, sep: 9, octombrie: 10, oct: 10,
+    noiembrie: 11, nov: 11, decembrie: 12, dec: 12
+  };
+  match = value.match(/\b(\d{1,2})\s+(ianuarie|ian|februarie|feb|martie|mar|aprilie|apr|mai|iunie|iun|iulie|iul|august|aug|septembrie|sept|sep|octombrie|oct|noiembrie|nov|decembrie|dec)\s+(20\d{2})\b/);
+  if (match) return { year: Number(match[3]), month: months[match[2]], day: Number(match[1]) };
+  return null;
+}
+
+function parseEventStartAt(message, embeds) {
+  const textParts = [message?.content || ''];
+  const fieldPairs = [];
+  for (const embed of embeds) {
+    if (embed?.title) textParts.push(embed.title);
+    if (embed?.description) textParts.push(embed.description);
+    for (const field of (embed?.fields || [])) {
+      const name = String(field?.name || '').trim();
+      const value = String(field?.value || '').trim();
+      fieldPairs.push({ name, value });
+      textParts.push(`${name}: ${value}`);
+    }
+    if (embed?.footer?.text) textParts.push(embed.footer.text);
+  }
+  const allText = textParts.join('\n');
+  const unix = allText.match(/<t:(\d{10})(?::[tTdDfFR])?>/);
+  if (unix) {
+    const parsed = new Date(Number(unix[1]) * 1000);
+    if (Number.isFinite(parsed.getTime())) return parsed;
+  }
+
+  const dateField = fieldPairs.find(field => /data|dată|ziua|când|cand|when|date/i.test(field.name));
+  const timeField = fieldPairs.find(field => /ora|time|începe|incepe|start/i.test(field.name));
+  const dateParts = parseRomanianDateParts(`${dateField?.value || ''}\n${allText}`);
+  if (!dateParts) return null;
+  // Câmpul „Ora” are prioritate. La căutarea generică eliminăm mai întâi datele,
+  // ca 05.12.2026 să nu fie confundat cu ora 05:12.
+  const explicitTimeSource = timeField?.value || '';
+  const explicitTimeMatch = explicitTimeSource.match(/\b(\d{1,2})[:.](\d{2})\b/)
+    || allText.match(/(?:ora|time|începe(?:\s+la)?|incepe(?:\s+la)?|start(?:\s+la)?)\s*[:\-]?\s*(\d{1,2})[:.](\d{2})/i);
+  const withoutDate = allText
+    .replace(/\b20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}\b/g, ' ')
+    .replace(/\b\d{1,2}[./-]\d{1,2}[./-]20\d{2}\b/g, ' ')
+    .replace(/\b\d{1,2}\s+(ianuarie|ian|februarie|feb|martie|mar|aprilie|apr|mai|iunie|iun|iulie|iul|august|aug|septembrie|sept|sep|octombrie|oct|noiembrie|nov|decembrie|dec)\s+20\d{2}\b/gi, ' ');
+  const timeMatch = explicitTimeMatch || withoutDate.match(/\b(\d{1,2})[:.](\d{2})\b/);
+  if (!timeMatch) return null;
+  const hour = Number(timeMatch[1]);
+  const minute = Number(timeMatch[2]);
+  const { year, month, day } = dateParts;
+  if (year < 2020 || month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return null;
+  const parsed = romanianLocalDateToUtc(year, month, day, hour, minute);
+  if (parsed.getFullYear() < 2020 || !Number.isFinite(parsed.getTime())) return null;
+  return parsed;
+}
+
+function extractDiscordEvent(message) {
+  const embeds = Array.isArray(message?.embeds) ? message.embeds : [];
+  const startAt = parseEventStartAt(message, embeds);
+  if (!startAt) return null; // Nu afișăm conversații obișnuite sau anunțuri fără dată și oră.
+
+  const firstEmbed = embeds[0] || {};
+  const content = String(message?.content || '').trim();
+  const title = String(firstEmbed.title || content.split(/\r?\n/).find(line => line.trim()) || 'Eveniment FairPlay')
+    .replace(/\*{1,2}/g, '').slice(0, 180);
+  const description = String(firstEmbed.description || content || '')
+    .replace(/https?:\/\/\S+/g, link => link.length > 240 ? `${link.slice(0, 237)}...` : link)
+    .slice(0, 4000);
+
+  const imageEmbed = embeds.find(embed => embed?.image?.url || embed?.thumbnail?.url) || firstEmbed;
+  let imageUrl = imageEmbed.image?.url || imageEmbed.thumbnail?.url || null;
+  if (!imageUrl) {
+    const attachment = (message?.attachments || []).find(item => String(item.content_type || '').startsWith('image/') || /\.(png|jpe?g|webp|gif)(?:\?|$)/i.test(item.url || ''));
+    imageUrl = attachment?.url || null;
+  }
+  if (!/^https:\/\//i.test(String(imageUrl || ''))) imageUrl = null;
+
+  const prizes = [];
+  for (const embed of embeds) {
+    for (const field of (embed?.fields || [])) {
+      const name = String(field?.name || '').trim();
+      const value = String(field?.value || '').trim();
+      if (value && /prem|recompens|reward|prize|locul\s*[1-5]/i.test(name)) {
+        const lines = value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+        if (/^(premii?|recompense?|rewards?|prizes?)$/i.test(name)) prizes.push(...lines);
+        else prizes.push(`${name}: ${lines.join(' · ')}`);
+      }
+    }
+  }
+  if (!prizes.length) {
+    const source = [content, ...embeds.map(embed => embed?.description || '')].join('\n');
+    const lines = source.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    for (let i = 0; i < lines.length; i++) {
+      if (/^(?:🎁\s*)?(?:premii?|recompense?|premiul\s*(?:total|general)?|prizes?)\s*[:\-]/i.test(lines[i])) {
+        const first = lines[i].replace(/^[^:：-]+[:：-]\s*/, '').trim();
+        if (first) prizes.push(first);
+        for (let j = i + 1; j < Math.min(lines.length, i + 6); j++) {
+          if (/^(?:📅|data|ora|⏰|regulament|detalii)\b/i.test(lines[j])) break;
+          prizes.push(lines[j]);
+        }
+        break;
+      }
+    }
+  }
+  const sourceUrl = message?.id && message?.channel_id
+    ? `https://discord.com/channels/${getConfig().discordGuildId}/${message.channel_id}/${message.id}` : null;
+  const expiresAt = new Date(startAt.getTime() + 14 * 24 * 60 * 60 * 1000);
+  return {
+    discord_message_id: String(message.id),
+    discord_channel_id: String(message.channel_id),
+    title,
+    description,
+    image_url: imageUrl,
+    prizes: prizes.slice(0, 12),
+    starts_at: startAt.toISOString(),
+    expires_at: expiresAt.toISOString(),
+    source_url: sourceUrl,
+    discord_created_at: message.timestamp || null,
+    synced_at: new Date().toISOString()
+  };
+}
+
+async function persistDiscordEventImage(imageUrl, messageId, previous = null) {
+  const cfg = getConfig();
+  const source = String(imageUrl || '').trim();
+  if (!source || !/^https:\/\//i.test(source)) return { imageUrl: null, sourceUrl: null };
+  if (previous?.image_source_url === source && String(previous?.image_url || '').includes('/storage/v1/object/public/fairplay-event-images/')) {
+    return { imageUrl: previous.image_url, sourceUrl: source };
+  }
+  let parsed;
+  try { parsed = new URL(source); } catch { return { imageUrl: source, sourceUrl: source }; }
+  const allowedHosts = new Set(['cdn.discordapp.com', 'media.discordapp.net', 'images-ext-1.discordapp.net', 'images-ext-2.discordapp.net']);
+  if (!allowedHosts.has(parsed.hostname.toLowerCase())) return { imageUrl: source, sourceUrl: source };
+  try {
+    const response = await fetch(source, { redirect: 'error' });
+    if (!response.ok) return { imageUrl: source, sourceUrl: source };
+    const contentType = String(response.headers.get('content-type') || '').split(';')[0].toLowerCase();
+    const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+    if (!extensions[contentType]) return { imageUrl: source, sourceUrl: source };
+    const declaredLength = Number(response.headers.get('content-length') || 0);
+    if (declaredLength > 8 * 1024 * 1024) return { imageUrl: source, sourceUrl: source };
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (!bytes.length || bytes.length > 8 * 1024 * 1024) return { imageUrl: source, sourceUrl: source };
+    const hash = crypto.createHash('sha256').update(`${messageId}:${source}`).digest('hex').slice(0, 24);
+    const objectPath = `${hash}.${extensions[contentType]}`;
+    const upload = await fetch(`${cfg.supabaseUrl}/storage/v1/object/fairplay-event-images/${objectPath}`, {
+      method: 'POST',
+      headers: {
+        apikey: cfg.serviceKey,
+        Authorization: `Bearer ${cfg.serviceKey}`,
+        'Content-Type': contentType,
+        'x-upsert': 'true'
+      },
+      body: bytes
+    });
+    if (!upload.ok) {
+      const details = await upload.text().catch(() => '');
+      console.warn('Nu am putut arhiva imaginea evenimentului în Supabase Storage:', details.slice(0, 160));
+      return { imageUrl: source, sourceUrl: source };
+    }
+    return { imageUrl: `${cfg.supabaseUrl}/storage/v1/object/public/fairplay-event-images/${objectPath}`, sourceUrl: source };
+  } catch (error) {
+    console.warn('Imaginea Discord nu a putut fi arhivată:', error.message);
+    return { imageUrl: source, sourceUrl: source };
+  }
+}
+
+async function syncDiscordEvents(force = false) {
+  if (eventsSyncInFlight) return eventsSyncInFlight;
+  if (!force && Date.now() - eventsSyncLastAttempt < EVENTS_SYNC_INTERVAL_MS) return eventsSyncLastResult || { skipped: true, synced: 0 };
+  eventsSyncLastAttempt = Date.now();
+  eventsSyncInFlight = (async () => {
+    const settings = await getDiscordEventsSettings();
+    if (!settings.configured) throw new Error('Rulează migrarea SQL pentru integrarea Evenimente.');
+    // Curățarea expirărilor nu depinde de disponibilitatea Discord sau de existența canalului.
+    await supabaseRest('fairplay_discord_events', `expires_at=lt.${encodeURIComponent(new Date().toISOString())}`, { method: 'DELETE', prefer: 'return=minimal' });
+    const channelId = String(settings.discord_channel_id || '').trim();
+    if (!channelId) return { configured: false, synced: 0, message: 'Adaugă ID-ul canalului Discord în Admin → Evenimente.' };
+    const cfg = getConfig();
+    if (!cfg.discordBotToken || !cfg.discordGuildId) throw new Error('Botul Discord nu este configurat în Render (DISCORD_BOT_TOKEN / DISCORD_GUILD_ID).');
+
+    const channelResponse = await discordApiGet(`https://discord.com/api/v10/channels/${encodeURIComponent(channelId)}`);
+    if (channelResponse.status === 401) throw new Error('Token Discord invalid. Verifică DISCORD_BOT_TOKEN în Render.');
+    if (channelResponse.status === 403) throw new Error('Botul nu are acces la canal. Acordă-i View Channel și Read Message History.');
+    if (channelResponse.status === 404) throw new Error('Canalul Discord nu a fost găsit. Verifică ID-ul canalului.');
+    if (!channelResponse.ok) throw new Error(`Discord nu a putut verifica canalul (${channelResponse.status}).`);
+    const channel = await channelResponse.json();
+    if (String(channel.guild_id || '') !== String(cfg.discordGuildId)) throw new Error('Canalul selectat nu aparține serverului Discord configurat în FairPlay.');
+
+    const allMessages = [];
+    let before = null;
+    for (let page = 0; page < 5; page++) {
+      const query = new URLSearchParams({ limit: '100' });
+      if (before) query.set('before', before);
+      const response = await discordApiGet(`https://discord.com/api/v10/channels/${encodeURIComponent(channelId)}/messages?${query}`);
+      if (response.status === 401) throw new Error('Token Discord invalid.');
+      if (response.status === 403) throw new Error('Botul nu poate citi mesajele canalului. Activează View Channel și Read Message History.');
+      if (response.status === 404) throw new Error('Canalul de evenimente nu mai există sau botul nu îl poate accesa.');
+      if (!response.ok) throw new Error(`Nu am putut citi mesajele Discord (${response.status}).`);
+      const batch = await response.json();
+      if (!Array.isArray(batch) || !batch.length) break;
+      allMessages.push(...batch);
+      before = String(batch[batch.length - 1].id || '');
+      if (batch.length < 100 || !before) break;
+    }
+
+    const rows = allMessages.map(extractDiscordEvent).filter(Boolean);
+    const nowIso = new Date().toISOString();
+    if (rows.length) {
+      const previousRows = await supabaseRest('fairplay_discord_events', `select=discord_message_id,image_url,image_source_url&discord_message_id=in.(${rows.map(row => encodeURIComponent(row.discord_message_id)).join(',')})`).catch(() => []);
+      const previousById = new Map((previousRows || []).map(row => [String(row.discord_message_id), row]));
+      for (const row of rows) {
+        const savedImage = await persistDiscordEventImage(row.image_url, row.discord_message_id, previousById.get(row.discord_message_id));
+        row.image_url = savedImage.imageUrl;
+        row.image_source_url = savedImage.sourceUrl;
+      }
+      // Evenimentele sunt identificate prin ID-ul mesajului Discord; editarea unui mesaj actualizează cardul.
+      for (let index = 0; index < rows.length; index += 100) {
+        await supabaseRest('fairplay_discord_events', 'on_conflict=discord_message_id', {
+          method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: rows.slice(index, index + 100)
+        });
+      }
+    }
+    await supabaseRest('fairplay_discord_events', `expires_at=lt.${encodeURIComponent(nowIso)}`, { method: 'DELETE', prefer: 'return=minimal' });
+    await supabaseRest('fairplay_events_settings', 'on_conflict=id', {
+      method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+      body: { id: 1, discord_channel_id: channelId, last_synced_at: nowIso, last_sync_count: rows.length, last_sync_error: null }
+    });
+    return { configured: true, synced: rows.length, scanned: allMessages.length, lastSyncedAt: nowIso, channelName: channel.name || null };
+  })();
+
+  try {
+    eventsSyncLastResult = await eventsSyncInFlight;
+    return eventsSyncLastResult;
+  } catch (error) {
+    const settings = await getDiscordEventsSettings().catch(() => null);
+    if (settings?.configured) {
+      await supabaseRest('fairplay_events_settings', 'on_conflict=id', {
+        method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+        body: { id: 1, discord_channel_id: settings.discord_channel_id || null, last_sync_error: error.message }
+      }).catch(() => {});
+    }
+    eventsSyncLastResult = { synced: 0, error: error.message };
+    throw error;
+  } finally {
+    eventsSyncInFlight = null;
+  }
+}
+
 function mapDiscordMember(member, gradeRoleMap) {
   const user = member?.user || {};
   const roles = Array.isArray(member?.roles) ? member.roles.map(String) : [];
@@ -489,6 +775,39 @@ function legacySyncedGrade(sync) {
 
 async function handleAdminApi(req, res, pathname) {
   try {
+    if (req.method === 'GET' && pathname === '/api/admin/events/settings') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const settings = await getDiscordEventsSettings();
+      let recentEvents = [];
+      if (settings.configured) {
+        recentEvents = await supabaseRest('fairplay_discord_events', 'select=discord_message_id,title,starts_at,expires_at,image_url,prizes,source_url,synced_at&order=starts_at.asc&limit=12').catch(() => []);
+      }
+      return sendJson(res, 200, { ok: true, configured: settings.configured, channelId: settings.discord_channel_id || '', lastSyncedAt: settings.last_synced_at || null, lastSyncCount: settings.last_sync_count || 0, lastSyncError: settings.last_sync_error || null, recentEvents });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/events/settings') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const body = await readJsonBody(req);
+      const channelId = String(body.channelId || '').trim();
+      if (channelId && !/^\d{15,25}$/.test(channelId)) return sendJson(res, 400, { error: 'ID-ul canalului Discord trebuie să conțină doar 15–25 cifre.' });
+      await supabaseRest('fairplay_events_settings', 'on_conflict=id', {
+        method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+        body: { id: 1, discord_channel_id: channelId || null, updated_by: manager.user.id, updated_at: new Date().toISOString(), last_sync_error: null }
+      });
+      await writeAudit(manager.user.id, 'events.channel.update', null, { channelId: channelId || null });
+      eventsSyncLastAttempt = 0;
+      return sendJson(res, 200, { ok: true, channelId, message: channelId ? 'Canalul Discord a fost salvat.' : 'Conectarea canalului a fost eliminată.' });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/events/sync') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const result = await syncDiscordEvents(true);
+      await writeAudit(manager.user.id, 'events.discord.sync', null, { synced: result.synced || 0, scanned: result.scanned || 0 });
+      return sendJson(res, 200, { ok: true, ...result });
+    }
     if (req.method === 'GET' && pathname === '/api/admin/me') {
       const context = await getAuthedContext(req);
       if (context.error) return sendJson(res, context.status || 401, { error: context.error });
@@ -1093,6 +1412,37 @@ async function handleRequest(req, res) {
     const data = await getStaffApplicationSettings();
     return sendJson(res, 200, { ok: true, ...publicStaffApplicationSettings(data) });
   }
+  if (req.method === 'GET' && pathname === '/api/public/events') {
+    // Sincronizarea este throttled: automat la cel mult un minut, fără a încetini fiecare vizită.
+    try { await syncDiscordEvents(false); }
+    catch (error) { console.error('Sincronizare automată evenimente Discord:', error.message); }
+    try {
+      const now = new Date().toISOString();
+      const rows = await supabaseRest('fairplay_discord_events', `select=discord_message_id,title,description,image_url,prizes,starts_at,expires_at,source_url&expires_at=gt.${encodeURIComponent(now)}&order=starts_at.asc&limit=60`);
+      const current = new Date();
+      const events = (rows || []).map(row => ({
+        id: row.discord_message_id,
+        title: row.title,
+        description: row.description || '',
+        imageUrl: row.image_url || null,
+        prizes: Array.isArray(row.prizes) ? row.prizes : [],
+        startsAt: row.starts_at,
+        expiresAt: row.expires_at,
+        status: new Date(row.starts_at).getTime() > current.getTime() ? 'active' : 'finished',
+        sourceUrl: row.source_url || null
+      }));
+      events.sort((a, b) => {
+        if (a.status !== b.status) return a.status === 'active' ? -1 : 1;
+        return a.status === 'active'
+          ? new Date(a.startsAt) - new Date(b.startsAt)
+          : new Date(b.startsAt) - new Date(a.startsAt);
+      });
+      return sendJson(res, 200, { ok: true, events, syncedAt: eventsSyncLastResult?.lastSyncedAt || null });
+    } catch (error) {
+      console.error('Nu am putut încărca evenimentele FairPlay:', error.message);
+      return sendJson(res, 200, { ok: true, events: [], warning: 'Evenimentele nu sunt configurate încă.' });
+    }
+  }
   if (pathname.startsWith('/api/admin/')) return handleAdminApi(req, res, pathname);
   if (pathname.startsWith('/api/staff/')) return handleStaffApi(req, res, pathname);
 
@@ -1134,4 +1484,7 @@ http.createServer((req, res) => {
   });
 }).listen(process.env.PORT || 3000, '0.0.0.0', () => {
   console.log('FairPlay site running');
+  setTimeout(() => syncDiscordEvents(false).catch(error => console.error('Evenimente Discord:', error.message)), 12_000).unref?.();
+  const eventsTimer = setInterval(() => syncDiscordEvents(false).catch(error => console.error('Evenimente Discord:', error.message)), EVENTS_SYNC_INTERVAL_MS);
+  eventsTimer.unref?.();
 });

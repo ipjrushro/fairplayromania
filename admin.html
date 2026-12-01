@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin.css?v=20261201-5">
+  <link rel="stylesheet" href="/admin.css?v=20261201-events1">
 </head>
 <body class="admin-body">
   <div class="admin-backdrop" aria-hidden="true"><span class="admin-orb orb-one"></span><span class="admin-orb orb-two"></span><span class="admin-grid"></span></div>
@@ -54,6 +54,7 @@
         <button class="nav-item" data-view="docs" id="docsNav" hidden><span class="nav-ico">▤</span> Document Staff</button>
         <button class="nav-item" data-view="applications" id="applicationsNav" hidden><span class="nav-ico">✉</span> Aplicații Staff <span class="nav-count" id="applicationsNavCount">0</span></button>
         <button class="nav-item" data-view="settings" id="settingsNav" hidden><span class="nav-ico">⚙</span> Roluri & permisiuni</button>
+        <button class="nav-item" data-view="events" id="eventsNav" hidden><span class="nav-ico">▣</span> Evenimente</button>
         <button class="nav-item" data-view="activity"><span class="nav-ico">◷</span> Activitate</button>
       </nav>
       <div class="sidebar-bottom">
@@ -176,6 +177,33 @@
           <p class="permission-note"><b>Important:</b> schimbările se salvează în baza de date și se aplică la următoarea verificare Discord. După modificarea ID-urilor, intră la Management Staff și apasă „Sincronizează Discord”.</p>
         </section>
 
+
+        <section class="view-section" id="view-events">
+          <div class="page-heading compact-heading"><div><span class="eyebrow">COMMUNITY / DISCORD EVENT FEED</span><h1>Evenimente <em>FairPlay.</em></h1><p>Conectează canalul Discord și publică evenimentele pe site fără să le copiezi manual.</p></div><button class="secondary-button" id="syncDiscordEvents">↻ Sincronizează acum</button></div>
+          <div class="sync-banner events-sync-banner"><span class="sync-symbol">▣</span><div><b>Publicare automată din Discord</b><small>Site-ul verifică periodic canalul selectat. Evenimentele viitoare apar ca active; după data și ora lor rămân vizibile 14 zile, apoi sunt eliminate automat din lista publică.</small></div><span class="sync-state" id="eventsSyncState">NECONFIGURAT</span></div>
+          <article class="surface-card events-channel-card">
+            <div class="roster-toolbar"><div><span class="eyebrow">DISCORD SOURCE CHANNEL</span><h3>Canalul de evenimente</h3><p class="settings-subcopy">Alege canalul din care botul preia mesajele, imaginile și premiile.</p></div><span class="audit-lock">DOAR CONDUCERE</span></div>
+            <div class="events-channel-form"><label class="events-channel-field"><span>ID CANAL DISCORD</span><input id="eventsChannelId" type="text" inputmode="numeric" maxlength="25" placeholder="Ex. 1234567890123456789"></label><button class="primary-button" id="saveEventsChannel">Salvează canalul</button></div>
+            <div class="events-channel-foot"><span id="eventsSyncMeta">Ultima sincronizare: —</span><span id="eventsSyncError" class="events-sync-error"></span></div>
+          </article>
+          <article class="surface-card events-format-card">
+            <div class="card-head"><div><span class="eyebrow">RECOMMENDED DISCORD POST</span><h3>Format recomandat pentru anunț</h3></div><span class="audit-lock">AUTO-DETECT</span></div>
+            <div class="events-format-grid">
+              <div><small>TITLU</small><b>Eveniment FairPlay</b></div>
+              <div><small>DESCRIERE</small><b>Mesajul și detaliile evenimentului</b></div>
+              <div><small>CÂMP DISCORD: Data</small><b>05.12.2026</b></div>
+              <div><small>CÂMP DISCORD: Ora</small><b>20:30</b></div>
+              <div><small>CÂMP DISCORD: Premii</small><b>Locul 1 — 30.000.000$ etc.</b></div>
+              <div><small>IMAGINE</small><b>Imagine embed sau atașament</b></div>
+            </div>
+            <p class="permission-note">Sunt citite mesajele și embed-urile din canal. Pentru ca site-ul să poată interpreta data și ora, folosește câmpurile Discord <b>Data</b> și <b>Ora</b>. Imaginea poate fi pusă în embed sau ca atașament.</p>
+          </article>
+          <article class="surface-card events-preview-card">
+            <div class="roster-toolbar"><div><span class="eyebrow">SYNCED EVENTS</span><h3>Evenimente detectate</h3></div><span class="audit-lock" id="eventsDetectedCount">0 EVENIMENTE</span></div>
+            <div id="adminEventsList" class="admin-events-list"><div class="empty-state">Se încarcă evenimentele…</div></div>
+          </article>
+        </section>
+
         <section class="view-section" id="view-activity">
           <div class="page-heading compact-heading"><div><span class="eyebrow">AUDIT / HISTORY</span><h1>Jurnal de <em>activitate.</em></h1><p>Acțiunile administrative sunt păstrate pentru transparență și verificare.</p></div><button class="secondary-button" id="refreshActivity">↻ Reîmprospătează</button></div>
           <article class="surface-card activity-panel"><div class="card-head"><div><span class="eyebrow">AUDIT TRAIL</span><h3>Ultimele acțiuni</h3></div><span class="audit-lock">⌑ LOG PROTEJAT</span></div><div id="activityRows" class="activity-list"><div class="empty-state">Se încarcă jurnalul…</div></div></article>
@@ -190,6 +218,6 @@
 
   <script src="/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/admin.js?v=20261201-5"></script>
+  <script src="/admin.js?v=20261201-events1"></script>
 </body>
 </html>

@@ -672,11 +672,74 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
     renderActivity((data.items || []).slice(0, 4), '#recentActivity');
   }
 
+
+  async function loadDiscordEventsSettings() {
+    const data = await api('/api/admin/events/settings');
+    const input = $('#eventsChannelId');
+    if (input) input.value = data.channelId || '';
+    const state = $('#eventsSyncState');
+    if (state) state.textContent = !data.configured ? 'MIGRARE SQL NECESARĂ' : data.channelId ? 'CANAL CONFIGURAT' : 'NECONFIGURAT';
+    const meta = $('#eventsSyncMeta');
+    if (meta) {
+      const last = data.lastSyncedAt ? new Intl.DateTimeFormat('ro-RO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Bucharest' }).format(new Date(data.lastSyncedAt)) : '—';
+      meta.textContent = `Ultima sincronizare: ${last} · ${data.lastSyncCount || 0} evenimente detectate`;
+    }
+    const error = $('#eventsSyncError');
+    if (error) error.textContent = data.lastSyncError || '';
+    const items = data.recentEvents || [];
+    $('#eventsDetectedCount').textContent = `${items.length} EVENIMENTE`;
+    const host = $('#adminEventsList');
+    if (!host) return;
+    if (!items.length) {
+      host.innerHTML = '<div class="empty-state">Nu există încă evenimente detectate. Configurează canalul și apasă „Sincronizează acum”.</div>';
+      return;
+    }
+    host.innerHTML = items.map(item => {
+      const date = item.starts_at ? new Intl.DateTimeFormat('ro-RO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Bucharest' }).format(new Date(item.starts_at)) : 'Dată indisponibilă';
+      const ended = item.starts_at && new Date(item.starts_at).getTime() <= Date.now();
+      const image = item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="" loading="lazy">` : '<span class="admin-event-no-image">FP</span>';
+      return `<article class="admin-event-entry"><div class="admin-event-thumb">${image}</div><div class="admin-event-copy"><div><span class="public-event-status ${ended ? 'finished' : 'active'}"><i></i>${ended ? 'ÎNCHEIAT' : 'ACTIV'}</span><small>${escapeHtml(date)}</small></div><b>${escapeHtml(item.title)}</b><p>${escapeHtml((item.prizes || []).join(' · ') || 'Fără premii detectate')}</p></div>${item.source_url ? `<a href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener noreferrer">Discord ↗</a>` : ''}</article>`;
+    }).join('');
+  }
+
+  async function saveDiscordEventsChannel() {
+    const button = $('#saveEventsChannel');
+    const channelId = ($('#eventsChannelId')?.value || '').trim();
+    if (channelId && !/^\d{15,25}$/.test(channelId)) return notify('ID-ul canalului trebuie să conțină 15–25 cifre.', 'error');
+    if (button) { button.disabled = true; button.textContent = 'Se salvează…'; }
+    try {
+      await api('/api/admin/events/settings', { method: 'POST', body: { channelId } });
+      notify(channelId ? 'Canalul Discord a fost salvat.' : 'Canalul a fost deconectat.');
+      await loadDiscordEventsSettings();
+      await loadActivity().catch(() => {});
+    } catch (error) {
+      notify(error.message, 'error');
+    } finally {
+      if (button) { button.disabled = false; button.textContent = 'Salvează canalul'; }
+    }
+  }
+
+  async function syncDiscordEventsNow() {
+    const button = $('#syncDiscordEvents');
+    if (button) { button.disabled = true; button.textContent = '↻ Se sincronizează…'; }
+    try {
+      const result = await api('/api/admin/events/sync', { method: 'POST', body: {} });
+      notify(`Sincronizare terminată: ${result.synced || 0} evenimente detectate.`);
+      await loadDiscordEventsSettings();
+      await loadActivity().catch(() => {});
+    } catch (error) {
+      notify(error.message, 'error');
+      await loadDiscordEventsSettings().catch(() => {});
+    } finally {
+      if (button) { button.disabled = false; button.textContent = '↻ Sincronizează acum'; }
+    }
+  }
+
   function setupViewNavigation() {
-    const labels = { overview: 'OVERVIEW', staff: 'MANAGEMENT STAFF', docs: 'DOCUMENT STAFF', applications: 'APLICAȚII STAFF', settings: 'ROLURI & PERMISIUNI', activity: 'ACTIVITATE' };
+    const labels = { overview: 'OVERVIEW', staff: 'MANAGEMENT STAFF', docs: 'DOCUMENT STAFF', applications: 'APLICAȚII STAFF', settings: 'ROLURI & PERMISIUNI', events: 'EVENIMENTE', activity: 'ACTIVITATE' };
     function openView(name) {
       const isManager = me?.access?.role === 'conducere';
-      if ((name === 'staff' || name === 'docs' || name === 'applications' || name === 'settings') && !isManager) return;
+      if ((name === 'staff' || name === 'docs' || name === 'applications' || name === 'settings' || name === 'events') && !isManager) return;
       $$('.view-section').forEach(section => section.classList.toggle('active', section.id === `view-${name}`));
       $$('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === name));
       $('#breadcrumbCurrent').textContent = labels[name] || 'OVERVIEW';
@@ -685,6 +748,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
       if (name === 'docs') loadStaffDocs().catch(error => notify(error.message, 'error'));
       if (name === 'applications') loadApplications().catch(error => notify(error.message, 'error'));
       if (name === 'settings') loadSettings().catch(error => notify(error.message, 'error'));
+      if (name === 'events') loadDiscordEventsSettings().catch(error => notify(error.message, 'error'));
       if (name === 'activity') loadActivity().catch(error => notify(error.message, 'error'));
     }
     $$('.nav-item').forEach(button => button.addEventListener('click', () => openView(button.dataset.view)));
@@ -891,6 +955,8 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
     $('#refreshApplications')?.addEventListener('click', () => loadApplications().then(() => notify('Aplicațiile au fost actualizate.')).catch(error => notify(error.message, 'error')));
     $('#syncDiscord')?.addEventListener('click', syncDiscord);
     $('#saveRoleMap')?.addEventListener('click', saveRoleSettings);
+    $('#saveEventsChannel')?.addEventListener('click', saveDiscordEventsChannel);
+    $('#syncDiscordEvents')?.addEventListener('click', syncDiscordEventsNow);
     $('#refreshActivity')?.addEventListener('click', () => loadActivity().then(() => notify('Jurnalul a fost actualizat.')).catch(error => notify(error.message, 'error')));
   }
 
@@ -948,6 +1014,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
     $('#quickDocs').hidden = !isManager;
     $('#applicationsNav').hidden = !isManager;
     $('#settingsNav').hidden = !isManager;
+    $('#eventsNav').hidden = !isManager;
     $('#quickStaff').hidden = !isManager;
     $('#quickApplications').hidden = !isManager;
     $('#quickSettings').hidden = !isManager;
@@ -960,6 +1027,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
         await loadSettings();
         await loadStaff();
         await loadApplications();
+        await loadDiscordEventsSettings();
       }
       await loadActivity();
     } catch (loadError) {

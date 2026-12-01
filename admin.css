@@ -221,3 +221,33 @@
 @media(max-width:1250px){.docs-member-record{grid-template-columns:1fr;gap:15px}.docs-member-identity{grid-template-columns:minmax(0,1fr) minmax(180px,.55fr);align-items:center}.docs-member-fields{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media(max-width:760px){.docs-directory{padding:17px 14px 20px;gap:22px}.docs-toolbar{padding:18px 16px;align-items:stretch;flex-direction:column}.docs-toolbar .search-box{width:100%;max-width:none}.docs-table-note{padding:12px 16px}.docs-member-record{padding:14px;gap:14px}.docs-member-identity{grid-template-columns:1fr;}.docs-member-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.docs-recommendation-field,.docs-date-field{grid-column:auto}.docs-tenure-field{grid-column:span 2}.docs-footer{padding:15px;}.docs-footer>div{width:100%;flex-direction:column;}.docs-footer button{width:100%;}}
 @media(max-width:440px){.docs-member-fields{grid-template-columns:1fr}.docs-tenure-field{grid-column:auto}.docs-rank-group-heading{align-items:flex-start;flex-direction:column}.docs-group-count{align-self:flex-start}.docs-member-name{font-size:12px}.docs-member-avatar{width:40px;height:40px;}}
+
+
+/* FAIRPLAY EVENTS ADMIN CONFIG */
+.events-channel-card,.events-format-card,.events-preview-card{margin:15px 0;overflow:hidden;}
+.events-channel-form{display:flex;align-items:flex-end;gap:12px;padding:20px 22px 14px;}
+.events-channel-field{display:grid;gap:8px;flex:1;min-width:0;color:#71918c;font-size:8px;font-weight:850;letter-spacing:1.2px;}
+.events-channel-field input{width:100%;height:42px;padding:0 13px;border:1px solid #29494b;border-radius:5px 11px 5px 11px;background:#071315;color:#e7f5f1;font:inherit;font-size:12px;letter-spacing:.2px;outline:none;}
+.events-channel-field input:focus{border-color:#00e2cf;box-shadow:0 0 0 3px #00e2cf12;}
+.events-channel-form .primary-button{height:42px;white-space:nowrap;}
+.events-channel-foot{display:flex;justify-content:space-between;gap:12px;padding:0 22px 17px;color:#678580;font-size:9px;}
+.events-sync-error{color:#ff9ba8;max-width:65%;text-align:right;}
+.events-format-card{padding:18px 20px;}
+.events-format-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:17px 0 4px;}
+.events-format-grid>div{min-width:0;padding:12px;border:1px solid #1c3c3e;border-radius:4px 11px 4px 11px;background:#071416;}
+.events-format-grid small{display:block;color:#6b918a;font-size:7px;letter-spacing:1.1px;font-weight:850;margin-bottom:7px;}
+.events-format-grid b{display:block;color:#cde2dd;font-size:10px;line-height:1.45;overflow-wrap:anywhere;}
+.events-format-card .permission-note{margin-top:15px;}
+.admin-events-list{display:grid;}
+.admin-event-entry{display:flex;align-items:center;gap:13px;padding:14px 18px;border-top:1px solid #183235;}
+.admin-event-thumb{width:82px;height:58px;flex:0 0 82px;display:grid;place-items:center;overflow:hidden;border:1px solid #245052;border-radius:4px 10px 4px 10px;background:#0a1c1e;color:#00e2cf;font-weight:900;}
+.admin-event-thumb img{width:100%;height:100%;object-fit:cover;}
+.admin-event-no-image{font-size:20px;letter-spacing:-2px;}
+.admin-event-copy{flex:1;min-width:0;}
+.admin-event-copy>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.admin-event-copy>div>small{font-size:8px;color:#6e8d88;}
+.admin-event-copy>b{display:block;margin-top:6px;color:#d9ebe7;font-size:11px;overflow-wrap:anywhere;}
+.admin-event-copy>p{margin:5px 0 0;color:#7e9c97;font-size:9px;line-height:1.45;overflow-wrap:anywhere;}
+.admin-event-entry>a{flex:0 0 auto;color:#80e7dc;font-size:9px;font-weight:800;}
+@media(max-width:720px){.events-channel-form{align-items:stretch;flex-direction:column;padding:16px}.events-channel-form .primary-button{width:100%}.events-channel-foot{padding:0 16px 16px;flex-direction:column}.events-sync-error{max-width:none;text-align:left}.events-format-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-event-entry{align-items:flex-start;flex-wrap:wrap}.admin-event-entry>a{margin-left:95px}}
+@media(max-width:420px){.events-format-grid{grid-template-columns:1fr}.admin-event-thumb{width:68px;flex-basis:68px;height:52px}.admin-event-entry>a{margin-left:81px}}
