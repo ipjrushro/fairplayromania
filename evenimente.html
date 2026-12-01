@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050b0d">
+  <meta name="description" content="Descoperă evenimentele FairPlay Roleplay: anunțuri, imagini, program și premii, sincronizate automat din Discord.">
+  <title>Evenimente — FairPlay Roleplay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/fx.css">
+  <link rel="stylesheet" href="/account.css">
+  <link rel="stylesheet" href="/evenimente.css?v=20261201-1">
+</head>
+<body class="events-page">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="FairPlay acasă"><span class="brand-mark">FP</span><span>FAIRPLAY</span></a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Deschide meniul">☰</button>
+    <nav class="nav" id="nav">
+      <a href="/#acasa">Acasă</a>
+      <a href="/#departamente">Departamente</a>
+      <a class="active" href="/evenimente" aria-current="page">Evenimente</a>
+      <a href="/#media">Media</a>
+      <a href="/#magazin">Magazin</a>
+      <a href="/regulament.html">Regulament</a>
+      <a href="/aplica">Staff</a>
+    </nav>
+    <div class="actions">
+      <a class="btn btn-primary" href="/#joaca">▷ <span>Joacă</span></a>
+      <button class="icon-btn" id="themeToggle" aria-label="Schimbă tema">☼</button>
+      <a class="btn btn-outline" href="#" id="discordLogin">◉ <span>Login cu Discord</span></a>
+    </div>
+  </header>
+
+  <main class="events-page-main">
+    <section class="events-hero">
+      <div class="events-hero-grid" aria-hidden="true"></div>
+      <div class="events-hero-glow events-hero-glow-a" aria-hidden="true"></div>
+      <div class="events-hero-glow events-hero-glow-b" aria-hidden="true"></div>
+      <div class="events-hero-content">
+        <div class="events-eyebrow"><span class="events-eyebrow-dot"></span> FAIRPLAY COMMUNITY / LIVE AGENDA</div>
+        <h1>ORAȘUL PRINDE<br><em>VIAȚĂ.</em></h1>
+        <p>Competiții, provocări și momente speciale. Toate evenimentele comunității, într-un singur loc — actualizate automat din Discord.</p>
+        <div class="events-hero-actions">
+          <a class="btn btn-primary btn-large" href="/#discordCta">Intră în comunitate <b>↗</b></a>
+          <a class="events-hero-link" href="#lista-evenimente">Descoperă evenimentele <span>↓</span></a>
+        </div>
+      </div>
+      <div class="events-hero-emblem" aria-hidden="true"><span>FP</span><i></i><b></b></div>
+      <div class="events-hero-foot"><span>01 — EVENIMENTE</span><span>FAIRPLAY ROMANIA ROLEPLAY</span><span id="eventsLastSync">SE SINCRONIZEAZĂ LIVE</span></div>
+    </section>
+
+    <section class="events-content" id="lista-evenimente">
+      <div class="events-section-heading">
+        <div>
+          <span class="section-kicker">AGENDA COMUNITĂȚII</span>
+          <h2>TOATE <em>EVENIMENTELE.</em></h2>
+          <p>Vezi ce urmează, consultă detaliile și verifică premiile pregătite pentru comunitate.</p>
+        </div>
+        <div class="events-summary" aria-live="polite">
+          <div><b id="activeCount">—</b><span>ACTIVE</span></div>
+          <i></i>
+          <div><b id="finishedCount">—</b><span>ÎNCHEIATE</span></div>
+        </div>
+      </div>
+
+      <div class="events-controls">
+        <div class="events-filters" role="group" aria-label="Filtrează evenimentele">
+          <button class="event-filter active" data-filter="all" type="button">Toate <span id="allCount">0</span></button>
+          <button class="event-filter" data-filter="active" type="button">Active <span id="activeFilterCount">0</span></button>
+          <button class="event-filter" data-filter="finished" type="button">Încheiate <span id="finishedFilterCount">0</span></button>
+        </div>
+        <label class="events-search"><span aria-hidden="true">⌕</span><input id="eventSearch" type="search" placeholder="Caută un eveniment..." autocomplete="off"><kbd>/</kbd></label>
+      </div>
+
+      <div class="events-result-line"><span id="eventsResultLabel">Se încarcă evenimentele...</span><span class="events-auto-refresh"><i></i> ACTUALIZARE AUTOMATĂ</span></div>
+      <div class="events-grid" id="allEventsGrid" aria-live="polite" aria-busy="true">
+        <div class="events-page-loading"><span class="events-loading-dot"></span><b>Se încarcă agenda FairPlay...</b><small>Preluăm cele mai recente anunțuri din Discord.</small></div>
+      </div>
+      <div class="events-page-bottom"><span>FAIRPLAY / EVENTS ARCHIVE</span><a href="/">ÎNAPOI ACASĂ <b>↗</b></a></div>
+    </section>
+  </main>
+
+  <footer class="site-footer events-footer">
+    <div class="footer-brand"><a class="brand" href="/"><span class="brand-mark">FP</span><span>FAIRPLAY</span></a><p>Orașul e al tău. Scrie-ți povestea.</p><small>Comunitate românească FiveM Roleplay.</small></div>
+    <div class="footer-col"><b>PLATFORME</b><a href="/#departamente">Poliție & DIICOT</a><a href="/aplica">Staff</a><a href="/cum-intri.html">Cum intri pe server</a></div>
+    <div class="footer-col"><b>COMUNITATE</b><a href="/evenimente">Evenimente</a><a href="/#media">Noutăți</a><a href="/#discordCta">Discord</a></div>
+    <div class="footer-col"><b>INFORMAȚII</b><a href="/regulament.html">Regulament</a><a href="/">Acasă</a></div>
+    <div class="footer-bottom"><span>© 2026 FAIRPLAY ROLEPLAY. TOATE DREPTURILE REZERVATE.</span><span>FĂCUT PENTRU COMUNITATE.</span></div>
+  </footer>
+
+  <script src="/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/script.js?v=20261201-eventspage1"></script>
+  <script src="/evenimente.js?v=20261201-1"></script>
+</body>
+</html>

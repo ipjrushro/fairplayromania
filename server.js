@@ -1455,7 +1455,7 @@ async function handleRequest(req, res) {
     return res.end(`window.FAIRPLAY_CONFIG = ${JSON.stringify({ supabaseUrl: cfg.supabaseUrl, supabaseAnonKey: cfg.anonKey })};`);
   }
 
-  const routeAliases = { '/aplica': '/aplica.html' };
+  const routeAliases = { '/aplica': '/aplica.html', '/evenimente': '/evenimente.html' };
   const requested = pathname === '/' ? '/index.html' : (routeAliases[pathname] || pathname);
   const file = path.resolve(root, '.' + requested);
   if (!file.startsWith(root + path.sep) && file !== path.join(root, 'index.html')) {
