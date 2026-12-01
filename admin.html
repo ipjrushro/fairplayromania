@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="/admin.css?v=20261201-2">
 </head>
 <body class="admin-body">
   <div class="admin-backdrop" aria-hidden="true"><span class="admin-orb orb-one"></span><span class="admin-orb orb-two"></span><span class="admin-grid"></span></div>
@@ -51,6 +51,7 @@
       <nav class="admin-nav" aria-label="Navigare administrare">
         <button class="nav-item active" data-view="overview"><span class="nav-ico">◈</span> Overview</button>
         <button class="nav-item" data-view="staff" id="staffNav" hidden><span class="nav-ico">♙</span> Management Staff <span class="nav-count" id="staffNavCount">0</span></button>
+        <button class="nav-item" data-view="applications" id="applicationsNav" hidden><span class="nav-ico">✉</span> Aplicații Staff <span class="nav-count" id="applicationsNavCount">0</span></button>
         <button class="nav-item" data-view="settings" id="settingsNav" hidden><span class="nav-ico">⚙</span> Roluri & permisiuni</button>
         <button class="nav-item" data-view="activity"><span class="nav-ico">◷</span> Activitate</button>
       </nav>
@@ -100,6 +101,7 @@
               <div class="card-head"><div><span class="eyebrow">SHORTCUTS</span><h3>Acțiuni rapide</h3></div><span class="shortcut-mark">↗</span></div>
               <button class="quick-action" data-open-view="activity"><span>◷</span><span><b>Vezi activitatea</b><small>Ultimele acțiuni din panou</small></span><i>→</i></button>
               <button class="quick-action" data-open-view="staff" id="quickStaff" hidden><span>♙</span><span><b>Gestionează Staff-ul</b><small>Grade, acces și sincronizare</small></span><i>→</i></button>
+              <button class="quick-action" data-open-view="applications" id="quickApplications" hidden><span>✉</span><span><b>Aplicații Staff</b><small>Analizează cererile de recrutare</small></span><i>→</i></button>
               <button class="quick-action" data-open-view="settings" id="quickSettings" hidden><span>⚙</span><span><b>Roluri & permisiuni</b><small>Configurează cele 14 grade Discord</small></span><i>→</i></button>
               <a class="quick-action" href="/regulament.html"><span>▤</span><span><b>Regulament</b><small>Consultă regulile comunității</small></span><i>↗</i></a>
             </article>
@@ -117,6 +119,22 @@
             <div class="table-foot" id="staffFoot">Afișare profiluri autentificate pe site.</div>
           </article>
           <p class="permission-note"><b>Notă:</b> pentru a acorda acces unui membru, acesta trebuie să se autentifice o dată pe site prin Discord. Apoi apare în directorul echipei.</p>
+        </section>
+
+        <section class="view-section" id="view-applications">
+          <div class="page-heading compact-heading"><div><span class="eyebrow">PEOPLE / RECRUITMENT</span><h1>Aplicații <em>Staff.</em></h1><p>Analizează solicitările trimise prin pagina publică de recrutare.</p></div><button class="secondary-button" id="refreshApplications">↻ Reîmprospătează</button></div>
+          <div class="stats-grid staff-stats application-stats">
+            <article class="stat-card"><small>TOTAL CERERI</small><b id="applicationsTotal">—</b><span>Toate aplicațiile înregistrate</span></article>
+            <article class="stat-card"><small>ÎN AȘTEPTARE</small><b id="applicationsPending">—</b><span>Necesită evaluare</span></article>
+            <article class="stat-card"><small>ACCEPTATE</small><b id="applicationsApproved">—</b><span>Admise în echipă</span></article>
+            <article class="stat-card"><small>RESPINSE</small><b id="applicationsRejected">—</b><span>Cereri soluționate</span></article>
+          </div>
+          <article class="surface-card applications-card">
+            <div class="roster-toolbar"><div><span class="eyebrow">APPLICATION INBOX</span><h3>Cererile comunității</h3></div><label class="search-box"><span>⌕</span><input id="applicationsSearch" type="search" placeholder="Caută nume, tip sau Discord ID..."></label></div>
+            <div class="application-filter-row"><span id="applicationsFoot">Aplicații trimise prin /aplica.</span><select id="applicationFilter" class="mode-select"><option value="all">Toate statusurile</option><option value="pending">În așteptare</option><option value="approved">Acceptate</option><option value="rejected">Respinse</option></select></div>
+            <div id="applicationsList" class="applications-list"><div class="empty-state">Se încarcă aplicațiile…</div></div>
+          </article>
+          <p class="permission-note"><b>Notă:</b> acceptarea unei aplicații Helper acordă gradul Helper în Teste. Acceptarea unei cereri de Reintrare restaurează gradul Staff selectat de candidat; verifică dovezile înainte să iei o decizie.</p>
         </section>
 
         <section class="view-section" id="view-settings">
@@ -144,6 +162,6 @@
 
   <script src="/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/admin.js"></script>
+  <script src="/admin.js?v=20261201-2"></script>
 </body>
 </html>
