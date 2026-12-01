@@ -601,6 +601,78 @@ async function handleAdminApi(req, res, pathname) {
       });
     }
 
+    if (req.method === 'GET' && pathname === '/api/admin/staff-docs') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const rows = await supabaseRest('staff_document_entries', 'select=discord_id,name_override,category,ticket_count,recommendation,grade_key,grade_since,updated_by,updated_at&order=updated_at.desc&limit=5000');
+      return sendJson(res, 200, { ok: true, items: rows || [] });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/staff-docs') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const body = await readJsonBody(req, 180_000);
+      if (!Array.isArray(body.items) || body.items.length > 500) {
+        return sendJson(res, 400, { error: 'Lista documentului nu este validă (maximum 500 membri).' });
+      }
+      const seen = new Set();
+      const now = new Date();
+      const today = now.toISOString().slice(0, 10);
+      const rows = [];
+      for (const raw of body.items) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+        const discordId = String(raw.discordId || '').trim();
+        const gradeKey = String(raw.gradeKey || '').trim();
+        if (!/^\d{5,30}$/.test(discordId)) return sendJson(res, 400, { error: `Discord ID invalid în document: ${discordId || '(gol)'}.` });
+        if (seen.has(discordId)) return sendJson(res, 400, { error: `Membrul ${discordId} apare de mai multe ori în document.` });
+        seen.add(discordId);
+        const grade = getGrade(gradeKey);
+        if (!grade || !['staff', 'conducere'].includes(grade.group)) {
+          return sendJson(res, 400, { error: `Grad invalid pentru membrul ${discordId}. Reîncarcă directorul Staff.` });
+        }
+        const category = String(raw.category || '').trim().slice(0, 80);
+        const nameOverride = String(raw.nameOverride || '').trim().slice(0, 100);
+        let ticketCount = null;
+        if (raw.ticketCount !== null && raw.ticketCount !== undefined && String(raw.ticketCount).trim() !== '') {
+          ticketCount = Number(raw.ticketCount);
+          if (!Number.isSafeInteger(ticketCount) || ticketCount < 0 || ticketCount > 1000000) {
+            return sendJson(res, 400, { error: `Numărul de tickete pentru ${discordId} trebuie să fie un număr întreg între 0 și 1.000.000.` });
+          }
+        }
+        const recommendation = raw.recommendation ? String(raw.recommendation) : null;
+        if (recommendation && !['up', 'down', 'remain'].includes(recommendation)) {
+          return sendJson(res, 400, { error: `Recomandare invalidă pentru membrul ${discordId}.` });
+        }
+        const gradeSince = raw.gradeSince ? String(raw.gradeSince).trim() : null;
+        const parsedGradeDate = gradeSince ? new Date(`${gradeSince}T00:00:00Z`) : null;
+        const validGradeDate = !gradeSince || (/^\d{4}-\d{2}-\d{2}$/.test(gradeSince)
+          && !Number.isNaN(parsedGradeDate.getTime())
+          && parsedGradeDate.toISOString().slice(0, 10) === gradeSince
+          && gradeSince <= today);
+        if (!validGradeDate) {
+          return sendJson(res, 400, { error: `Data intrării în grad pentru ${discordId} nu este validă sau este în viitor.` });
+        }
+        rows.push({
+          discord_id: discordId,
+          name_override: nameOverride,
+          category,
+          ticket_count: ticketCount,
+          recommendation,
+          grade_key: gradeKey,
+          grade_since: gradeSince,
+          updated_by: manager.user.id,
+          updated_at: now.toISOString()
+        });
+      }
+      if (rows.length) {
+        await supabaseRest('staff_document_entries', 'on_conflict=discord_id', {
+          method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: rows
+        });
+      }
+      await writeAudit(manager.user.id, 'staff.docs.update', null, { members: rows.length });
+      return sendJson(res, 200, { ok: true, saved: rows.length, message: `Documentul Staff a fost salvat pentru ${rows.length} membri.` });
+    }
+
     if (req.method === 'GET' && pathname === '/api/admin/settings') {
       const manager = await requireManager(req, res);
       if (!manager) return;

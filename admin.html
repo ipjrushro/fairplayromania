@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin.css?v=20261201-4">
+  <link rel="stylesheet" href="/admin.css?v=20261201-5">
 </head>
 <body class="admin-body">
   <div class="admin-backdrop" aria-hidden="true"><span class="admin-orb orb-one"></span><span class="admin-orb orb-two"></span><span class="admin-grid"></span></div>
@@ -51,6 +51,7 @@
       <nav class="admin-nav" aria-label="Navigare administrare">
         <button class="nav-item active" data-view="overview"><span class="nav-ico">◈</span> Overview</button>
         <button class="nav-item" data-view="staff" id="staffNav" hidden><span class="nav-ico">♙</span> Management Staff <span class="nav-count" id="staffNavCount">0</span></button>
+        <button class="nav-item" data-view="docs" id="docsNav" hidden><span class="nav-ico">▤</span> Document Staff</button>
         <button class="nav-item" data-view="applications" id="applicationsNav" hidden><span class="nav-ico">✉</span> Aplicații Staff <span class="nav-count" id="applicationsNavCount">0</span></button>
         <button class="nav-item" data-view="settings" id="settingsNav" hidden><span class="nav-ico">⚙</span> Roluri & permisiuni</button>
         <button class="nav-item" data-view="activity"><span class="nav-ico">◷</span> Activitate</button>
@@ -101,6 +102,7 @@
               <div class="card-head"><div><span class="eyebrow">SHORTCUTS</span><h3>Acțiuni rapide</h3></div><span class="shortcut-mark">↗</span></div>
               <button class="quick-action" data-open-view="activity"><span>◷</span><span><b>Vezi activitatea</b><small>Ultimele acțiuni din panou</small></span><i>→</i></button>
               <button class="quick-action" data-open-view="staff" id="quickStaff" hidden><span>♙</span><span><b>Gestionează Staff-ul</b><small>Grade, acces și sincronizare</small></span><i>→</i></button>
+              <button class="quick-action" data-open-view="docs" id="quickDocs" hidden><span>▤</span><span><b>Document Staff</b><small>Evaluare, tickete și recomandări</small></span><i>→</i></button>
               <button class="quick-action" data-open-view="applications" id="quickApplications" hidden><span>✉</span><span><b>Aplicații Staff</b><small>Analizează cererile de recrutare</small></span><i>→</i></button>
               <button class="quick-action" data-open-view="settings" id="quickSettings" hidden><span>⚙</span><span><b>Roluri & permisiuni</b><small>Configurează cele 14 grade Discord</small></span><i>→</i></button>
               <a class="quick-action" href="/regulament.html"><span>▤</span><span><b>Regulament</b><small>Consultă regulile comunității</small></span><i>↗</i></a>
@@ -141,6 +143,28 @@
           <p class="permission-note"><b>Notă:</b> acceptarea unei aplicații Helper acordă gradul Helper în Teste. Acceptarea unei cereri de Reintrare restaurează gradul Staff selectat de candidat; verifică dovezile înainte să iei o decizie.</p>
         </section>
 
+
+        <section class="view-section" id="view-docs">
+          <div class="page-heading compact-heading">
+            <div><span class="eyebrow">LEADERSHIP / STAFF REVIEW</span><h1>Document <em>Staff.</em></h1><p>Registrul echipei FairPlay, în ordinea ierarhiei de la gradul cel mai mic la cel mai mare.</p></div>
+            <div class="docs-heading-actions"><button class="secondary-button" id="refreshStaffDocs">↻ Reîmprospătează</button><button class="primary-button" id="generateStaffDocs">▤ Generează DOCS</button></div>
+          </div>
+          <div class="sync-banner docs-banner"><span class="sync-symbol">⌑</span><div><b>Document intern al Conducerii</b><small>Numele, Discord ID-ul și gradul sunt preluate din directorul Staff. Categoria, numărul de tickete, recomandarea și data intrării în grad pot fi completate și salvate de Conducere.</small></div><span class="sync-state">DOAR CONDUCERE</span></div>
+          <div class="stats-grid staff-stats docs-stats">
+            <article class="stat-card"><small>MEMBRI ÎN DOCUMENT</small><b id="docsTotal">—</b><span>Staff și Conducere</span></article>
+            <article class="stat-card"><small>UP / PROMOVARE</small><b id="docsUp">—</b><span>Recomandări de promovare</span></article>
+            <article class="stat-card"><small>DOWN / RETROGRADARE</small><b id="docsDown">—</b><span>Recomandări de retrogradare</span></article>
+            <article class="stat-card"><small>DATA ÎN GRAD NESETATĂ</small><b id="docsMissingDate">—</b><span>Necesită completare</span></article>
+          </div>
+          <article class="surface-card staff-docs-card">
+            <div class="roster-toolbar docs-toolbar"><div><span class="eyebrow">FAIRPLAY STAFF REGISTER</span><h3>Registrul de evaluare</h3><p class="settings-subcopy">Datele completate se salvează în baza de date și rămân disponibile la următoarea autentificare.</p></div><label class="search-box"><span>⌕</span><input id="staffDocsSearch" type="search" placeholder="Caută nume, grad sau Discord ID..."></label></div>
+            <div class="docs-table-note"><span class="docs-note-dot"></span>Ordine ierarhică ascendentă · gradul actual este sincronizat din Discord · zilele în grad se calculează automat din data selectată</div>
+            <div class="table-wrap docs-table-wrap"><table class="staff-table docs-table"><thead><tr><th>MEMBRU / DISCORD ID</th><th>GRAD ACTUAL</th><th>CATEGORIE</th><th>TICKETE</th><th>UP / DOWN / RĂMÂNE</th><th>DATA INTRĂRII ÎN GRAD</th><th>ZILE ÎN GRAD</th></tr></thead><tbody id="staffDocsRows"><tr><td colspan="7" class="empty-state">Se încarcă documentul Staff…</td></tr></tbody></table></div>
+            <div class="docs-footer"><span id="staffDocsFoot">Datele nu au fost încă încărcate.</span><div><button class="secondary-button" id="saveStaffDocs">Salvează modificările</button><button class="primary-button" id="generateStaffDocsBottom">Generează DOCS ↗</button></div></div>
+          </article>
+          <p class="permission-note"><b>Notă:</b> doar Conducerea poate vedea și modifica acest document. ID-ul Discord și gradul efectiv sunt doar pentru citire, pentru a evita modificarea accidentală a identității sau a permisiunilor. Pentru vechimea în grad, completează data reală a numirii; dacă gradul se schimbă, data trebuie actualizată.</p>
+        </section>
+
         <section class="view-section" id="view-settings">
           <div class="page-heading compact-heading"><div><span class="eyebrow">ACCESS CONTROL / DISCORD ROLE MAP</span><h1>Roluri & <em>permisiuni.</em></h1><p>Configurează direct aici ID-urile rolurilor Discord și ierarhia FairPlay.</p></div><div class="settings-status"><span class="status-pulse"></span><b id="roleBotStatus">VERIFICARE BOT</b></div></div>
           <div class="sync-banner settings-info"><span class="sync-symbol">⌘</span><div><b>Sincronizare mixtă Discord + Site</b><small>Maparea rolurilor este salvată în Supabase și administrată din acest panou. Tokenul botului și cheile private rămân în Render. Conducerea începe de la Coordonator Staff în sus.</small></div><span class="sync-state" id="roleSettingsCount">—</span></div>
@@ -166,6 +190,6 @@
 
   <script src="/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/admin.js?v=20261201-4"></script>
+  <script src="/admin.js?v=20261201-5"></script>
 </body>
 </html>

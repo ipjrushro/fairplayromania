@@ -82,3 +82,40 @@
 @media(max-width:900px){.application-controls-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.application-control-heading{flex-direction:column}.application-control-heading .audit-lock{align-self:flex-start}.application-control-item{align-items:flex-start;flex-direction:column}.application-control-actions{width:100%;justify-content:space-between}.application-control-card{padding:14px}}
 .application-settings-warning{grid-column:1/-1;padding:11px 13px;border:1px solid rgba(228,201,120,.28);border-radius:5px 12px 5px 12px;background:rgba(228,201,120,.06);color:#d7c58e;font-size:9px;line-height:1.6}.application-settings-warning b{color:#f0dc9f}
+
+
+/* FairPlay Staff document — leadership-only evaluation register */
+.docs-heading-actions{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.docs-banner{border-color:rgba(160,134,255,.25);background:linear-gradient(100deg,rgba(31,25,55,.62),rgba(8,25,27,.88))}
+.docs-banner .sync-symbol{border-color:#a58cff55;color:#c5b8ff;background:#a58cff0d}
+.docs-banner .sync-state{color:#c3b4ff}
+.docs-stats{margin:15px 0}
+.staff-docs-card{overflow:hidden}
+.docs-toolbar{align-items:flex-start}
+.docs-toolbar h3{margin-top:7px}
+.docs-toolbar .settings-subcopy{margin:7px 0 0;max-width:620px}
+.docs-table-note{display:flex;align-items:center;gap:8px;padding:11px 20px;border-bottom:1px solid var(--line);background:#091719;color:#81a09b;font-size:9px;line-height:1.5}
+.docs-note-dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px #00e2cf66;flex-shrink:0}
+.docs-table{min-width:1320px}
+.docs-table th{white-space:nowrap}
+.docs-table td{padding:11px 10px}
+.docs-member-cell{display:flex;align-items:center;gap:9px;min-width:210px}
+.docs-member-copy{display:grid;min-width:0;gap:4px}
+.docs-member-copy b{font-size:9px;color:#e3f2ef;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.docs-member-copy small{color:#64817d;font-size:8px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.docs-name-input{width:175px;height:26px;padding:0 7px;border:1px solid #254246;border-radius:5px;background:#071315;color:#cce3df;font-size:8px;outline:none}
+.docs-name-input:focus,.docs-input:focus{border-color:var(--teal);box-shadow:0 0 0 3px #00e2cf12}
+.docs-input{height:34px;padding:0 8px;border:1px solid #254246;border-radius:5px 9px 5px 9px;background:#071315;color:#d4e9e5;font-size:9px;outline:none;min-width:90px;max-width:150px}
+.docs-category-input{min-width:130px}
+.docs-ticket-input{width:82px;min-width:82px}
+.docs-recommendation{min-width:145px}
+.docs-date-input{min-width:145px;color-scheme:dark}
+.docs-days{display:inline-flex;padding:7px 9px;border:1px solid #00e2cf30;border-radius:999px;background:#00e2cf0a;color:#9af7eb;font-size:8px;font-weight:850;white-space:nowrap}
+.docs-days.unset{border-color:#e4c97835;background:#e4c9780a;color:#e2c77f}
+.docs-grade-warning{display:block;max-width:145px;margin-top:6px;color:#e5c978;font-size:7px;line-height:1.4}
+.docs-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border-top:1px solid var(--line);background:#091719;color:#6f8c88;font-size:8px}
+.docs-footer>div{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.docs-footer .primary-button,.docs-footer .secondary-button{min-height:35px}
+.docs-table-wrap{max-height:68vh}
+@media(max-width:900px){.docs-heading-actions{flex-wrap:wrap;justify-content:flex-end}.docs-footer{align-items:flex-start;flex-direction:column}.docs-footer>div{width:100%;flex-wrap:wrap}.docs-footer button{flex:1}}
+@media(max-width:620px){.docs-heading-actions{width:100%;justify-content:stretch}.docs-heading-actions button{flex:1}.docs-toolbar{align-items:stretch;flex-direction:column}.docs-toolbar .search-box{width:100%}.docs-banner{align-items:flex-start;flex-wrap:wrap}.docs-banner .sync-state{margin-left:51px}.docs-table-note{align-items:flex-start}.docs-footer>div{flex-direction:column;align-items:stretch}.docs-footer button{width:100%}}

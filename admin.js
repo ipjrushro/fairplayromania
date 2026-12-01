@@ -8,6 +8,8 @@
   let me = null;
   let staffItems = [];
   let applicationItems = [];
+  let staffDocItems = [];
+  let staffDocSaved = new Map();
   let settingsData = null;
   let applicationSettings = { helper: true, helper_advanced: false, moderator: false, reentry: true };
   let applicationSettingsConfigured = true;
@@ -91,6 +93,19 @@
     return new Intl.DateTimeFormat('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date);
   }
 
+  function daysSince(value) {
+    if (!value) return null;
+    const start = new Date(`${value}T00:00:00`);
+    if (Number.isNaN(start.getTime())) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Math.max(0, Math.floor((today - start) / 86400000));
+  }
+
+  function recommendationLabel(value) {
+    return ({ up: 'UP · PROMOVARE', down: 'DOWN · RETROGRADARE', remain: 'RĂMÂNE' })[value] || 'Neselectat';
+  }
+
   function describeAction(action, target, details) {
     const suffix = target ? ` · ${target}` : '';
     if (action === 'staff.access.update') {
@@ -106,6 +121,7 @@
       const opened = Object.entries(states).filter(([, value]) => value).length;
       return { title: 'Disponibilitate recrutare actualizată', detail: `${opened} din 4 tipuri de aplicații sunt deschise.` };
     }
+    if (action === 'staff.docs.update') return { title: 'Document Staff actualizat', detail: `${details?.members ?? 0} membri salvați în registrul Conducerii.` };
     if (action === 'staff.application.submit') return { title: 'Aplicație Staff nouă', detail: `Tip: ${{ helper: 'Helper', helper_advanced: 'Helper Avansat', moderator: 'Moderator', reentry: 'Reintrare Staff' }[details?.applicationType] || details?.applicationType || 'Staff'}.` };
     if (action === 'staff.application.review') return { title: `Aplicație ${details?.status === 'approved' ? 'acceptată' : 'respinsă'}${suffix}`, detail: details?.assignedGrade ? `Grad acordat: ${gradeName(details.assignedGrade)}.` : 'Cererea a fost evaluată de Conducere.' };
     return { title: String(action || 'Acțiune administrativă'), detail: target ? `Membru vizat: ${target}` : 'Eveniment înregistrat în jurnal.' };
@@ -273,6 +289,163 @@
     }
   }
 
+  function getCurrentDocsRows() {
+    const visibleEdits = new Map($$('#staffDocsRows tr[data-doc-id]').map(tr => [tr.dataset.docId, {
+      gradeKey: tr.dataset.gradeKey,
+      nameOverride: $('[data-doc-name]', tr)?.value.trim() || '',
+      category: $('[data-doc-category]', tr)?.value.trim() || '',
+      ticketCount: $('[data-doc-tickets]', tr)?.value === '' ? null : Number($('[data-doc-tickets]', tr).value),
+      recommendation: $('[data-doc-recommendation]', tr)?.value || null,
+      gradeSince: $('[data-doc-since]', tr)?.value || null
+    }]));
+    return staffDocItems.filter(row => row.role === 'staff' || row.role === 'conducere').map(row => {
+      const id = String(row.discordId);
+      const saved = staffDocSaved.get(id) || {};
+      const staleGradeDate = saved.gradeKey && saved.gradeKey !== row.grade;
+      const visible = visibleEdits.get(id);
+      return {
+        discordId: id,
+        gradeKey: row.grade,
+        nameOverride: visible ? visible.nameOverride : (saved.nameOverride || ''),
+        category: visible ? visible.category : (saved.category || ''),
+        ticketCount: visible ? visible.ticketCount : (saved.ticketCount ?? null),
+        recommendation: visible ? visible.recommendation : (saved.recommendation || null),
+        gradeSince: visible ? visible.gradeSince : (staleGradeDate ? null : (saved.gradeSince || null))
+      };
+    });
+  }
+
+  function updateDocsDays(tr) {
+    const value = $('[data-doc-since]', tr)?.value || '';
+    const days = daysSince(value);
+    const target = $('[data-doc-days]', tr);
+    if (target) target.textContent = days === null ? 'Setează data' : `${days} zile`;
+  }
+
+  function renderStaffDocs() {
+    const host = $('#staffDocsRows');
+    if (!host) return;
+    const term = ($('#staffDocsSearch')?.value || '').trim().toLocaleLowerCase('ro');
+    const rows = staffDocItems.filter(row => row.role === 'staff' || row.role === 'conducere')
+      .sort((a, b) => (a.gradeRank - b.gradeRank) || String(a.username || '').localeCompare(String(b.username || ''), 'ro'))
+      .filter(row => `${row.username} ${row.discordId || ''} ${row.gradeLabel || ''}`.toLocaleLowerCase('ro').includes(term));
+
+    if (!rows.length) {
+      host.innerHTML = `<tr><td colspan="7" class="empty-state">${staffDocItems.length ? 'Nu există membri pentru căutarea selectată.' : 'Nu există membri în director. Intră la Management Staff și sincronizează Discord.'}</td></tr>`;
+      $('#staffDocsFoot').textContent = 'Documentul nu conține membri pentru filtrul selectat.';
+      return;
+    }
+
+    host.innerHTML = rows.map((row, index) => {
+      const saved = staffDocSaved.get(String(row.discordId)) || {};
+      const gradeChanged = saved.gradeKey && saved.gradeKey !== row.grade;
+      const gradeSince = gradeChanged ? '' : (saved.gradeSince || '');
+      const category = saved.category || '';
+      const ticketCount = saved.ticketCount === null || saved.ticketCount === undefined ? '' : saved.ticketCount;
+      const recommendation = saved.recommendation || '';
+      const nameOverride = saved.nameOverride || '';
+      const avatar = row.avatarUrl ? `<img src="${escapeHtml(row.avatarUrl)}" alt="">` : escapeHtml((row.username || 'M').charAt(0).toUpperCase());
+      const days = daysSince(gradeSince);
+      return `<tr data-doc-id="${escapeHtml(row.discordId || '')}" data-grade-key="${escapeHtml(row.grade || '')}">
+        <td><div class="docs-member-cell"><span class="member-mini">${avatar}</span><span class="docs-member-copy"><b>${escapeHtml(nameOverride || row.username)}</b><small>${escapeHtml(row.discordId || 'Discord ID indisponibil')}</small><input type="text" class="docs-name-input" data-doc-name maxlength="100" value="${escapeHtml(nameOverride)}" placeholder="Nume în document (opțional)" aria-label="Nume personalizat în document"></span></div></td>
+        <td><span class="table-role ${escapeHtml(row.role)}">${escapeHtml(row.gradeLabel || 'Fără acces')}</span>${gradeChanged ? '<small class="docs-grade-warning">Grad schimbat · actualizează data</small>' : ''}</td>
+        <td><input class="docs-input docs-category-input" data-doc-category maxlength="80" value="${escapeHtml(category)}" placeholder="ex. Moderare" aria-label="Categorie"></td>
+        <td><input class="docs-input docs-ticket-input" data-doc-tickets type="number" min="0" max="1000000" step="1" value="${escapeHtml(ticketCount)}" placeholder="—" aria-label="Număr tickete"></td>
+        <td><select class="docs-input docs-recommendation" data-doc-recommendation aria-label="Recomandare"><option value="">Alege...</option><option value="up" ${recommendation === 'up' ? 'selected' : ''}>UP</option><option value="down" ${recommendation === 'down' ? 'selected' : ''}>DOWN</option><option value="remain" ${recommendation === 'remain' ? 'selected' : ''}>RĂMÂNE</option></select></td>
+        <td><input class="docs-input docs-date-input" data-doc-since type="date" value="${escapeHtml(gradeSince)}" max="${new Date().toISOString().slice(0,10)}" aria-label="Data intrării în grad"></td>
+        <td><span class="docs-days ${days === null ? 'unset' : ''}" data-doc-days>${days === null ? 'Setează data' : `${days} zile`}</span></td>
+      </tr>`;
+    }).join('');
+
+    $$('[data-doc-since]', host).forEach(input => input.addEventListener('change', () => updateDocsDays(input.closest('tr'))));
+    $$('[data-doc-name]', host).forEach(input => input.addEventListener('input', () => {
+      const row = staffDocItems.find(item => String(item.discordId) === input.closest('tr')?.dataset.docId);
+      const label = input.closest('.docs-member-copy')?.querySelector('b');
+      if (label) label.textContent = input.value.trim() || row?.username || 'Membru';
+    }));
+
+    const allRows = staffDocItems.filter(row => row.role === 'staff' || row.role === 'conducere');
+    const recommendations = allRows.map(row => staffDocSaved.get(String(row.discordId))?.recommendation);
+    const missingDates = allRows.filter(row => {
+      const saved = staffDocSaved.get(String(row.discordId)) || {};
+      return !saved.gradeSince || (saved.gradeKey && saved.gradeKey !== row.grade);
+    }).length;
+    $('#docsTotal').textContent = allRows.length;
+    $('#docsUp').textContent = recommendations.filter(value => value === 'up').length;
+    $('#docsDown').textContent = recommendations.filter(value => value === 'down').length;
+    $('#docsMissingDate').textContent = missingDates;
+    $('#staffDocsFoot').textContent = `${rows.length} din ${allRows.length} membri afișați · ordonați de la cel mai mic grad la cel mai mare.`;
+  }
+
+  async function loadStaffDocs() {
+    await loadStaff();
+    const data = await api('/api/admin/staff-docs');
+    staffDocItems = staffItems.filter(row => row.role === 'staff' || row.role === 'conducere');
+    staffDocSaved = new Map((data.items || []).map(item => [String(item.discord_id), {
+      nameOverride: item.name_override || '', category: item.category || '', ticketCount: item.ticket_count,
+      recommendation: item.recommendation || '', gradeKey: item.grade_key || '', gradeSince: item.grade_since || ''
+    }]));
+    renderStaffDocs();
+  }
+
+  async function saveStaffDocs(silent = false) {
+    const button = $('#saveStaffDocs');
+    const items = getCurrentDocsRows();
+    if (!items.length) {
+      if (!silent) notify('Nu există membri afișați pentru salvare.', 'error');
+      return false;
+    }
+    if (button) { button.disabled = true; button.textContent = 'Se salvează…'; }
+    try {
+      const result = await api('/api/admin/staff-docs', { method: 'POST', body: { items } });
+      await loadStaffDocs();
+      if (!silent) notify(result.message || 'Documentul Staff a fost salvat.');
+      await loadActivity().catch(() => {});
+      return true;
+    } catch (error) {
+      notify(error.message, 'error');
+      return false;
+    } finally {
+      if (button) { button.disabled = false; button.textContent = 'Salvează modificările'; }
+    }
+  }
+
+  function wordEscape(value) {
+    return escapeHtml(value).replace(/\r?\n/g, '<br>');
+  }
+
+  function generateStaffDocsFile() {
+    const items = getCurrentDocsRows();
+    if (!items.length) return notify('Nu există membri pentru generarea documentului.', 'error');
+    const staffById = new Map(staffDocItems.map(row => [String(row.discordId), row]));
+    const ordered = items.map(item => ({ ...item, member: staffById.get(String(item.discordId)) }))
+      .filter(item => item.member)
+      .sort((a, b) => (a.member.gradeRank - b.member.gradeRank) || String(a.member.username || '').localeCompare(String(b.member.username || ''), 'ro'));
+    const todayLabel = new Intl.DateTimeFormat('ro-RO', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date());
+    const rows = ordered.map((item, index) => {
+      const member = item.member;
+      const days = daysSince(item.gradeSince);
+      const recommendation = recommendationLabel(item.recommendation);
+      return `<tr><td>${index + 1}</td><td>${wordEscape(member.gradeLabel || '—')}</td><td>${wordEscape(item.nameOverride || member.username || '—')}</td><td>${wordEscape(item.discordId)}</td><td>${wordEscape(item.category || '—')}</td><td>${item.ticketCount === null || item.ticketCount === undefined || item.ticketCount === '' ? '—' : Number(item.ticketCount)}</td><td>${wordEscape(recommendation)}</td><td>${wordEscape(item.gradeSince || '—')}</td><td>${days === null ? '—' : days}</td></tr>`;
+    }).join('');
+    const docHtml = `<!doctype html><html><head><meta charset="utf-8"><title>FairPlay · Document Staff</title><style>body{font-family:Arial,sans-serif;color:#172a2a;margin:32px}h1{color:#073a3a;margin:0 0 6px;font-size:26px}p{color:#607676;margin:4px 0 18px;font-size:12px}.meta{display:flex;justify-content:space-between;border-top:3px solid #00a99b;border-bottom:1px solid #b7c8c6;padding:10px 0;margin:16px 0}table{width:100%;border-collapse:collapse;font-size:10px}th{background:#0b3738;color:#fff;text-align:left;padding:9px 7px}td{padding:8px 7px;border-bottom:1px solid #d6e1df;vertical-align:top}tr:nth-child(even){background:#f3f8f7}.foot{margin-top:22px;border-top:1px solid #ccd8d6;padding-top:10px;color:#6b7b7a;font-size:10px}@media print{body{margin:14mm}thead{display:table-header-group}tr{page-break-inside:avoid}}</style></head><body><h1>FAIRPLAY · DOCUMENT STAFF</h1><p>Registrul intern de evaluare a echipei · ordonat de la cel mai mic grad la cel mai mare</p><div class="meta"><span>Generat: ${todayLabel}</span><span>Total membri: ${ordered.length}</span></div><table><thead><tr><th>Nr.</th><th>Grad actual</th><th>Nume</th><th>Discord ID</th><th>Categorie</th><th>Tickete</th><th>Recomandare</th><th>Data în grad</th><th>Zile în grad</th></tr></thead><tbody>${rows}</tbody></table><div class="foot">Document intern FairPlay România Roleplay · Date editate și aprobate de Conducere.</div></body></html>`;
+    const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `FairPlay_Document_Staff_${new Date().toISOString().slice(0,10)}.doc`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    notify('Documentul Staff a fost generat și descărcat.');
+  }
+
+  async function saveAndGenerateStaffDocs() {
+    const saved = await saveStaffDocs(true);
+    if (saved) generateStaffDocsFile();
+  }
+
   async function loadActivity() {
     const data = await api('/api/admin/activity');
     renderActivity(data.items, '#activityRows');
@@ -280,15 +453,16 @@
   }
 
   function setupViewNavigation() {
-    const labels = { overview: 'OVERVIEW', staff: 'MANAGEMENT STAFF', applications: 'APLICAȚII STAFF', settings: 'ROLURI & PERMISIUNI', activity: 'ACTIVITATE' };
+    const labels = { overview: 'OVERVIEW', staff: 'MANAGEMENT STAFF', docs: 'DOCUMENT STAFF', applications: 'APLICAȚII STAFF', settings: 'ROLURI & PERMISIUNI', activity: 'ACTIVITATE' };
     function openView(name) {
       const isManager = me?.access?.role === 'conducere';
-      if ((name === 'staff' || name === 'applications' || name === 'settings') && !isManager) return;
+      if ((name === 'staff' || name === 'docs' || name === 'applications' || name === 'settings') && !isManager) return;
       $$('.view-section').forEach(section => section.classList.toggle('active', section.id === `view-${name}`));
       $$('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === name));
       $('#breadcrumbCurrent').textContent = labels[name] || 'OVERVIEW';
       $('#adminSidebar').classList.remove('open');
       if (name === 'staff') loadStaff().catch(error => notify(error.message, 'error'));
+      if (name === 'docs') loadStaffDocs().catch(error => notify(error.message, 'error'));
       if (name === 'applications') loadApplications().catch(error => notify(error.message, 'error'));
       if (name === 'settings') loadSettings().catch(error => notify(error.message, 'error'));
       if (name === 'activity') loadActivity().catch(error => notify(error.message, 'error'));
@@ -487,6 +661,11 @@
       if (!event.target.closest('.profile-chip') && !event.target.closest('.profile-menu')) $('#profileMenu').hidden = true;
     });
     $('#staffSearch')?.addEventListener('input', renderStaff);
+    $('#staffDocsSearch')?.addEventListener('input', renderStaffDocs);
+    $('#saveStaffDocs')?.addEventListener('click', () => saveStaffDocs(false));
+    $('#generateStaffDocs')?.addEventListener('click', saveAndGenerateStaffDocs);
+    $('#generateStaffDocsBottom')?.addEventListener('click', saveAndGenerateStaffDocs);
+    $('#refreshStaffDocs')?.addEventListener('click', () => loadStaffDocs().then(() => notify('Documentul Staff a fost reîmprospătat.')).catch(error => notify(error.message, 'error')));
     $('#applicationsSearch')?.addEventListener('input', renderApplications);
     $('#applicationFilter')?.addEventListener('change', renderApplications);
     $('#refreshApplications')?.addEventListener('click', () => loadApplications().then(() => notify('Aplicațiile au fost actualizate.')).catch(error => notify(error.message, 'error')));
@@ -545,6 +724,8 @@
     updateProfileHeader();
     const isManager = me.access.role === 'conducere';
     $('#staffNav').hidden = !isManager;
+    $('#docsNav').hidden = !isManager;
+    $('#quickDocs').hidden = !isManager;
     $('#applicationsNav').hidden = !isManager;
     $('#settingsNav').hidden = !isManager;
     $('#quickStaff').hidden = !isManager;
