@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/fx.css">
   <link rel="stylesheet" href="/account.css">
-  <link rel="stylesheet" href="/evenimente.css?v=20261201-1">
+  <link rel="stylesheet" href="/evenimente.css?v=20261201-2">
 </head>
 <body class="events-page">
   <header class="topbar">
@@ -34,7 +34,7 @@
     </div>
   </header>
 
-  <main class="events-page-main">
+  <main class="events-layout-main">
     <section class="events-hero">
       <div class="events-hero-grid" aria-hidden="true"></div>
       <div class="events-hero-glow events-hero-glow-a" aria-hidden="true"></div>
@@ -48,7 +48,12 @@
           <a class="events-hero-link" href="#lista-evenimente">Descoperă evenimentele <span>↓</span></a>
         </div>
       </div>
-      <div class="events-hero-emblem" aria-hidden="true"><span>FP</span><i></i><b></b></div>
+      <aside class="events-featured" id="featuredEvent" aria-live="polite">
+        <div class="events-featured-shell events-featured-empty">
+          <div class="events-featured-cover"><span class="events-featured-monogram">FP</span></div>
+          <div class="events-featured-info"><span class="events-featured-kicker">AGENDA FAIRPLAY</span><h2>Se încarcă evenimentele...</h2><p>Preluăm cele mai recente anunțuri din comunitate.</p></div>
+        </div>
+      </aside>
       <div class="events-hero-foot"><span>01 — EVENIMENTE</span><span>FAIRPLAY ROMANIA ROLEPLAY</span><span id="eventsLastSync">SE SINCRONIZEAZĂ LIVE</span></div>
     </section>
 
@@ -56,8 +61,8 @@
       <div class="events-section-heading">
         <div>
           <span class="section-kicker">AGENDA COMUNITĂȚII</span>
-          <h2>TOATE <em>EVENIMENTELE.</em></h2>
-          <p>Vezi ce urmează, consultă detaliile și verifică premiile pregătite pentru comunitate.</p>
+          <h2>AGENDA <em>COMUNITĂȚII.</em></h2>
+          <p>Evenimentele FairPlay, într-un singur loc. Descoperă programul, detaliile și premiile pregătite pentru comunitate.</p>
         </div>
         <div class="events-summary" aria-live="polite">
           <div><b id="activeCount">—</b><span>ACTIVE</span></div>
@@ -75,7 +80,7 @@
         <label class="events-search"><span aria-hidden="true">⌕</span><input id="eventSearch" type="search" placeholder="Caută un eveniment..." autocomplete="off"><kbd>/</kbd></label>
       </div>
 
-      <div class="events-result-line"><span id="eventsResultLabel">Se încarcă evenimentele...</span><span class="events-auto-refresh"><i></i> ACTUALIZARE AUTOMATĂ</span></div>
+      <div class="events-result-line"><span id="eventsResultLabel">Se încarcă evenimentele...</span><span class="events-auto-refresh"><i></i> SINCRONIZAT AUTOMAT DIN DISCORD</span></div>
       <div class="events-grid" id="allEventsGrid" aria-live="polite" aria-busy="true">
         <div class="events-page-loading"><span class="events-loading-dot"></span><b>Se încarcă agenda FairPlay...</b><small>Preluăm cele mai recente anunțuri din Discord.</small></div>
       </div>
@@ -94,6 +99,6 @@
   <script src="/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/script.js?v=20261201-eventspage1"></script>
-  <script src="/evenimente.js?v=20261201-1"></script>
+  <script src="/evenimente.js?v=20261201-2"></script>
 </body>
 </html>

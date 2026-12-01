@@ -2,6 +2,7 @@
   const grid = document.getElementById('allEventsGrid');
   if (!grid) return;
 
+  const featured = document.getElementById('featuredEvent');
   const elements = {
     active: document.getElementById('activeCount'),
     finished: document.getElementById('finishedCount'),
@@ -35,6 +36,44 @@
     }).format(date);
   };
   const fold = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('ro-RO');
+
+  function renderFeatured(events) {
+    if (!featured) return;
+    if (!events.length) {
+      featured.innerHTML = `<div class="events-featured-shell events-featured-empty">
+        <div class="events-featured-cover"><span class="events-featured-monogram">FP</span><span class="events-featured-cover-tag"><i></i> FAIRPLAY COMMUNITY</span></div>
+        <div class="events-featured-info"><div class="events-featured-meta"><span class="events-featured-kicker">AGENDA COMUNITĂȚII</span></div><h2>Următorul eveniment se pregătește.</h2><p>Momentan nu există evenimente publicate. Urmărește comunitatea FairPlay pentru următorul anunț.</p><div class="events-featured-foot"><small>FAIRPLAY / LIVE AGENDA</small><a href="/#discordCta">INTRĂ PE DISCORD ↗</a></div></div>
+      </div>`;
+      return;
+    }
+
+    const event = events.find(item => item.status === 'active') || events[0];
+    const active = event.status === 'active';
+    const date = dateParts(event.startsAt);
+    const imageUrl = safeHttps(event.imageUrl);
+    const image = imageUrl
+      ? `<img src="${escapeHtml(imageUrl)}" alt="Poster ${escapeHtml(event.title)}" loading="eager" referrerpolicy="no-referrer"><span class="events-featured-cover-tag"><i></i> ${active ? 'URMĂTORUL EVENIMENT' : 'ULTIMUL EVENIMENT'}</span>`
+      : `<span class="events-featured-monogram">FP</span><span class="events-featured-cover-tag"><i></i> ${active ? 'URMĂTORUL EVENIMENT' : 'ULTIMUL EVENIMENT'}</span>`;
+    const prizes = Array.isArray(event.prizes) ? event.prizes.slice(0, 3) : [];
+    const prizeMarkup = prizes.length
+      ? `<div class="events-featured-prizes">${prizes.map(prize => `<span>✦ ${escapeHtml(prize)}</span>`).join('')}</div>` : '';
+    const description = String(event.description || '').trim();
+    const sourceUrl = safeHttps(event.sourceUrl);
+    const source = sourceUrl && /^https:\/\/(discord\.com|discordapp\.com)\//i.test(sourceUrl)
+      ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">ANUNȚ ORIGINAL ↗</a>`
+      : `<a href="#lista-evenimente">VEZI AGENDA ↘</a>`;
+    featured.innerHTML = `<article class="events-featured-shell">
+      <div class="events-featured-cover">${image}</div>
+      <div class="events-featured-info">
+        <div class="events-featured-meta"><span class="events-featured-kicker">FAIRPLAY / SPOTLIGHT</span><span class="events-featured-status ${active ? '' : 'finished'}">${active ? 'EVENIMENT ACTIV' : 'ÎNCHEIAT'}</span></div>
+        <h2>${escapeHtml(event.title)}</h2>
+        <div class="events-featured-date"><b>${date.day} ${date.month}</b><span>·</span><span>${escapeHtml(formatDateTime(event.startsAt))}</span></div>
+        ${description ? `<p class="events-featured-description">${escapeHtml(description)}</p>` : ''}
+        ${prizeMarkup}
+        <div class="events-featured-foot"><small>${active ? 'PREGĂTEȘTE-TE SĂ PARTICIPI' : 'ÎN ARHIVA FAIRPLAY'}</small>${source}</div>
+      </div>
+    </article>`;
+  }
 
   function updateCounts(events) {
     const active = events.filter(event => event.status === 'active').length;
@@ -105,6 +144,7 @@
       const payload = await response.json();
       if (!response.ok || !payload.ok) throw new Error(payload.error || 'Evenimentele nu pot fi încărcate.');
       state.events = Array.isArray(payload.events) ? payload.events : [];
+      renderFeatured(state.events);
       updateCounts(state.events);
       elements.lastSync.textContent = payload.syncedAt
         ? `ACTUALIZAT ${new Intl.DateTimeFormat('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' }).format(new Date(payload.syncedAt))}`
@@ -112,6 +152,7 @@
       render();
     } catch (error) {
       console.warn('FairPlay events page:', error.message);
+      renderFeatured([]);
       grid.setAttribute('aria-busy', 'false');
       grid.innerHTML = '<div class="events-page-empty"><span>!</span><b>Nu am putut încărca evenimentele.</b><small>Verifică conexiunea și revino în câteva momente.</small></div>';
       elements.label.textContent = 'Agenda nu este disponibilă momentan';
