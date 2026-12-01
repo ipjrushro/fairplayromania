@@ -7,6 +7,7 @@
   let session = null;
   let me = null;
   let staffItems = [];
+  let applicationItems = [];
   let settingsData = null;
   let toastTimer = null;
 
@@ -98,6 +99,8 @@
     }
     if (action === 'discord.sync') return { title: 'Sincronizare Discord finalizată', detail: `${details?.synced ?? 0} profiluri verificate · ${details?.notFound ?? 0} în afara serverului · ${details?.failed ?? 0} erori.` };
     if (action === 'settings.discord_roles.update') return { title: 'Mapare roluri Discord actualizată', detail: `${details?.configuredRoleCount ?? 0} roluri configurate în Control Center.` };
+    if (action === 'staff.application.submit') return { title: 'Aplicație Staff nouă', detail: `Tip: ${details?.applicationType === 'helper' ? 'Helper' : 'Reintrare Staff'}.` };
+    if (action === 'staff.application.review') return { title: `Aplicație ${details?.status === 'approved' ? 'acceptată' : 'respinsă'}${suffix}`, detail: details?.assignedGrade ? `Grad acordat: ${gradeName(details.assignedGrade)}.` : 'Cererea a fost evaluată de Conducere.' };
     return { title: String(action || 'Acțiune administrativă'), detail: target ? `Membru vizat: ${target}` : 'Eveniment înregistrat în jurnal.' };
   }
 
@@ -114,6 +117,103 @@
     }).join('');
   }
 
+  function applicationStatusLabel(status) {
+    return ({ pending: 'ÎN AȘTEPTARE', approved: 'ACCEPTATĂ', rejected: 'RESPINSĂ' })[status] || String(status || '').toUpperCase();
+  }
+
+  function renderApplicationPayload(item) {
+    const payload = item.payload || {};
+    if (item.applicationType === 'helper') {
+      return `
+        <div class="application-detail-grid">
+          <div><small>ORE JUCATE</small><b>${escapeHtml(payload.playedHours || '—')} ore</b></div>
+          <div><small>EXPERIENȚĂ</small><b>${escapeHtml(payload.experience || '—')}</b></div>
+          <div><small>DISPONIBILITATE</small><b>${escapeHtml(payload.availability || '—')}</b></div>
+        </div>
+        <div class="application-answer"><small>MOTIVAȚIE</small><p>${escapeHtml(payload.motivation || '—')}</p></div>`;
+    }
+    const evidence = Array.isArray(payload.evidence) ? payload.evidence : [];
+    const evidenceMarkup = evidence.length ? evidence.map((url, index) => {
+      const safe = /^https?:\/\//i.test(String(url)) ? String(url) : '';
+      return safe ? `<a href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer">Dovada ${index + 1} ↗</a>` : '';
+    }).filter(Boolean).join('') : '<span>Nu au fost atașate dovezi.</span>';
+    return `
+      <div class="application-detail-grid">
+        <div><small>GRAD ANTERIOR</small><b>${escapeHtml(payload.previousGrade || '—')}</b></div>
+        <div><small>PERIOADĂ</small><b>${escapeHtml(payload.formerPeriod || '—')}</b></div>
+        <div><small>DOVEZI</small><b>${evidence.length} link(uri)</b></div>
+      </div>
+      <div class="application-answer"><small>MOTIVUL REINTRĂRII</small><p>${escapeHtml(payload.reason || '—')}</p></div>
+      <div class="application-evidence"><small>DOVEZI ATAȘATE</small><div>${evidenceMarkup}</div></div>`;
+  }
+
+  function renderApplications() {
+    const host = $('#applicationsList');
+    if (!host) return;
+    const term = ($('#applicationsSearch')?.value || '').trim().toLocaleLowerCase('ro');
+    const status = $('#applicationFilter')?.value || 'all';
+    const filtered = applicationItems.filter(item => {
+      const searchText = `${item.username} ${item.discordId || ''} ${item.applicationTypeLabel} ${item.status}`.toLocaleLowerCase('ro');
+      return (!term || searchText.includes(term)) && (status === 'all' || item.status === status);
+    });
+    if (!filtered.length) {
+      host.innerHTML = '<div class="empty-state">Nu există aplicații pentru filtrul selectat.</div>';
+      return;
+    }
+    host.innerHTML = filtered.map(item => {
+      const avatar = item.avatarUrl ? `<img src="${escapeHtml(item.avatarUrl)}" alt="">` : escapeHtml((item.username || 'M').charAt(0).toUpperCase());
+      const date = relativeDate(item.submittedAt);
+      const pendingActions = item.status === 'pending' ? `
+        <div class="application-review-actions"><button class="review-reject" data-review="${escapeHtml(item.id)}" data-status="rejected">Respinge</button><button class="review-accept" data-review="${escapeHtml(item.id)}" data-status="approved">Acceptă aplicația ↗</button></div>` : `
+        <div class="application-reviewed-note"><b>${applicationStatusLabel(item.status)}</b>${item.reviewerNote ? `<span>${escapeHtml(item.reviewerNote)}</span>` : ''}</div>`;
+      return `<article class="application-entry" data-application-id="${escapeHtml(item.id)}">
+        <div class="application-entry-head">
+          <div class="application-member"><span class="application-avatar">${avatar}</span><span><b>${escapeHtml(item.username)}</b><small>${escapeHtml(item.discordId || 'Discord ID indisponibil')} · ${escapeHtml(date)}</small></span></div>
+          <div class="application-badges"><span class="application-type-badge">${escapeHtml(item.applicationTypeLabel)}</span><span class="application-status-badge ${escapeHtml(item.status)}">${escapeHtml(applicationStatusLabel(item.status))}</span></div>
+        </div>
+        ${renderApplicationPayload(item)}
+        ${pendingActions}
+      </article>`;
+    }).join('');
+    $$('[data-review]', host).forEach(button => button.addEventListener('click', () => reviewApplication(button.dataset.review, button.dataset.status, button)));
+  }
+
+  async function loadApplications() {
+    const data = await api('/api/admin/applications');
+    applicationItems = data.items || [];
+    $('#applicationsTotal').textContent = data.stats?.total ?? 0;
+    $('#applicationsPending').textContent = data.stats?.pending ?? 0;
+    $('#applicationsApproved').textContent = data.stats?.approved ?? 0;
+    $('#applicationsRejected').textContent = data.stats?.rejected ?? 0;
+    $('#applicationsNavCount').textContent = data.stats?.pending ?? 0;
+    $('#applicationsFoot').textContent = `${applicationItems.length} aplicații înregistrate. Sunt afișate doar cererile trimise prin site.`;
+    renderApplications();
+  }
+
+  async function reviewApplication(id, status, button) {
+    const item = applicationItems.find(application => application.id === id);
+    if (!item) return;
+    const isAccept = status === 'approved';
+    const promptText = isAccept
+      ? `Confirmi acceptarea aplicației ${item.applicationTypeLabel} pentru ${item.username}?`
+      : `Confirmi respingerea aplicației pentru ${item.username}?`;
+    if (!window.confirm(promptText)) return;
+    const reviewerNote = window.prompt('Notă pentru istoricul intern (opțional):', '') || '';
+    button.disabled = true;
+    button.textContent = isAccept ? 'Se acceptă…' : 'Se respinge…';
+    try {
+      const result = await api('/api/admin/applications/update', { method: 'POST', body: { id, status, reviewerNote } });
+      notify(isAccept
+        ? `Aplicația a fost acceptată. Grad acordat: ${result.gradeLabel || 'Staff'}.`
+        : 'Aplicația a fost respinsă.');
+      await Promise.all([loadApplications(), loadActivity()]);
+    } catch (error) {
+      notify(error.message, 'error');
+      button.disabled = false;
+      button.textContent = isAccept ? 'Acceptă aplicația ↗' : 'Respinge';
+    }
+  }
+
   async function loadActivity() {
     const data = await api('/api/admin/activity');
     renderActivity(data.items, '#activityRows');
@@ -121,15 +221,16 @@
   }
 
   function setupViewNavigation() {
-    const labels = { overview: 'OVERVIEW', staff: 'MANAGEMENT STAFF', settings: 'ROLURI & PERMISIUNI', activity: 'ACTIVITATE' };
+    const labels = { overview: 'OVERVIEW', staff: 'MANAGEMENT STAFF', applications: 'APLICAȚII STAFF', settings: 'ROLURI & PERMISIUNI', activity: 'ACTIVITATE' };
     function openView(name) {
       const isManager = me?.access?.role === 'conducere';
-      if ((name === 'staff' || name === 'settings') && !isManager) return;
+      if ((name === 'staff' || name === 'applications' || name === 'settings') && !isManager) return;
       $$('.view-section').forEach(section => section.classList.toggle('active', section.id === `view-${name}`));
       $$('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === name));
       $('#breadcrumbCurrent').textContent = labels[name] || 'OVERVIEW';
       $('#adminSidebar').classList.remove('open');
       if (name === 'staff') loadStaff().catch(error => notify(error.message, 'error'));
+      if (name === 'applications') loadApplications().catch(error => notify(error.message, 'error'));
       if (name === 'settings') loadSettings().catch(error => notify(error.message, 'error'));
       if (name === 'activity') loadActivity().catch(error => notify(error.message, 'error'));
     }
@@ -321,6 +422,9 @@
       if (!event.target.closest('.profile-chip') && !event.target.closest('.profile-menu')) $('#profileMenu').hidden = true;
     });
     $('#staffSearch')?.addEventListener('input', renderStaff);
+    $('#applicationsSearch')?.addEventListener('input', renderApplications);
+    $('#applicationFilter')?.addEventListener('change', renderApplications);
+    $('#refreshApplications')?.addEventListener('click', () => loadApplications().then(() => notify('Aplicațiile au fost actualizate.')).catch(error => notify(error.message, 'error')));
     $('#syncDiscord')?.addEventListener('click', syncDiscord);
     $('#saveRoleMap')?.addEventListener('click', saveRoleSettings);
     $('#refreshActivity')?.addEventListener('click', () => loadActivity().then(() => notify('Jurnalul a fost actualizat.')).catch(error => notify(error.message, 'error')));
@@ -376,8 +480,10 @@
     updateProfileHeader();
     const isManager = me.access.role === 'conducere';
     $('#staffNav').hidden = !isManager;
+    $('#applicationsNav').hidden = !isManager;
     $('#settingsNav').hidden = !isManager;
     $('#quickStaff').hidden = !isManager;
+    $('#quickApplications').hidden = !isManager;
     $('#quickSettings').hidden = !isManager;
     $('#managerStats').hidden = !isManager;
     $('#staffNavCount').textContent = '—';
@@ -387,6 +493,7 @@
       if (isManager) {
         await loadSettings();
         await loadStaff();
+        await loadApplications();
       }
       await loadActivity();
     } catch (loadError) {
