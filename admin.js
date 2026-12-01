@@ -82,24 +82,24 @@
     return settingsData?.grades?.find(grade => grade.key === key)?.rank || 0;
   }
 
-  // Ordinea oficială a documentului: de la cel mai mic grad la cel mai mare.
-  // Este definită explicit aici pentru ca exportul să nu depindă de ordinea
-  // în care Discord, Supabase sau API-ul livrează membrii.
+  // Ordinea oficială a documentului este descrescătoare:
+  // cel mai mare grad apare primul (Fondator Comunitate), iar Staff Member ultimul.
+  // Lista este explicită și nu depinde de ordinea Discord sau Supabase.
   const STAFF_DOCUMENT_GRADE_ORDER = [
-    'staff_member',
-    'helper_in_teste',
-    'helper_avansat',
-    'moderator',
-    'administrator',
-    'head_of_staff',
-    'owner_staff',
-    'manager_staff',
-    'technical_support',
-    'coordonator_staff',
-    'coordinator_server',
-    'co_fondator',
+    'fondator_comunitate',
     'fondator',
-    'fondator_comunitate'
+    'co_fondator',
+    'coordinator_server',
+    'coordonator_staff',
+    'technical_support',
+    'manager_staff',
+    'owner_staff',
+    'head_of_staff',
+    'administrator',
+    'moderator',
+    'helper_avansat',
+    'helper_in_teste',
+    'staff_member'
   ];
   const STAFF_DOCUMENT_GRADE_INDEX = new Map(STAFF_DOCUMENT_GRADE_ORDER.map((key, index) => [key, index]));
 
@@ -407,7 +407,7 @@
     $('#docsUp').textContent = recommendations.filter(value => value === 'up').length;
     $('#docsDown').textContent = recommendations.filter(value => value === 'down').length;
     $('#docsMissingDate').textContent = missingDates;
-    $('#staffDocsFoot').textContent = `${rows.length} din ${allRows.length} membri afișați · ordonați de la cel mai mic grad la cel mai mare.`;
+    $('#staffDocsFoot').textContent = `${rows.length} din ${allRows.length} membri afișați · ordonați de la cel mai mare grad la cel mai mic.`;
   }
 
   async function loadStaffDocs() {
@@ -450,49 +450,168 @@
   function generateStaffDocsFile() {
     const items = getCurrentDocsRows();
     if (!items.length) return notify('Nu există membri pentru generarea documentului.', 'error');
+
     const staffById = new Map(staffDocItems.map(row => [String(row.discordId), row]));
     const ordered = items.map(item => ({ ...item, member: staffById.get(String(item.discordId)) }))
       .filter(item => item.member)
       .sort((a, b) => compareStaffDocumentMembers(a.member, b.member));
-    const todayLabel = new Intl.DateTimeFormat('ro-RO', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date());
-    const rows = ordered.map((item, index) => {
+
+    const leadership = ordered.filter(item => item.member.role === 'conducere');
+    const staff = ordered.filter(item => item.member.role === 'staff');
+    const today = new Date();
+    const todayLabel = new Intl.DateTimeFormat('ro-RO', { day: '2-digit', month: 'long', year: 'numeric' }).format(today);
+    const dateStamp = today.toISOString().slice(0, 10);
+
+    const formatDate = value => {
+      if (!value) return '—';
+      const date = new Date(`${value}T00:00:00`);
+      if (Number.isNaN(date.getTime())) return wordEscape(value);
+      return new Intl.DateTimeFormat('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+    };
+
+    const makeRows = (group, offset) => group.map((item, index) => {
       const member = item.member;
       const days = daysSince(item.gradeSince);
-      const recommendation = recommendationLabel(item.recommendation);
-      return `<tr><td>${index + 1}</td><td>${wordEscape(member.gradeLabel || '—')}</td><td>${wordEscape(item.nameOverride || member.username || '—')}</td><td>${wordEscape(item.discordId)}</td><td>${wordEscape(item.category || '—')}</td><td>${item.ticketCount === null || item.ticketCount === undefined || item.ticketCount === '' ? '—' : Number(item.ticketCount)}</td><td>${wordEscape(recommendation)}</td><td>${wordEscape(item.gradeSince || '—')}</td><td>${days === null ? '—' : days}</td></tr>`;
+      const recommendation = item.recommendation || '';
+      const recommendationClass = recommendation === 'up' ? 'rec-up'
+        : recommendation === 'down' ? 'rec-down'
+        : recommendation === 'remain' ? 'rec-remain' : 'rec-empty';
+      const recommendationText = recommendation ? recommendationLabel(recommendation) : 'NECOMPLETAT';
+      const name = item.nameOverride || member.username || '—';
+      const ticketCount = item.ticketCount === null || item.ticketCount === undefined || item.ticketCount === ''
+        ? '—' : Number(item.ticketCount).toLocaleString('ro-RO');
+      return `<tr>
+        <td class="number-cell">${offset + index + 1}</td>
+        <td class="grade-cell">${wordEscape(member.gradeLabel || '—')}</td>
+        <td class="name-cell">${wordEscape(name)}</td>
+        <td class="id-cell">${wordEscape(item.discordId)}</td>
+        <td>${wordEscape(item.category || '—')}</td>
+        <td class="ticket-cell">${ticketCount}</td>
+        <td><span class="recommendation ${recommendationClass}">${wordEscape(recommendationText)}</span></td>
+        <td class="date-cell">${formatDate(item.gradeSince)}</td>
+        <td class="days-cell">${days === null ? '—' : `${days} zile`}</td>
+      </tr>`;
     }).join('');
-    const docHtml = `<!doctype html><html><head><meta charset="utf-8"><title>FairPlay · Document Staff</title><style>
-      @page{size:A4 landscape;margin:12mm}
-      body{font-family:Arial,Helvetica,sans-serif;color:#172a2a;margin:24px;font-size:12pt;line-height:1.35}
-      h1{color:#073a3a;margin:0 0 7px;font-size:25pt;letter-spacing:.3px}
-      p{color:#607676;margin:4px 0 18px;font-size:11pt}
-      .meta{display:flex;justify-content:space-between;border-top:4px solid #00a99b;border-bottom:1px solid #b7c8c6;padding:11px 0;margin:16px 0 18px;font-size:11pt;font-weight:700}
-      table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11pt}
-      th{background:#0b3738;color:#fff;text-align:left;padding:10px 7px;font-size:9.5pt;line-height:1.2;overflow-wrap:anywhere}
-      td{padding:10px 7px;border-bottom:1px solid #d6e1df;vertical-align:middle;font-size:10.5pt;line-height:1.3;overflow-wrap:anywhere}
-      th:nth-child(1),td:nth-child(1){width:4%;text-align:center}
-      th:nth-child(2),td:nth-child(2){width:15%;font-weight:700}
-      th:nth-child(3),td:nth-child(3){width:13%}
-      th:nth-child(4),td:nth-child(4){width:13%;font-family:Consolas,monospace;font-size:9.5pt}
-      th:nth-child(5),td:nth-child(5){width:10%}
-      th:nth-child(6),td:nth-child(6){width:6%;text-align:center}
-      th:nth-child(7),td:nth-child(7){width:12%;font-weight:700}
-      th:nth-child(8),td:nth-child(8){width:10%}
-      th:nth-child(9),td:nth-child(9){width:7%;text-align:center;font-weight:700}
-      tr:nth-child(even){background:#f1f7f6}
-      .foot{margin-top:22px;border-top:1px solid #ccd8d6;padding-top:11px;color:#6b7b7a;font-size:10pt}
-      @media print{body{margin:0}thead{display:table-header-group}tr{page-break-inside:avoid}}
-    </style></head><body><h1>FAIRPLAY · DOCUMENT STAFF</h1><p>Registrul intern de evaluare a echipei · ierarhie oficială, de la cel mai mic grad la cel mai mare</p><div class="meta"><span>Generat: ${todayLabel}</span><span>Total membri: ${ordered.length}</span><span>Ordine: Staff → Conducere</span></div><table><thead><tr><th>Nr.</th><th>Grad actual</th><th>Nume</th><th>Discord ID</th><th>Categorie</th><th>Tickete</th><th>Recomandare</th><th>Data în grad</th><th>Zile în grad</th></tr></thead><tbody>${rows}</tbody></table><div class="foot">Document intern FairPlay România Roleplay · Date editate și aprobate de Conducere.</div></body></html>`;
+
+    const makeTable = (group, offset) => `<table class="roster-table" cellspacing="0" cellpadding="0">
+      <thead><tr>
+        <th class="number-cell">NR.</th><th>GRAD ACTUAL</th><th>NUME</th><th>DISCORD ID</th>
+        <th>CATEGORIE</th><th class="ticket-cell">TICKETE</th><th>RECOMANDARE</th><th>DATA ÎN GRAD</th><th>ZILE ÎN GRAD</th>
+      </tr></thead><tbody>${makeRows(group, offset)}</tbody></table>`;
+
+    const section = (key, title, subtitle, group, offset) => {
+      if (!group.length) return '';
+      const isLeadership = key === 'leadership';
+      return `<div class="section-wrap ${isLeadership ? 'leadership-section' : 'staff-section'}">
+        <table class="section-heading" cellspacing="0" cellpadding="0"><tr>
+          <td class="section-index">${isLeadership ? '01' : '02'}</td>
+          <td><div class="section-title">${title}</div><div class="section-subtitle">${subtitle}</div></td>
+          <td class="section-count">${group.length} MEMBRI</td>
+        </tr></table>
+        ${makeTable(group, offset)}
+      </div>`;
+    };
+
+    const leadershipSubtitle = 'Ierarhie descrescătoare · de la Fondator Comunitate la Coordonator Staff';
+    const staffSubtitle = 'Ierarhie descrescătoare · de la Technical Support la Staff Member';
+    const content = section('leadership', 'CONDUCERE', leadershipSubtitle, leadership, 0)
+      + section('staff', 'STAFF', staffSubtitle, staff, leadership.length);
+
+    const docHtml = `<!doctype html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>FairPlay · Registrul Echipei</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>90</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
+<style>
+@page{size:A4 landscape;margin:12mm 11mm 13mm;mso-page-orientation:landscape}
+*{box-sizing:border-box}
+body{font-family:Arial,Helvetica,sans-serif;color:#173236;margin:0;font-size:10.5pt;line-height:1.35;background:#fff}
+.hero{width:100%;border-collapse:collapse;background:#071e21;margin:0 0 15px;border-bottom:5px solid #00b9aa}
+.hero td{padding:16px 15px;vertical-align:middle}
+.hero-mark{width:70px;text-align:center;background:#0d3437;color:#36e1d0;font-size:25pt;font-weight:900;letter-spacing:-2px;border-right:1px solid #285052}
+.hero-copy{background:#071e21}
+.brand-line{font-size:8pt;letter-spacing:2.2px;font-weight:800;color:#71bdb5;margin-bottom:7px}
+.hero-title{font-size:26pt;line-height:1.05;font-weight:900;letter-spacing:-.7px;color:#f1fffc;margin:0}
+.hero-subtitle{margin-top:7px;color:#a6c5c0;font-size:9pt;letter-spacing:.4px}
+.hero-side{width:150px;text-align:right;background:#0a292c;color:#b9d4cf;font-size:8pt;line-height:1.65;letter-spacing:1px}
+.hero-side strong{display:block;color:#45e0d0;font-size:9pt;letter-spacing:1.5px}
+.summary{width:100%;border-collapse:separate;border-spacing:7px 0;margin:0 0 12px}
+.summary td{width:25%;padding:10px 12px;border:1px solid #d5e5e2;background:#f3f8f7;vertical-align:middle}
+.summary-label{display:block;font-size:7.5pt;font-weight:800;letter-spacing:1.25px;color:#67827f}
+.summary-value{display:block;margin-top:3px;font-size:19pt;line-height:1.05;font-weight:900;color:#103b3b}
+.summary-note{display:block;margin-top:4px;font-size:7.5pt;color:#69817f}
+.notice{padding:9px 12px;margin:0 0 18px;border-left:4px solid #00b9aa;background:#edf8f6;color:#476360;font-size:8.5pt;line-height:1.5}
+.section-wrap{margin:0 0 18px;page-break-inside:auto}
+.section-heading{width:100%;border-collapse:collapse;margin:0 0 7px;background:#0a292c}
+.section-heading td{padding:9px 12px;vertical-align:middle}
+.section-index{width:44px;color:#6ce4d7;font-size:16pt;font-weight:900;border-right:1px solid #315356}
+.leadership-section .section-index{color:#e8c978}
+.section-title{font-size:13pt;font-weight:900;letter-spacing:1.6px;color:#f0fbf9}
+.section-subtitle{margin-top:3px;color:#a2c2bd;font-size:8pt}
+.section-count{width:100px;text-align:right;color:#75d8cd;font-size:8pt;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.leadership-section .section-count{color:#e8c978}
+.roster-table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 4px;font-size:9.5pt}
+.roster-table thead{display:table-header-group}
+.roster-table th{padding:8px 6px;background:#123d3e;color:#f0fffc;text-align:left;font-size:7.2pt;font-weight:900;letter-spacing:.6px;line-height:1.2;border-right:1px solid #285456}
+.roster-table th:first-child{border-left:1px solid #285456}
+.roster-table td{padding:8px 6px;border-bottom:1px solid #dce8e6;vertical-align:middle;color:#294447;font-size:9pt;line-height:1.25;overflow-wrap:anywhere}
+.roster-table tr:nth-child(even) td{background:#f4f8f7}
+.roster-table tr{page-break-inside:avoid}
+.roster-table th:nth-child(1),.roster-table td:nth-child(1){width:4%;text-align:center}
+.roster-table th:nth-child(2),.roster-table td:nth-child(2){width:15%}
+.roster-table th:nth-child(3),.roster-table td:nth-child(3){width:13%}
+.roster-table th:nth-child(4),.roster-table td:nth-child(4){width:14%}
+.roster-table th:nth-child(5),.roster-table td:nth-child(5){width:11%}
+.roster-table th:nth-child(6),.roster-table td:nth-child(6){width:6%;text-align:center}
+.roster-table th:nth-child(7),.roster-table td:nth-child(7){width:12%;text-align:center}
+.roster-table th:nth-child(8),.roster-table td:nth-child(8){width:12%;text-align:center}
+.roster-table th:nth-child(9),.roster-table td:nth-child(9){width:8%;text-align:center}
+.number-cell{color:#62817c!important;font-weight:700}
+.grade-cell{font-weight:900;color:#123e3d!important}
+.name-cell{font-weight:700;color:#1b3336!important}
+.id-cell{font-family:Consolas,'Courier New',monospace;font-size:8pt!important;color:#607b78!important}
+.ticket-cell,.days-cell{font-weight:800;text-align:center}
+.recommendation{display:inline-block;padding:4px 7px;font-size:7pt;font-weight:900;letter-spacing:.5px;border:1px solid #d7e4e1}
+.rec-up{color:#087a52;background:#e5f7ef;border-color:#b8e4cf}
+.rec-down{color:#b43e54;background:#fff0f2;border-color:#f0c4cc}
+.rec-remain{color:#087d79;background:#e6f8f6;border-color:#b8e8e2}
+.rec-empty{color:#839794;background:#f3f6f5;border-color:#dbe5e3}
+.empty-message{padding:12px;background:#f5f8f7;color:#708581;font-style:italic}
+.footer{margin-top:15px;padding-top:9px;border-top:2px solid #d7e5e2;color:#657d79;font-size:8pt}
+.footer strong{color:#174a48;letter-spacing:1px}
+.footer-note{margin-top:4px;color:#859894;font-size:7pt}
+@media print{body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}thead{display:table-header-group}.section-wrap{page-break-inside:auto}.roster-table tr{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<table class="hero" cellspacing="0" cellpadding="0"><tr>
+<td class="hero-mark">FP</td>
+<td class="hero-copy"><div class="brand-line">FAIRPLAY ROMANIA ROLEPLAY · CONTROL CENTER</div><div class="hero-title">Registrul Echipei</div><div class="hero-subtitle">DOCUMENT INTERN DE EVALUARE · STAFF &amp; CONDUCERE</div></td>
+<td class="hero-side"><strong>CONFIDENȚIAL</strong>GENERAT LA<br>${todayLabel}<br>EDIȚIE ${dateStamp}</td>
+</tr></table>
+<table class="summary" cellspacing="7" cellpadding="0"><tr>
+<td><span class="summary-label">TOTAL MEMBRI</span><span class="summary-value">${ordered.length}</span><span class="summary-note">Echipa FairPlay</span></td>
+<td><span class="summary-label">CONDUCERE</span><span class="summary-value">${leadership.length}</span><span class="summary-note">Coordonare și management</span></td>
+<td><span class="summary-label">STAFF</span><span class="summary-value">${staff.length}</span><span class="summary-note">Echipă operațională</span></td>
+<td><span class="summary-label">DATA GENERĂRII</span><span class="summary-value" style="font-size:15pt">${dateStamp.split('-').reverse().join('.')}</span><span class="summary-note">Ultima versiune exportată</span></td>
+</tr></table>
+<div class="notice"><strong>ORDINE IERARHICĂ DESCRESCĂTOARE.</strong> Documentul începe cu gradul cel mai înalt — Fondator Comunitate — și continuă până la Staff Member. În cadrul aceluiași grad, membrii sunt ordonați alfabetic. Datele de evaluare sunt completate și aprobate de Conducere.</div>
+${content || '<div class="empty-message">Nu există membri eligibili pentru document.</div>'}
+<div class="footer"><strong>FAIRPLAY · DOCUMENT INTERN</strong> &nbsp;|&nbsp; Registru generat din Control Center</div>
+<div class="footer-note">Distribuirea documentului se face doar către persoanele autorizate din Conducere. Datele de vechime sunt calculate pe baza datei de numire salvate în registru.</div>
+</body></html>`;
+
     const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `FairPlay_Document_Staff_${new Date().toISOString().slice(0,10)}.doc`;
+    link.download = `FairPlay_Registrul_Echipei_${dateStamp}.doc`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    notify('Documentul Staff a fost generat și descărcat.');
+    notify('Registrul FairPlay a fost generat și descărcat. Ordine: grad maxim → grad minim.');
   }
 
   async function saveAndGenerateStaffDocs() {

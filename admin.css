@@ -140,3 +140,14 @@
 .docs-table-note{font-size:11px;padding:13px 20px}
 .docs-footer{font-size:10px;padding:16px 20px}
 @media(max-width:620px){.docs-member-copy b{font-size:12px}.docs-name-input{font-size:10px}}
+
+
+/* Document Staff v3 — hierarchy-first register styling */
+.docs-banner{background:linear-gradient(105deg,rgba(13,42,43,.96),rgba(8,20,23,.94));border-color:rgba(0,226,207,.25)}
+.docs-table-note{background:linear-gradient(90deg,rgba(0,226,207,.07),rgba(8,23,25,.72));color:#a7c7c1;border-left:2px solid var(--teal)}
+.docs-table{border-collapse:separate;border-spacing:0}
+.docs-table thead th{background:#10282b;color:#9cece2;position:sticky;top:0;z-index:2}
+.docs-table tbody tr:hover td{background:rgba(0,226,207,.045)}
+.docs-member-cell .member-mini{box-shadow:0 0 0 2px rgba(0,226,207,.13),0 5px 16px rgba(0,0,0,.2)}
+.docs-input{border-radius:8px 4px 8px 4px;background:linear-gradient(145deg,#0b1c1f,#071214)}
+.docs-days{letter-spacing:.1px}
