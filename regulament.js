@@ -246,3 +246,55 @@ if (window.location.hash) {
     requestAnimationFrame(() => target.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 }
+
+// Motion layer: subtle 3D tilt and scroll reveals, disabled for reduced-motion users.
+const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+if (!motionPreference.matches) {
+  const heroVisual = document.querySelector('.hero-visual');
+  if (heroVisual) {
+    heroVisual.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch') return;
+      const rect = heroVisual.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - .5;
+      const y = (event.clientY - rect.top) / rect.height - .5;
+      heroVisual.style.setProperty('--hero-rx', `${(-y * 14).toFixed(2)}deg`);
+      heroVisual.style.setProperty('--hero-ry', `${(x * 18).toFixed(2)}deg`);
+    });
+    heroVisual.addEventListener('pointerleave', () => {
+      heroVisual.style.setProperty('--hero-rx', '0deg');
+      heroVisual.style.setProperty('--hero-ry', '0deg');
+    });
+  }
+
+  document.querySelectorAll('.rule-card').forEach(card => {
+    card.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch' || window.innerWidth < 900) return;
+      const rect = card.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width;
+      const y = (event.clientY - rect.top) / rect.height;
+      card.style.setProperty('--glow-x', `${(x * 100).toFixed(1)}%`);
+      card.style.setProperty('--glow-y', `${(y * 100).toFixed(1)}%`);
+      card.style.setProperty('--card-rx', `${((.5 - y) * 2.2).toFixed(2)}deg`);
+      card.style.setProperty('--card-ry', `${((x - .5) * 2.6).toFixed(2)}deg`);
+    });
+    card.addEventListener('pointerleave', () => {
+      card.style.setProperty('--card-rx', '0deg');
+      card.style.setProperty('--card-ry', '0deg');
+    });
+  });
+
+  if ('IntersectionObserver' in window) {
+    const revealObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: .08, rootMargin: '0px 0px -5% 0px' });
+    document.querySelectorAll('.rule-group').forEach(group => {
+      group.classList.add('reveal-on-scroll');
+      revealObserver.observe(group);
+    });
+  }
+}
+
