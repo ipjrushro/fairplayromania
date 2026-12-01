@@ -513,6 +513,79 @@ async function handleAdminApi(req, res, pathname) {
       return sendJson(res, 200, { ok: true, message: 'Permisiunile și gradul au fost actualizate.' });
     }
 
+    if (req.method === 'GET' && pathname === '/api/admin/applications') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const [applications, profiles] = await Promise.all([
+        supabaseRest('staff_applications', 'select=id,user_id,discord_id,application_type,status,payload,submitted_at,reviewed_at,reviewer_note&order=submitted_at.desc&limit=250'),
+        supabaseRest('profiles', 'select=id,username,avatar_url,discord_id&limit=1000')
+      ]);
+      const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+      const items = (applications || []).map(item => {
+        const profile = profileMap.get(item.user_id) || {};
+        return {
+          id: String(item.id), userId: item.user_id,
+          username: profile.username || 'Membru FairPlay', avatarUrl: profile.avatar_url || null,
+          discordId: item.discord_id || profile.discord_id || null,
+          applicationType: item.application_type,
+          applicationTypeLabel: item.application_type === 'helper' ? 'Helper' : 'Reintrare Staff',
+          status: item.status, payload: item.payload || {}, submittedAt: item.submitted_at,
+          reviewedAt: item.reviewed_at, reviewerNote: item.reviewer_note || ''
+        };
+      });
+      return sendJson(res, 200, {
+        ok: true, items,
+        stats: {
+          total: items.length,
+          pending: items.filter(item => item.status === 'pending').length,
+          approved: items.filter(item => item.status === 'approved').length,
+          rejected: items.filter(item => item.status === 'rejected').length
+        }
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/applications/update') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const body = await readJsonBody(req);
+      const id = String(body.id || '').trim();
+      const status = String(body.status || '');
+      const reviewerNote = String(body.reviewerNote || '').trim().slice(0, 1000);
+      if (!/^\d{1,20}$/.test(id)) return sendJson(res, 400, { error: 'ID-ul aplicației nu este valid.' });
+      if (!['approved', 'rejected'].includes(status)) return sendJson(res, 400, { error: 'Alege acceptare sau respingere.' });
+      const rows = await supabaseRest('staff_applications', `select=id,user_id,application_type,status,payload&id=eq.${encodeURIComponent(id)}&limit=1`);
+      const application = rows?.[0];
+      if (!application) return sendJson(res, 404, { error: 'Aplicația nu a fost găsită.' });
+      if (application.status !== 'pending') return sendJson(res, 409, { error: 'Această aplicație a fost deja soluționată.' });
+
+      let assignedGrade = null;
+      if (status === 'approved') {
+        if (application.application_type === 'helper') assignedGrade = 'helper_in_teste';
+        else {
+          const previousLabel = String(application.payload?.previousGrade || '');
+          assignedGrade = STAFF_GRADES.find(grade => grade.group === 'staff' && grade.label === previousLabel)?.key || 'staff_member';
+        }
+        await supabaseRest('staff_access', 'on_conflict=user_id', {
+          method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+          body: {
+            user_id: application.user_id, access_mode: 'site', site_role: 'staff', site_grade: assignedGrade,
+            note: `Acceptat prin aplicația ${application.application_type === 'helper' ? 'Helper' : 'Reintrare Staff'}.`,
+            updated_by: manager.user.id, updated_at: new Date().toISOString()
+          }
+        });
+      }
+
+      await supabaseRest('staff_applications', `id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH', prefer: 'return=minimal',
+        body: { status, reviewer_note: reviewerNote, reviewed_by: manager.user.id, reviewed_at: new Date().toISOString() }
+      });
+      await writeAudit(manager.user.id, 'staff.application.review', application.user_id, {
+        applicationId: id, applicationType: application.application_type, status,
+        assignedGrade, reviewerNote
+      });
+      return sendJson(res, 200, { ok: true, status, assignedGrade, gradeLabel: assignedGrade ? gradeLabel(assignedGrade) : null });
+    }
+
     if (req.method === 'GET' && pathname === '/api/admin/activity') {
       const context = await getAuthedContext(req);
       if (context.error) return sendJson(res, context.status || 401, { error: context.error });
@@ -541,9 +614,111 @@ async function handleAdminApi(req, res, pathname) {
   }
 }
 
+
+async function handleStaffApi(req, res, pathname) {
+  try {
+    const verified = await verifyUser(req);
+    if (verified.error) return sendJson(res, verified.status || 401, { error: verified.error });
+    const user = verified.user;
+
+    if (req.method === 'GET' && pathname === '/api/staff/applications/mine') {
+      const rows = await supabaseRest('staff_applications', `select=id,application_type,status,payload,submitted_at,reviewed_at,reviewer_note&user_id=eq.${encodeURIComponent(user.id)}&order=submitted_at.desc&limit=5`);
+      const latest = rows?.[0] || null;
+      return sendJson(res, 200, {
+        ok: true,
+        latest: latest ? {
+          id: String(latest.id), applicationType: latest.application_type,
+          applicationTypeLabel: latest.application_type === 'helper' ? 'Helper' : 'Reintrare Staff',
+          status: latest.status, submittedAt: latest.submitted_at,
+          reviewedAt: latest.reviewed_at, reviewerNote: latest.reviewer_note || ''
+        } : null
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/staff/applications') {
+      const body = await readJsonBody(req, 12_000);
+      const applicationType = String(body.applicationType || '');
+      const payload = body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload) ? body.payload : {};
+      if (!['helper', 'reentry'].includes(applicationType)) return sendJson(res, 400, { error: 'Tipul aplicației nu este valid sau înscrierile sunt închise.' });
+
+      const profile = await getProfile(user.id).catch(() => null);
+      const identity = Array.isArray(user.identities) ? user.identities.find(item => item.provider === 'discord') : null;
+      const identityData = identity?.identity_data || {};
+      const discordId = String(identityData.sub || identityData.id || identity?.id || user.user_metadata?.provider_id || profile?.discord_id || '').trim();
+      if (!discordId) return sendJson(res, 400, { error: 'Nu am putut verifica identitatea Discord. Reconectează-te prin Discord și încearcă din nou.' });
+
+      const clean = value => String(value || '').trim();
+      const limited = (value, max) => clean(value).slice(0, max);
+      let storedPayload;
+      if (applicationType === 'helper') {
+        const hours = Number(payload.playedHours);
+        const motivation = limited(payload.motivation, 1600);
+        if (!Number.isInteger(hours) || hours < 20 || hours > 10000) return sendJson(res, 400, { error: 'Pentru aplicația Helper ai nevoie de minimum 20 de ore jucate pe server.' });
+        if (motivation.length < 40) return sendJson(res, 400, { error: 'Motivația trebuie să conțină cel puțin 40 de caractere.' });
+        storedPayload = {
+          playedHours: hours,
+          experience: limited(payload.experience, 100),
+          motivation,
+          availability: limited(payload.availability, 80)
+        };
+      } else {
+        const previousGrade = clean(payload.previousGrade);
+        const formerPeriod = limited(payload.formerPeriod, 120);
+        const reason = limited(payload.reason, 1600);
+        const evidence = Array.isArray(payload.evidence) ? payload.evidence.map(value => clean(value)).filter(Boolean).slice(0, 3) : [];
+        const allowedPreviousGrades = new Set(STAFF_GRADES.filter(grade => grade.group === 'staff').map(grade => grade.label));
+        if (!allowedPreviousGrades.has(previousGrade)) return sendJson(res, 400, { error: 'Selectează un grad Staff valid pentru reintrare.' });
+        if (!formerPeriod) return sendJson(res, 400, { error: 'Completează perioada în care ai făcut parte din echipă.' });
+        if (reason.length < 40) return sendJson(res, 400, { error: 'Motivul reintrării trebuie să conțină cel puțin 40 de caractere.' });
+        if (evidence.length < 1) return sendJson(res, 400, { error: 'Adaugă cel puțin o dovadă pentru reintrare.' });
+        for (const link of evidence) {
+          let parsed;
+          try { parsed = new URL(link); } catch { return sendJson(res, 400, { error: 'Unul dintre linkurile dovezilor nu este valid.' }); }
+          if (!['http:', 'https:'].includes(parsed.protocol)) return sendJson(res, 400, { error: 'Dovezile trebuie să folosească linkuri HTTP sau HTTPS.' });
+        }
+        storedPayload = { previousGrade, formerPeriod, reason, evidence };
+      }
+
+      const pending = await supabaseRest('staff_applications', `select=id&user_id=eq.${encodeURIComponent(user.id)}&status=eq.pending&limit=1`);
+      if (pending?.length) return sendJson(res, 409, { error: 'Ai deja o aplicație în așteptare. Așteaptă soluționarea ei înainte să trimiți alta.' });
+
+      const meta = user.user_metadata || {};
+      await supabaseRest('profiles', 'on_conflict=id', {
+        method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+        body: {
+          id: user.id,
+          username: meta.global_name || meta.full_name || meta.name || meta.preferred_username || profile?.username || 'Membru FairPlay',
+          avatar_url: meta.avatar_url || profile?.avatar_url || null,
+          discord_id: discordId
+        }
+      });
+
+      let created;
+      try {
+        created = await supabaseRest('staff_applications', '', {
+          method: 'POST', prefer: 'return=representation',
+          body: { user_id: user.id, discord_id: discordId, application_type: applicationType, payload: storedPayload, status: 'pending' }
+        });
+      } catch (error) {
+        if (error.status === 409 || /unique|duplicate/i.test(error.message)) return sendJson(res, 409, { error: 'Ai deja o aplicație în așteptare. Așteaptă soluționarea ei înainte să trimiți alta.' });
+        throw error;
+      }
+      await writeAudit(user.id, 'staff.application.submit', null, { applicationType, applicationId: created?.[0]?.id || null });
+      return sendJson(res, 201, { ok: true, id: String(created?.[0]?.id || ''), status: 'pending' });
+    }
+
+    return sendJson(res, 404, { error: 'Endpoint Staff inexistent.' });
+  } catch (error) {
+    console.error('Staff API error:', error);
+    const status = error.status && error.status >= 400 && error.status < 600 ? error.status : 500;
+    return sendJson(res, status, { error: error.message || 'A apărut o eroare internă.' });
+  }
+}
+
 async function handleRequest(req, res) {
   const pathname = decodeURIComponent((req.url || '/').split('?')[0]);
   if (pathname.startsWith('/api/admin/')) return handleAdminApi(req, res, pathname);
+  if (pathname.startsWith('/api/staff/')) return handleStaffApi(req, res, pathname);
 
   if (pathname === '/config.js') {
     const cfg = getConfig();
@@ -554,7 +729,8 @@ async function handleRequest(req, res) {
     return res.end(`window.FAIRPLAY_CONFIG = ${JSON.stringify({ supabaseUrl: cfg.supabaseUrl, supabaseAnonKey: cfg.anonKey })};`);
   }
 
-  const requested = pathname === '/' ? '/index.html' : pathname;
+  const routeAliases = { '/aplica': '/aplica.html' };
+  const requested = pathname === '/' ? '/index.html' : (routeAliases[pathname] || pathname);
   const file = path.resolve(root, '.' + requested);
   if (!file.startsWith(root + path.sep) && file !== path.join(root, 'index.html')) {
     res.writeHead(403);
