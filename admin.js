@@ -378,6 +378,7 @@
     $('#staffNav').hidden = !isManager;
     $('#settingsNav').hidden = !isManager;
     $('#quickStaff').hidden = !isManager;
+    $('#quickSettings').hidden = !isManager;
     $('#managerStats').hidden = !isManager;
     $('#staffNavCount').textContent = '—';
     showGate('app');
