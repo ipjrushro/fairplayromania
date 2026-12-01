@@ -323,13 +323,13 @@
   }
 
   function getCurrentDocsRows() {
-    const visibleEdits = new Map($$('#staffDocsRows tr[data-doc-id]').map(tr => [tr.dataset.docId, {
-      gradeKey: tr.dataset.gradeKey,
-      nameOverride: $('[data-doc-name]', tr)?.value.trim() || '',
-      category: $('[data-doc-category]', tr)?.value.trim() || '',
-      ticketCount: $('[data-doc-tickets]', tr)?.value === '' ? null : Number($('[data-doc-tickets]', tr).value),
-      recommendation: $('[data-doc-recommendation]', tr)?.value || null,
-      gradeSince: $('[data-doc-since]', tr)?.value || null
+    const visibleEdits = new Map($$('#staffDocsRows .docs-member-record[data-doc-id]').map(card => [card.dataset.docId, {
+      gradeKey: card.dataset.gradeKey,
+      nameOverride: $('[data-doc-name]', card)?.value.trim() || '',
+      category: $('[data-doc-category]', card)?.value.trim() || '',
+      ticketCount: $('[data-doc-tickets]', card)?.value === '' ? null : Number($('[data-doc-tickets]', card).value),
+      recommendation: $('[data-doc-recommendation]', card)?.value || null,
+      gradeSince: $('[data-doc-since]', card)?.value || null
     }]));
     return staffDocItems.filter(row => row.role === 'staff' || row.role === 'conducere').map(row => {
       const id = String(row.discordId);
@@ -348,56 +348,103 @@
     });
   }
 
-  function updateDocsDays(tr) {
-    const value = $('[data-doc-since]', tr)?.value || '';
+  function updateDocsDays(card) {
+    const value = $('[data-doc-since]', card)?.value || '';
     const days = daysSince(value);
-    const target = $('[data-doc-days]', tr);
-    if (target) target.textContent = days === null ? 'Setează data' : `${days} zile`;
+    const target = $('[data-doc-days]', card);
+    if (target) {
+      target.textContent = days === null ? 'Completează data' : `${days} zile`;
+      target.classList.toggle('unset', days === null);
+    }
   }
 
   function renderStaffDocs() {
     const host = $('#staffDocsRows');
     if (!host) return;
     const term = ($('#staffDocsSearch')?.value || '').trim().toLocaleLowerCase('ro');
-    const rows = staffDocItems.filter(row => row.role === 'staff' || row.role === 'conducere')
-      .sort(compareStaffDocumentMembers)
-      .filter(row => `${row.username} ${row.discordId || ''} ${row.gradeLabel || ''}`.toLocaleLowerCase('ro').includes(term));
+    const allRows = staffDocItems.filter(row => row.role === 'staff' || row.role === 'conducere')
+      .sort(compareStaffDocumentMembers);
+    // Păstrează editările nesalvate când se schimbă filtrul de căutare sau se rerandează lista.
+    const draftById = new Map(getCurrentDocsRows().map(item => [String(item.discordId), item]));
+    const rows = allRows.filter(row => `${row.username} ${row.discordId || ''} ${row.gradeLabel || ''}`.toLocaleLowerCase('ro').includes(term));
 
     if (!rows.length) {
-      host.innerHTML = `<tr><td colspan="7" class="empty-state">${staffDocItems.length ? 'Nu există membri pentru căutarea selectată.' : 'Nu există membri în director. Intră la Management Staff și sincronizează Discord.'}</td></tr>`;
-      $('#staffDocsFoot').textContent = 'Documentul nu conține membri pentru filtrul selectat.';
+      host.innerHTML = `<div class="docs-empty-state"><span>⌕</span><b>${allRows.length ? 'Nu am găsit membri pentru această căutare.' : 'Registrul nu are încă membri.'}</b><small>${allRows.length ? 'Încearcă un alt nume, grad sau Discord ID.' : 'Intră la Management Staff și sincronizează Discord pentru a încărca echipa.'}</small></div>`;
+      $('#staffDocsFoot').textContent = allRows.length ? 'Niciun rezultat pentru filtrul selectat.' : 'Așteaptă sincronizarea directorului Staff.';
+      $('#docsTotal').textContent = allRows.length;
+      $('#docsUp').textContent = '0';
+      $('#docsDown').textContent = '0';
+      $('#docsMissingDate').textContent = '0';
       return;
     }
 
-    host.innerHTML = rows.map((row, index) => {
+    const renderCard = (row, index) => {
       const saved = staffDocSaved.get(String(row.discordId)) || {};
       const gradeChanged = saved.gradeKey && saved.gradeKey !== row.grade;
       const gradeSince = gradeChanged ? '' : (saved.gradeSince || '');
-      const category = saved.category || '';
-      const ticketCount = saved.ticketCount === null || saved.ticketCount === undefined ? '' : saved.ticketCount;
-      const recommendation = saved.recommendation || '';
-      const nameOverride = saved.nameOverride || '';
-      const avatar = row.avatarUrl ? `<img src="${escapeHtml(row.avatarUrl)}" alt="">` : escapeHtml((row.username || 'M').charAt(0).toUpperCase());
-      const days = daysSince(gradeSince);
-      return `<tr data-doc-id="${escapeHtml(row.discordId || '')}" data-grade-key="${escapeHtml(row.grade || '')}">
-        <td><div class="docs-member-cell"><span class="member-mini">${avatar}</span><span class="docs-member-copy"><b>${escapeHtml(nameOverride || row.username)}</b><small>${escapeHtml(row.discordId || 'Discord ID indisponibil')}</small><input type="text" class="docs-name-input" data-doc-name maxlength="100" value="${escapeHtml(nameOverride)}" placeholder="Nume în document (opțional)" aria-label="Nume personalizat în document"></span></div></td>
-        <td><span class="table-role ${escapeHtml(row.role)}">${escapeHtml(row.gradeLabel || 'Fără acces')}</span>${gradeChanged ? '<small class="docs-grade-warning">Grad schimbat · actualizează data</small>' : ''}</td>
-        <td><input class="docs-input docs-category-input" data-doc-category maxlength="80" value="${escapeHtml(category)}" placeholder="ex. Moderare" aria-label="Categorie"></td>
-        <td><input class="docs-input docs-ticket-input" data-doc-tickets type="number" min="0" max="1000000" step="1" value="${escapeHtml(ticketCount)}" placeholder="—" aria-label="Număr tickete"></td>
-        <td><select class="docs-input docs-recommendation" data-doc-recommendation aria-label="Recomandare"><option value="">Alege...</option><option value="up" ${recommendation === 'up' ? 'selected' : ''}>UP</option><option value="down" ${recommendation === 'down' ? 'selected' : ''}>DOWN</option><option value="remain" ${recommendation === 'remain' ? 'selected' : ''}>RĂMÂNE</option></select></td>
-        <td><input class="docs-input docs-date-input" data-doc-since type="date" value="${escapeHtml(gradeSince)}" max="${new Date().toISOString().slice(0,10)}" aria-label="Data intrării în grad"></td>
-        <td><span class="docs-days ${days === null ? 'unset' : ''}" data-doc-days>${days === null ? 'Setează data' : `${days} zile`}</span></td>
-      </tr>`;
-    }).join('');
+      const draft = draftById.get(String(row.discordId)) || {};
+      const category = draft.category ?? saved.category ?? '';
+      const ticketValue = draft.ticketCount !== undefined ? draft.ticketCount : saved.ticketCount;
+      const ticketCount = ticketValue === null || ticketValue === undefined ? '' : ticketValue;
+      const recommendation = draft.recommendation ?? saved.recommendation ?? '';
+      const nameOverride = draft.nameOverride ?? saved.nameOverride ?? '';
+      const avatar = row.avatarUrl
+        ? `<img src="${escapeHtml(row.avatarUrl)}" alt="" loading="lazy">`
+        : escapeHtml((row.username || 'M').charAt(0).toUpperCase());
+      const effectiveSince = draft.gradeSince !== undefined ? draft.gradeSince : gradeSince;
+      const days = daysSince(effectiveSince);
+      const gradeClass = row.role === 'conducere' ? 'leadership' : 'staff';
+      const recClass = recommendation ? `is-${escapeHtml(recommendation)}` : '';
+      return `<article class="docs-member-record" data-doc-id="${escapeHtml(row.discordId || '')}" data-grade-key="${escapeHtml(row.grade || '')}">
+        <div class="docs-member-identity">
+          <div class="docs-member-main">
+            <span class="docs-member-avatar">${avatar}</span>
+            <div class="docs-member-heading">
+              <div class="docs-member-name-line"><span class="docs-member-number">${String(index + 1).padStart(2, '0')}</span><b class="docs-member-name">${escapeHtml(nameOverride || row.username || 'Membru')}</b></div>
+              <span class="docs-member-discord">DISCORD ID · ${escapeHtml(row.discordId || 'indisponibil')}</span>
+              <div class="docs-member-tags"><span class="docs-rank-pill ${gradeClass}">${escapeHtml(row.gradeLabel || 'Fără grad')}</span><span class="docs-group-pill ${gradeClass}">${row.role === 'conducere' ? 'CONDUCERE' : 'STAFF'}</span></div>
+            </div>
+          </div>
+          <label class="docs-field docs-name-field"><span>Nume în document <small>OPȚIONAL</small></span><input type="text" class="docs-input" data-doc-name maxlength="100" value="${escapeHtml(nameOverride)}" placeholder="Folosește numele Discord" aria-label="Nume personalizat în document"></label>
+          ${gradeChanged ? '<div class="docs-grade-warning">Gradul s-a schimbat. Actualizează data numirii pentru calculul vechimii.</div>' : ''}
+        </div>
+        <div class="docs-member-fields">
+          <label class="docs-field docs-category-field"><span>Categorie</span><input class="docs-input" data-doc-category maxlength="80" value="${escapeHtml(category)}" placeholder="ex. Moderare" aria-label="Categorie"></label>
+          <label class="docs-field docs-ticket-field"><span>Tickete</span><input class="docs-input" data-doc-tickets type="number" min="0" max="1000000" step="1" value="${escapeHtml(ticketCount)}" placeholder="0" aria-label="Număr tickete"></label>
+          <label class="docs-field docs-recommendation-field"><span>Evaluare</span><select class="docs-input docs-recommendation ${recClass}" data-doc-recommendation aria-label="Recomandare"><option value="">Alege recomandarea</option><option value="up" ${recommendation === 'up' ? 'selected' : ''}>↑ UP · Promovare</option><option value="down" ${recommendation === 'down' ? 'selected' : ''}>↓ DOWN · Retrogradare</option><option value="remain" ${recommendation === 'remain' ? 'selected' : ''}>— RĂMÂNE</option></select></label>
+          <label class="docs-field docs-date-field"><span>Data intrării în grad</span><input class="docs-input docs-date-input" data-doc-since type="date" value="${escapeHtml(effectiveSince || '')}" max="${new Date().toISOString().slice(0,10)}" aria-label="Data intrării în grad"></label>
+          <div class="docs-tenure-field"><span>Vechime în grad</span><div class="docs-days ${days === null ? 'unset' : ''}" data-doc-days>${days === null ? 'Completează data' : `${days} zile`}</div></div>
+        </div>
+      </article>`;
+    };
 
-    $$('[data-doc-since]', host).forEach(input => input.addEventListener('change', () => updateDocsDays(input.closest('tr'))));
+    const leadership = rows.filter(row => row.role === 'conducere');
+    const staff = rows.filter(row => row.role === 'staff');
+    const offsetLeadership = 0;
+    const offsetStaff = leadership.length;
+    const renderGroup = (group, title, subtitle, icon, offset) => group.length ? `<section class="docs-rank-group ${title === 'CONDUCERE' ? 'leadership' : 'staff'}">
+      <div class="docs-rank-group-heading"><div class="docs-rank-group-title"><span class="docs-group-icon">${icon}</span><div><b>${title}</b><small>${subtitle}</small></div></div><span class="docs-group-count">${group.length} ${group.length === 1 ? 'MEMBRU' : 'MEMBRI'}</span></div>
+      <div class="docs-member-list">${group.map((row, index) => renderCard(row, offset + index)).join('')}</div>
+    </section>` : '';
+
+    host.innerHTML = renderGroup(leadership, 'CONDUCERE', 'Ierarhia de conducere · de la Fondator Comunitate la Coordonator Staff', '✦', offsetLeadership)
+      + renderGroup(staff, 'STAFF', 'Echipa operațională · de la Technical Support la Staff Member', '◈', offsetStaff);
+
+    $$('[data-doc-since]', host).forEach(input => input.addEventListener('change', () => updateDocsDays(input.closest('.docs-member-record'))));
     $$('[data-doc-name]', host).forEach(input => input.addEventListener('input', () => {
-      const row = staffDocItems.find(item => String(item.discordId) === input.closest('tr')?.dataset.docId);
-      const label = input.closest('.docs-member-copy')?.querySelector('b');
+      const row = staffDocItems.find(item => String(item.discordId) === input.closest('.docs-member-record')?.dataset.docId);
+      const label = input.closest('.docs-member-identity')?.querySelector('.docs-member-name');
       if (label) label.textContent = input.value.trim() || row?.username || 'Membru';
     }));
+    $$('[data-doc-recommendation]', host).forEach(select => {
+      const syncTone = () => {
+        select.classList.remove('is-up', 'is-down', 'is-remain');
+        if (select.value) select.classList.add(`is-${select.value}`);
+      };
+      select.addEventListener('change', syncTone);
+      syncTone();
+    });
 
-    const allRows = staffDocItems.filter(row => row.role === 'staff' || row.role === 'conducere');
     const recommendations = allRows.map(row => staffDocSaved.get(String(row.discordId))?.recommendation);
     const missingDates = allRows.filter(row => {
       const saved = staffDocSaved.get(String(row.discordId)) || {};
@@ -407,7 +454,7 @@
     $('#docsUp').textContent = recommendations.filter(value => value === 'up').length;
     $('#docsDown').textContent = recommendations.filter(value => value === 'down').length;
     $('#docsMissingDate').textContent = missingDates;
-    $('#staffDocsFoot').textContent = `${rows.length} din ${allRows.length} membri afișați · ordonați de la cel mai mare grad la cel mai mic.`;
+    $('#staffDocsFoot').textContent = `${rows.length} din ${allRows.length} membri afișați · ordonați de la gradul cel mai mare la cel mai mic.`;
   }
 
   async function loadStaffDocs() {
