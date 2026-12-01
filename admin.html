@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050b0d">
+  <meta name="description" content="FairPlay Control Center — panou administrativ privat pentru Staff și Conducere.">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Control Center — FairPlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin-body">
+  <div class="admin-backdrop" aria-hidden="true"><span class="admin-orb orb-one"></span><span class="admin-orb orb-two"></span><span class="admin-grid"></span></div>
+
+  <div class="gate-screen" id="adminLoading">
+    <div class="gate-logo">FP</div>
+    <div class="gate-spinner"></div>
+    <strong>Se verifică accesul</strong>
+    <span>FAIRPLAY CONTROL CENTER</span>
+  </div>
+
+  <section class="gate-card" id="adminAuth" hidden>
+    <a class="gate-brand" href="/"><span class="gate-logo">FP</span><span>FAIRPLAY <small>CONTROL CENTER</small></span></a>
+    <div class="gate-icon">⌑</div>
+    <span class="eyebrow">ZONĂ PRIVATĂ</span>
+    <h1>Accesul începe<br><em>cu identitatea ta.</em></h1>
+    <p>Autentifică-te prin Discord. Accesul la panou este acordat automat pe baza rolurilor configurate sau de către Conducere.</p>
+    <button class="primary-button full" id="loginDiscord"><span>◉</span> Continuă cu Discord</button>
+    <a class="back-link" href="/">← Înapoi pe site</a>
+    <div class="gate-foot"><span class="status-pulse"></span> CONEXIUNE SECURIZATĂ · FAIRPLAY ROMANIA</div>
+  </section>
+
+  <section class="gate-card gate-denied" id="adminDenied" hidden>
+    <a class="gate-brand" href="/"><span class="gate-logo">FP</span><span>FAIRPLAY <small>CONTROL CENTER</small></span></a>
+    <div class="denied-mark">!</div>
+    <span class="eyebrow">ACCES RESTRICȚIONAT</span>
+    <h1>Nu ai acces<br><em>la Control Center.</em></h1>
+    <p id="deniedMessage">Contul tău nu are un rol administrativ activ.</p>
+    <div class="denied-user" id="deniedUser"></div>
+    <button class="secondary-button full" id="deniedSignOut">Deconectare</button>
+    <a class="back-link" href="/">← Înapoi pe site</a>
+  </section>
+
+  <div class="admin-layout" id="adminApp" hidden>
+    <aside class="admin-sidebar" id="adminSidebar">
+      <a class="sidebar-brand" href="/"><span class="brand-emblem">FP</span><span>FAIRPLAY<small>CONTROL CENTER</small></span></a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="admin-nav" aria-label="Navigare administrare">
+        <button class="nav-item active" data-view="overview"><span class="nav-ico">◈</span> Overview</button>
+        <button class="nav-item" data-view="staff" id="staffNav" hidden><span class="nav-ico">♙</span> Management Staff <span class="nav-count" id="staffNavCount">0</span></button>
+        <button class="nav-item" data-view="settings" id="settingsNav" hidden><span class="nav-ico">⚙</span> Roluri & permisiuni</button>
+        <button class="nav-item" data-view="activity"><span class="nav-ico">◷</span> Activitate</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-status"><span class="status-pulse"></span><span><b>SISTEM ONLINE</b><small>CONTROL CENTER V1.0</small></span></div>
+        <a href="/" class="sidebar-home">↖ <span>Înapoi la site</span></a>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <button class="mobile-menu" id="adminMenuToggle" aria-label="Deschide navigarea">☰</button>
+        <div class="breadcrumb"><span>FAIRPLAY</span><b>/</b><strong id="breadcrumbCurrent">OVERVIEW</strong></div>
+        <div class="topbar-right">
+          <span class="topbar-secure"><i></i> SECURE SESSION</span>
+          <button class="profile-chip" id="profileButton" type="button"><span class="profile-avatar" id="profileAvatar">F</span><span class="profile-copy"><b id="profileName">Membru FairPlay</b><small id="profileRole">STAFF</small></span><span class="profile-chevron">⌄</span></button>
+          <div class="profile-menu" id="profileMenu" hidden><button type="button" id="signOut">Deconectare</button></div>
+        </div>
+      </header>
+
+      <div class="admin-content">
+        <section class="view-section active" id="view-overview">
+          <div class="page-heading">
+            <div><span class="eyebrow">FAIRPLAY ADMINISTRATION / OVERVIEW</span><h1>Bine ai revenit<span class="heading-dot">.</span></h1><p>Un singur loc pentru controlul și activitatea echipei FairPlay.</p></div>
+            <div class="heading-date"><span class="date-icon">◷</span><span><b id="todayDate">—</b><small>LOCAL CONTROL CENTER</small></span></div>
+          </div>
+
+          <div class="welcome-panel">
+            <div class="welcome-copy"><span class="welcome-kicker"><i></i> CONTROL CENTER ACTIV</span><h2>Respectă standardul.<br><em>Condu prin exemplu.</em></h2><p>Accesul tău este verificat la fiecare sesiune. Acțiunile administrative sunt înregistrate în jurnalul FairPlay.</p></div>
+            <div class="welcome-art"><div class="art-ring ring-a"></div><div class="art-ring ring-b"></div><div class="art-core">FP</div><span class="art-tag">EST. FAIRPLAY</span></div>
+          </div>
+
+          <div class="stats-grid" id="managerStats" hidden>
+            <article class="stat-card"><span class="stat-icon">♙</span><small>MEMBRI CU ACCES</small><b id="statTotal">—</b><span>Conturi înregistrate pe site</span></article>
+            <article class="stat-card"><span class="stat-icon">⌑</span><small>STAFF</small><b id="statStaff">—</b><span>Acces operațional</span></article>
+            <article class="stat-card"><span class="stat-icon">♛</span><small>CONDUCERE</small><b id="statLeaders">—</b><span>Acces de administrare</span></article>
+            <article class="stat-card"><span class="stat-icon">◉</span><small>DISCORD LINKED</small><b id="statDiscord">—</b><span>Profiluri conectate</span></article>
+          </div>
+
+          <div class="overview-grid">
+            <article class="surface-card access-card">
+              <div class="card-head"><div><span class="eyebrow">IDENTITATE & PERMISIUNI</span><h3>Profil administrativ</h3></div><span class="live-tag"><i></i> ACTIV</span></div>
+              <div class="identity-row"><span class="identity-avatar" id="identityAvatar">F</span><div><b id="identityName">Membru FairPlay</b><small id="identityDiscord">Discord ID neverificat</small></div><span class="role-pill" id="identityRole">STAFF</span></div>
+              <div class="access-details"><div><span>Sursa accesului</span><b id="accessSource">Discord</b></div><div><span>Verificare Discord</span><b id="discordStatus">În așteptare</b></div><div><span>Permisiuni</span><b id="permissionSummary">Acces operațional</b></div></div>
+            </article>
+            <article class="surface-card quick-card">
+              <div class="card-head"><div><span class="eyebrow">SHORTCUTS</span><h3>Acțiuni rapide</h3></div><span class="shortcut-mark">↗</span></div>
+              <button class="quick-action" data-open-view="activity"><span>◷</span><span><b>Vezi activitatea</b><small>Ultimele acțiuni din panou</small></span><i>→</i></button>
+              <button class="quick-action" data-open-view="staff" id="quickStaff" hidden><span>♙</span><span><b>Gestionează Staff-ul</b><small>Grade, acces și sincronizare</small></span><i>→</i></button>
+              <a class="quick-action" href="/regulament.html"><span>▤</span><span><b>Regulament</b><small>Consultă regulile comunității</small></span><i>↗</i></a>
+            </article>
+          </div>
+          <article class="surface-card recent-card"><div class="card-head"><div><span class="eyebrow">LIVE LOG</span><h3>Activitate recentă</h3></div><button class="text-button" data-open-view="activity">Vezi tot <b>→</b></button></div><div id="recentActivity" class="activity-list"><div class="empty-state">Se încarcă activitatea…</div></div></article>
+        </section>
+
+        <section class="view-section" id="view-staff">
+          <div class="page-heading compact-heading"><div><span class="eyebrow">PEOPLE / ACCESS CONTROL</span><h1>Management <em>Staff.</em></h1><p>Administrează accesul echipei și modul în care sunt obținute permisiunile.</p></div><button class="primary-button" id="syncDiscord"><span>⟳</span> Sincronizează Discord</button></div>
+          <div class="sync-banner" id="syncBanner"><span class="sync-symbol">◉</span><div><b>Sincronizare Discord</b><small>Rolurile mapate din server sunt verificate prin bot și stocate ca ultima stare cunoscută. Override-urile setate din site au prioritate.</small></div><span class="sync-state" id="syncState">PREGĂTIT</span></div>
+          <div class="stats-grid staff-stats"><article class="stat-card"><small>MEMBRI LISTAȚI</small><b id="staffTotal">—</b><span>Profiluri FairPlay</span></article><article class="stat-card"><small>STAFF ACTIV</small><b id="staffCount">—</b><span>Acces Staff</span></article><article class="stat-card"><small>CONDUCERE</small><b id="leadCount">—</b><span>Acces de conducere</span></article><article class="stat-card"><small>CONTURI DISCORD</small><b id="linkedCount">—</b><span>Identități conectate</span></article></div>
+          <article class="surface-card roster-card">
+            <div class="roster-toolbar"><div><span class="eyebrow">MEMBERS DIRECTORY</span><h3>Directorul echipei</h3></div><label class="search-box"><span>⌕</span><input id="staffSearch" type="search" placeholder="Caută după nume sau Discord ID..."></label></div>
+            <div class="table-wrap"><table class="staff-table"><thead><tr><th>MEMBRU</th><th>GRAD EFECTIV</th><th>SURSĂ ACCES</th><th>MOD DE ACCES</th><th>ACȚIUNI</th></tr></thead><tbody id="staffRows"><tr><td colspan="5" class="empty-state">Se încarcă membrii…</td></tr></tbody></table></div>
+            <div class="table-foot" id="staffFoot">Afișare profiluri autentificate pe site.</div>
+          </article>
+          <p class="permission-note"><b>Notă:</b> pentru a acorda acces unui membru, acesta trebuie să se autentifice o dată pe site prin Discord. Apoi apare în directorul echipei.</p>
+        </section>
+
+        <section class="view-section" id="view-settings">
+          <div class="page-heading compact-heading"><div><span class="eyebrow">ACCESS CONTROL / DISCORD ROLE MAP</span><h1>Roluri & <em>permisiuni.</em></h1><p>Configurează direct aici ID-urile rolurilor Discord și ierarhia FairPlay.</p></div><div class="settings-status"><span class="status-pulse"></span><b id="roleBotStatus">VERIFICARE BOT</b></div></div>
+          <div class="sync-banner settings-info"><span class="sync-symbol">⌘</span><div><b>Sincronizare mixtă Discord + Site</b><small>Maparea rolurilor este salvată în Supabase și administrată din acest panou. Tokenul botului și cheile private rămân în Render. Conducerea începe de la Coordonator Staff în sus.</small></div><span class="sync-state" id="roleSettingsCount">—</span></div>
+          <article class="surface-card role-settings-card">
+            <div class="roster-toolbar"><div><span class="eyebrow">FAIRPLAY RANK STRUCTURE</span><h3>Ierarhia oficială</h3><p class="settings-subcopy" id="roleSettingsUpdated">Maparea inițială FairPlay</p></div><span class="audit-lock">ID-URI ROL DISCORD</span></div>
+            <div class="table-wrap"><table class="staff-table role-map-table"><thead><tr><th>GRAD</th><th>CHEIE INTERNĂ</th><th>ID ROL DISCORD</th></tr></thead><tbody id="roleMapRows"><tr><td colspan="3" class="empty-state">Se încarcă gradele…</td></tr></tbody></table></div>
+            <div class="role-settings-footer"><span>Fiecare ID trebuie să fie unic. Lasă gol un câmp doar dacă nu dorești sincronizarea acelui grad.</span><button class="primary-button" id="saveRoleMap">Salvează maparea</button></div>
+          </article>
+          <p class="permission-note"><b>Important:</b> schimbările se salvează în baza de date și se aplică la următoarea verificare Discord. După modificarea ID-urilor, intră la Management Staff și apasă „Sincronizează Discord”.</p>
+        </section>
+
+        <section class="view-section" id="view-activity">
+          <div class="page-heading compact-heading"><div><span class="eyebrow">AUDIT / HISTORY</span><h1>Jurnal de <em>activitate.</em></h1><p>Acțiunile administrative sunt păstrate pentru transparență și verificare.</p></div><button class="secondary-button" id="refreshActivity">↻ Reîmprospătează</button></div>
+          <article class="surface-card activity-panel"><div class="card-head"><div><span class="eyebrow">AUDIT TRAIL</span><h3>Ultimele acțiuni</h3></div><span class="audit-lock">⌑ LOG PROTEJAT</span></div><div id="activityRows" class="activity-list"><div class="empty-state">Se încarcă jurnalul…</div></div></article>
+          <p class="permission-note">Membrii Staff își pot consulta propriile acțiuni. Conducerea poate consulta jurnalul administrativ complet.</p>
+        </section>
+
+        <footer class="admin-footer"><span>© 2026 FAIRPLAY ROMANIA ROLEPLAY</span><span>BUILT FOR THE TEAM <b>✦</b></span></footer>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="adminToast" role="status" aria-live="polite"></div>
+
+  <script src="/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/admin.js"></script>
+</body>
+</html>

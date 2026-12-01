@@ -1,21 +1,100 @@
-# FairPlay Roleplay
+# FairPlay Roleplay – Site & Control Center
 
-## Render environment variables
-Set these in Render > fairplay-site > Environment:
-- `SUPABASE_URL`: Supabase project URL
-- `SUPABASE_ANON_KEY`: Supabase publishable key (or legacy anon public key)
+## Ce include
+- Site-ul public FairPlay și regulamentul premium.
+- `/admin.html` – Control Center pentru Staff și Conducere.
+- Autentificare prin Discord OAuth folosind Supabase Auth.
+- Verificare de acces pe server pentru fiecare cerere administrativă.
+- 14 grade FairPlay cu ierarhie distinctă și niveluri de acces.
+- Maparea ID-urilor rolurilor Discord administrată direct din Control Center.
+- Override de grad din site: `Discord`, `Site` sau `Dezactivat`.
+- Jurnal de audit pentru schimbările administrative, mapări și sincronizări.
 
-`server.js` exposes only these public client values through `/config.js`.
-Never put the Supabase `service_role` key, database password, Discord client secret, or bot token in browser code.
+## Ierarhia FairPlay
 
-## Supabase SQL
-Run `supabase/setup.sql` once in Supabase SQL Editor. It adds the INSERT policy required for each authenticated user to save their own row in `profiles`. Keep RLS enabled.
+**Staff**
+1. Staff Member
+2. Helper în Teste
+3. Helper Avansat
+4. Moderator
+5. Administrator
+6. Head of Staff
+7. Owner
+8. Manager Staff
+9. Technical Support
 
-## Discord OAuth
-The Discord provider must be enabled in Supabase with the Discord OAuth Client ID and Client Secret.
-In Supabase Authentication > URL Configuration, allow the exact Render site URL and `https://YOUR-RENDER-DOMAIN/**`.
-The Discord Developer Portal OAuth2 redirect must remain the Supabase callback URL:
-`https://YOUR-PROJECT.supabase.co/auth/v1/callback`
+**Conducere**
+10. Coordonator Staff
+11. Coordinator Server
+12. Co-Fondator
+13. Fondator
+14. Fondator Comunitate
 
-## Deploy
-Commit the updated files to the connected GitHub branch. Render should redeploy automatically.
+Pragul Conducerii este **Coordonator Staff inclusiv**. Gradele sunt folosite la compararea ierarhică: un membru din Conducere poate administra doar membri cu grad inferior propriului grad. Atribuirile manuale egale sau superioare nu sunt permise.
+
+## 1. Supabase – setup / migrare
+1. Deschide Supabase Dashboard > SQL Editor.
+2. Rulează integral `supabase/setup.sql`.
+3. Scriptul este reexecutabil: adaugă coloanele noi, creează tabela de setări și inserează maparea inițială furnizată de FairPlay doar dacă nu există deja o mapare.
+4. Păstrează RLS activ. Tabelele administrative sunt accesate de server prin `SUPABASE_SERVICE_ROLE_KEY`.
+
+Tabela `fairplay_admin_settings` stochează ID-urile rolurilor Discord. Aceste ID-uri se pot modifica ulterior din **Control Center > Roluri & permisiuni**, fără editarea Environment-ului Render.
+
+## 2. Render – variabile Environment
+
+Adaugă sau păstrează:
+
+| Variabilă | Ce reprezintă |
+|---|---|
+| `SUPABASE_URL` | URL-ul proiectului Supabase |
+| `SUPABASE_ANON_KEY` | cheia anon/publishable Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | cheia privată service_role – doar pe server |
+| `DISCORD_BOT_TOKEN` | tokenul privat al botului Discord |
+| `DISCORD_GUILD_ID` | ID-ul serverului Discord FairPlay |
+| `FAIRPLAY_BOOTSTRAP_DISCORD_IDS` | opțional, ID-uri personale Discord pentru acces de recuperare de urgență |
+
+**Nu mai este necesară variabila `DISCORD_ROLE_MAP_JSON`.** Maparea celor 14 roluri este deja precompletată în SQL și se gestionează din site. `DISCORD_BOT_TOKEN` și `DISCORD_GUILD_ID` rămân în Render, deoarece sunt necesare apelurilor server-la-server către Discord.
+
+## 3. Bot Discord
+- Invită botul în serverul FairPlay.
+- În Discord Developer Portal > Bot, activează `Server Members Intent`.
+- Verifică tokenul și ID-ul serverului.
+- Nu publica tokenul botului și nu îl trimite în conversații.
+
+## 4. OAuth Discord în Supabase
+- Authentication > Providers > Discord: activează și completează Client ID + Client Secret.
+- Authentication > URL Configuration: setează domeniul site-ului și permite ruta `/admin.html` ca redirect.
+- Discord Developer Portal > OAuth2: folosește callback URL-ul afișat de Supabase.
+
+## 5. Primul acces
+- După rularea SQL-ului și configurarea botului, un membru care deține unul dintre rolurile mapate se poate autentifica prin Discord.
+- Gradul `Coordonator Staff` sau orice grad deasupra oferă acces la administrare.
+- Nu este necesar un Discord User ID de bootstrap în configurarea normală.
+- `FAIRPLAY_BOOTSTRAP_DISCORD_IDS` rămâne opțional, exclusiv ca mecanism de recuperare.
+
+## 6. Administrarea din site
+
+### Roluri & permisiuni
+În Control Center > Roluri & permisiuni se pot edita ID-urile Discord pentru fiecare dintre cele 14 grade. ID-urile de rol nu sunt secrete. Fiecare rol Discord trebuie să aibă un ID unic. După modificarea mapării, apasă „Sincronizează Discord” în Management Staff.
+
+### Management Staff
+Un membru trebuie să se autentifice o dată pe site prin Discord pentru a apărea în director. Conducerea poate alege:
+- **Discord** – gradul efectiv urmează cel mai înalt rol Discord mapat.
+- **Site** – gradul ales manual în panou are prioritate față de Discord.
+- **Dezactivat** – blochează accesul la Control Center chiar dacă utilizatorul are un rol Discord mapat.
+
+Un manager poate modifica doar membri cu grad inferior propriului grad și nu își poate modifica singur permisiunile.
+
+## 7. Deploy
+1. Înlocuiește fișierele patch-ului în proiectul GitHub sau folosește arhiva completă.
+2. Confirmă că Render folosește Node.js 18 sau mai nou.
+3. Rulează SQL-ul înainte de deploy sau imediat după.
+4. Setează variabilele private din Render.
+5. Fă commit + push și deschide `https://domeniul-tău.ro/admin.html`.
+
+## Securitate
+- `SUPABASE_SERVICE_ROLE_KEY` și `DISCORD_BOT_TOKEN` nu sunt trimise în browser.
+- Endpoint-urile administrative verifică sesiunea Supabase și gradul efectiv pe server.
+- RLS este activ pe tabelele administrative, fără politici pentru `anon`/`authenticated`.
+- Maparea rolurilor poate fi editată numai de un cont cu grad de Conducere.
+- Schimbările de acces și mapare sunt înregistrate în jurnalul de audit.
