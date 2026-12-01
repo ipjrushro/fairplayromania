@@ -224,6 +224,145 @@ async function saveDiscordSync(userId, discordId, member) {
   });
 }
 
+
+// Importă lista completă a membrilor serverului prin endpoint-ul paginat Discord.
+// Endpoint-ul cere privilegiul GUILD_MEMBERS activat în Developer Portal.
+async function discordApiGet(url) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const response = await fetch(url, {
+      headers: { Authorization: `Bot ${getConfig().discordBotToken}` }
+    });
+    if (response.status !== 429) return response;
+    const body = await response.json().catch(() => ({}));
+    const retrySeconds = Number(body.retry_after || response.headers.get('retry-after') || 1);
+    await new Promise(resolve => setTimeout(resolve, Math.min(10000, Math.max(250, retrySeconds * 1000))));
+  }
+  throw new Error('Discord limitează temporar sincronizarea. Încearcă din nou peste câteva secunde.');
+}
+
+function mapDiscordMember(member, gradeRoleMap) {
+  const user = member?.user || {};
+  const roles = Array.isArray(member?.roles) ? member.roles.map(String) : [];
+  const reverseMap = new Map(
+    Object.entries(normalizeGradeRoleMap(gradeRoleMap))
+      .filter(([, id]) => id)
+      .map(([gradeKey, id]) => [id, gradeKey])
+  );
+  const mappedGrade = roles
+    .map(id => reverseMap.get(id))
+    .filter(Boolean)
+    .sort((a, b) => rankForGrade(b) - rankForGrade(a))[0] || null;
+  const avatarUrl = user.id && user.avatar
+    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.webp?size=128`
+    : null;
+  const username = String(user.username || 'Membru Discord').slice(0, 100);
+  const displayName = String(member.nick || user.global_name || user.username || 'Membru Discord').slice(0, 100);
+  return {
+    configured: true,
+    inGuild: true,
+    roles,
+    mappedGrade,
+    mappedRole: categoryForGrade(mappedGrade),
+    error: null,
+    discordId: String(user.id || ''),
+    username,
+    displayName,
+    avatarUrl,
+    joinedAt: member.joined_at || null
+  };
+}
+
+async function fetchAllDiscordGuildMembers(gradeRoleMap) {
+  const cfg = getConfig();
+  if (!cfg.discordBotToken || !cfg.discordGuildId) {
+    throw new Error('Lipsește DISCORD_BOT_TOKEN sau DISCORD_GUILD_ID din Environment-ul hostingului.');
+  }
+
+  const members = [];
+  let after = '';
+  let pages = 0;
+  const maxPages = 250;
+
+  while (pages < maxPages) {
+    const query = new URLSearchParams({ limit: '1000' });
+    if (after) query.set('after', after);
+    const url = `https://discord.com/api/v10/guilds/${encodeURIComponent(cfg.discordGuildId)}/members?${query}`;
+    const response = await discordApiGet(url);
+
+    if (response.status === 401) throw new Error('Tokenul botului Discord este invalid. Verifică DISCORD_BOT_TOKEN în Render.');
+    if (response.status === 403) {
+      throw new Error('Discord a refuzat lista membrilor (403). Activează Server Members Intent în Discord Developer Portal → aplicația botului → Bot → Privileged Gateway Intents. Acest intent este obligatoriu pentru importul listei complete.');
+    }
+    if (response.status === 404) throw new Error('Serverul Discord nu a fost găsit. Verifică DISCORD_GUILD_ID și asigură-te că botul se află pe server.');
+    if (!response.ok) {
+      const details = await response.text().catch(() => '');
+      throw new Error(`Discord API a răspuns cu ${response.status}${details ? `: ${details.slice(0, 180)}` : ''}.`);
+    }
+
+    const batch = await response.json();
+    if (!Array.isArray(batch)) throw new Error('Discord a returnat un răspuns neașteptat pentru lista membrilor.');
+    if (!batch.length) break;
+    members.push(...batch);
+    pages++;
+
+    if (batch.length < 1000) break;
+    const lastId = String(batch[batch.length - 1]?.user?.id || '');
+    if (!/^\d{5,30}$/.test(lastId) || lastId === after) {
+      throw new Error('Paginarea Discord nu a putut continua în siguranță.');
+    }
+    after = lastId;
+  }
+
+  if (pages >= maxPages && members.length && members.length % 1000 === 0) {
+    throw new Error('Serverul are prea mulți membri pentru limita de siguranță a unei sincronizări.');
+  }
+
+  const seen = new Set();
+  const uniqueMembers = members.filter(member => {
+    const id = String(member?.user?.id || '');
+    if (!id || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  const mapped = uniqueMembers.map(member => mapDiscordMember(member, gradeRoleMap));
+  return {
+    members: uniqueMembers,
+    mappedMembers: mapped,
+    staffMembers: mapped.filter(member => member.mappedGrade),
+    pages
+  };
+}
+
+async function saveDiscordStaffDirectory(staffMembers, generation) {
+  const now = new Date().toISOString();
+  const rows = staffMembers.map(member => ({
+    discord_id: member.discordId,
+    username: member.username,
+    display_name: member.displayName,
+    avatar_url: member.avatarUrl,
+    discord_roles: member.roles,
+    mapped_role: member.mappedRole,
+    mapped_grade: member.mappedGrade,
+    in_guild: true,
+    is_staff: true,
+    synced_at: now,
+    sync_generation: generation
+  }));
+
+  for (let index = 0; index < rows.length; index += 400) {
+    await supabaseRest('discord_staff_directory', 'on_conflict=discord_id', {
+      method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+      body: rows.slice(index, index + 400)
+    });
+  }
+
+  // Dezactivează înregistrările vechi care nu au mai fost incluse în sincronizarea completă.
+  await supabaseRest('discord_staff_directory', `sync_generation=neq.${encodeURIComponent(generation)}`, {
+    method: 'PATCH', prefer: 'return=minimal',
+    body: { in_guild: false, is_staff: false, synced_at: now }
+  });
+}
+
 async function resolveAccess(user, options = {}) {
   const profile = await getProfile(user.id).catch(() => null);
   const discordId = getDiscordId(user, profile);
@@ -335,45 +474,95 @@ async function handleAdminApi(req, res, pathname) {
     if (req.method === 'GET' && pathname === '/api/admin/staff') {
       const manager = await requireManager(req, res);
       if (!manager) return;
-      const [profiles, overrides, syncs, settings] = await Promise.all([
-        supabaseRest('profiles', 'select=id,username,avatar_url,discord_id&order=username.asc&limit=500'),
-        supabaseRest('staff_access', 'select=user_id,access_mode,site_role,site_grade,note,updated_at&limit=1000'),
-        supabaseRest('discord_role_sync', 'select=user_id,discord_id,discord_roles,mapped_role,mapped_grade,in_guild,synced_at,last_error&limit=1000'),
+      const [profiles, overrides, syncs, directory, settings] = await Promise.all([
+        supabaseRest('profiles', 'select=id,username,avatar_url,discord_id&order=username.asc&limit=5000'),
+        supabaseRest('staff_access', 'select=user_id,access_mode,site_role,site_grade,note,updated_at&limit=5000'),
+        supabaseRest('discord_role_sync', 'select=user_id,discord_id,discord_roles,mapped_role,mapped_grade,in_guild,synced_at,last_error&limit=5000'),
+        supabaseRest('discord_staff_directory', 'select=discord_id,username,display_name,avatar_url,discord_roles,mapped_role,mapped_grade,in_guild,is_staff,synced_at&is_staff=eq.true&in_guild=eq.true&limit=5000'),
         getAdminSettings()
       ]);
+      const profileById = new Map((profiles || []).map(row => [row.id, row]));
+      const profileByDiscord = new Map((profiles || []).filter(row => row.discord_id).map(row => [String(row.discord_id), row]));
       const overrideById = new Map((overrides || []).map(row => [row.user_id, row]));
       const syncById = new Map((syncs || []).map(row => [row.user_id, row]));
       const cfg = getConfig();
-      const items = (profiles || []).map(profile => {
-        const override = overrideById.get(profile.id) || null;
-        const sync = syncById.get(profile.id) || null;
+      const itemsByKey = new Map();
+
+      const makeItem = (profile, discordRow, sync, override) => {
+        const discordId = String(profile?.discord_id || discordRow?.discord_id || sync?.discord_id || '').trim() || null;
         const mode = override?.access_mode || 'discord';
         let grade = null;
         let source = 'discord';
         if (mode === 'disabled') { grade = null; source = 'site'; }
-        else if (mode === 'site') { grade = getGrade(override?.site_grade)?.key || gradeForLegacyRole(override?.site_role); source = 'site'; }
-        else if (cfg.bootstrapIds.includes(String(profile.discord_id || ''))) { grade = BOOTSTRAP_GRADE; source = 'bootstrap'; }
-        else { grade = legacySyncedGrade(sync); source = 'discord'; }
+        else if (mode === 'site') {
+          grade = getGrade(override?.site_grade)?.key || gradeForLegacyRole(override?.site_role);
+          source = 'site';
+        } else if (discordId && cfg.bootstrapIds.includes(discordId)) {
+          grade = BOOTSTRAP_GRADE;
+          source = 'bootstrap';
+        } else {
+          grade = getGrade(discordRow?.mapped_grade)?.key || legacySyncedGrade(sync);
+          source = 'discord';
+        }
         const role = categoryForGrade(grade);
+        const username = profile?.username || discordRow?.display_name || discordRow?.username || 'Membru Discord';
         return {
-          id: profile.id, username: profile.username || 'Membru fără nume', avatarUrl: profile.avatar_url || null,
-          discordId: profile.discord_id || sync?.discord_id || null,
-          role, roleLabel: role === 'conducere' ? 'Conducere' : role === 'staff' ? 'Staff' : 'Fără acces',
-          grade, gradeLabel: gradeLabel(grade), gradeRank: rankForGrade(grade), source, mode,
+          id: profile?.id || null,
+          username,
+          avatarUrl: profile?.avatar_url || discordRow?.avatar_url || null,
+          discordId,
+          role,
+          roleLabel: role === 'conducere' ? 'Conducere' : role === 'staff' ? 'Staff' : 'Fără acces',
+          grade,
+          gradeLabel: gradeLabel(grade),
+          gradeRank: rankForGrade(grade),
+          source,
+          mode,
           siteGrade: override?.site_grade || gradeForLegacyRole(override?.site_role),
-          discordGrade: legacySyncedGrade(sync), inGuild: sync?.in_guild ?? null,
-          lastSyncedAt: sync?.synced_at || null, note: override?.note || ''
+          discordGrade: getGrade(discordRow?.mapped_grade)?.key || legacySyncedGrade(sync),
+          inGuild: discordRow?.in_guild ?? sync?.in_guild ?? null,
+          lastSyncedAt: discordRow?.synced_at || sync?.synced_at || null,
+          note: override?.note || '',
+          linkedToSite: Boolean(profile?.id)
         };
-      });
+      };
+
+      // Mai întâi toate persoanele găsite direct în Discord care au unul dintre gradele FairPlay.
+      for (const discordRow of directory || []) {
+        const profile = profileByDiscord.get(String(discordRow.discord_id)) || null;
+        const sync = profile ? syncById.get(profile.id) : null;
+        const override = profile ? overrideById.get(profile.id) : null;
+        const item = makeItem(profile, discordRow, sync, override);
+        itemsByKey.set(item.discordId || item.id, item);
+      }
+
+      // Adaugă și conturile asociate cu site-ul care au override manual / bootstrap
+      // sau o ultimă sincronizare validă, chiar dacă nu apar în directorul Discord curent.
+      for (const profile of profiles || []) {
+        const sync = syncById.get(profile.id) || null;
+        const override = overrideById.get(profile.id) || null;
+        const discordId = String(profile.discord_id || sync?.discord_id || '').trim();
+        const discordRow = discordId ? (directory || []).find(row => String(row.discord_id) === discordId) : null;
+        if (discordRow) continue;
+        const hasBootstrap = discordId && cfg.bootstrapIds.includes(discordId);
+        const hasUsefulRecord = Boolean(override || hasBootstrap || (sync?.in_guild && legacySyncedGrade(sync)));
+        if (!hasUsefulRecord) continue;
+        const item = makeItem(profile, null, sync, override);
+        itemsByKey.set(item.discordId || item.id, item);
+      }
+
+      const items = Array.from(itemsByKey.values());
       items.sort((a, b) => (b.gradeRank - a.gradeRank) || a.username.localeCompare(b.username, 'ro'));
+      const activeItems = items.filter(item => item.role !== 'none');
       return sendJson(res, 200, {
         ok: true, items, grades: STAFF_GRADES,
         stats: {
-          total: items.filter(item => item.role !== 'none').length,
-          profiles: items.length,
-          staff: items.filter(item => item.role === 'staff').length,
-          leadership: items.filter(item => item.role === 'conducere').length,
-          discordLinked: items.filter(item => item.discordId).length
+          total: activeItems.length,
+          profiles: items.filter(item => item.linkedToSite).length,
+          staff: activeItems.filter(item => item.role === 'staff').length,
+          leadership: activeItems.filter(item => item.role === 'conducere').length,
+          discordLinked: activeItems.filter(item => item.discordId).length,
+          unlinked: activeItems.filter(item => !item.linkedToSite).length
         },
         discordConfigured: Boolean(cfg.discordBotToken && cfg.discordGuildId && Object.values(settings.roleMap).some(Boolean))
       });
@@ -434,27 +623,57 @@ async function handleAdminApi(req, res, pathname) {
       const cfg = getConfig();
       const settings = await getAdminSettings();
       if (!cfg.discordBotToken || !cfg.discordGuildId) {
-        return sendJson(res, 503, { error: 'Lipsește DISCORD_BOT_TOKEN sau DISCORD_GUILD_ID din Environment-ul hostingului. Acestea sunt secrete tehnice și rămân în Render.' });
+        return sendJson(res, 503, { error: 'Lipsește DISCORD_BOT_TOKEN sau DISCORD_GUILD_ID din Environment-ul hostingului. Acestea rămân secrete în Render.' });
       }
       if (!Object.values(settings.roleMap).some(Boolean)) {
         return sendJson(res, 503, { error: 'Nu există ID-uri de rol configurate. Intră în Roluri & permisiuni și salvează maparea.' });
       }
-      const profiles = await supabaseRest('profiles', 'select=id,discord_id&discord_id=not.is.null&limit=250');
-      let synced = 0, notFound = 0, failed = 0;
-      for (const profile of profiles || []) {
-        try {
-          const member = await fetchDiscordMember(profile.discord_id, settings.roleMap);
-          if (member.error) { failed++; continue; }
-          await saveDiscordSync(profile.id, profile.discord_id, member);
-          synced++;
-          if (!member.inGuild) notFound++;
-        } catch (error) {
-          console.error('Eroare sync Discord:', error.message);
-          failed++;
-        }
+
+      const result = await fetchAllDiscordGuildMembers(settings.roleMap);
+      const generation = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      await saveDiscordStaffDirectory(result.staffMembers, generation);
+
+      // Sincronizează și profilurile deja autentificate pe site pentru ca accesul lor
+      // la panou să reflecte aceeași stare ca directorul importat din Discord.
+      const profiles = await supabaseRest('profiles', 'select=id,discord_id&discord_id=not.is.null&limit=5000');
+      const memberByDiscord = new Map(result.mappedMembers.map(member => [member.discordId, member]));
+      const syncRows = (profiles || []).map(profile => {
+        const member = memberByDiscord.get(String(profile.discord_id)) || null;
+        return {
+          user_id: profile.id,
+          discord_id: String(profile.discord_id),
+          discord_roles: member?.roles || [],
+          mapped_role: member?.mappedRole || null,
+          mapped_grade: member?.mappedGrade || null,
+          in_guild: Boolean(member),
+          synced_at: new Date().toISOString(),
+          last_error: null
+        };
+      });
+      for (let index = 0; index < syncRows.length; index += 400) {
+        await supabaseRest('discord_role_sync', 'on_conflict=user_id', {
+          method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+          body: syncRows.slice(index, index + 400)
+        });
       }
-      await writeAudit(manager.user.id, 'discord.sync', null, { synced, notFound, failed });
-      return sendJson(res, 200, { ok: true, synced, notFound, failed, scanned: (profiles || []).length });
+
+      await writeAudit(manager.user.id, 'discord.sync', null, {
+        scanned: result.members.length,
+        pages: result.pages,
+        staffFound: result.staffMembers.length,
+        linkedProfilesSynced: syncRows.length,
+        failed: 0
+      });
+      return sendJson(res, 200, {
+        ok: true,
+        synced: result.staffMembers.length,
+        staffFound: result.staffMembers.length,
+        memberCount: result.members.length,
+        scanned: result.members.length,
+        pages: result.pages,
+        linkedProfilesSynced: syncRows.length,
+        failed: 0
+      });
     }
 
     if (req.method === 'POST' && pathname === '/api/admin/staff/update') {
