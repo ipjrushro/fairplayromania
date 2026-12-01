@@ -806,3 +806,58 @@
   .sanction-entry-copy strong { font-size:10px; }
   .sanction-value { padding:6px 7px; font-size:7px; }
 }
+
+
+/* ==============================================================
+   FAIRPLAY — STAFF SANCTIONS
+   Dedicated staff-only disciplinary code, same public rulebook UI
+   ============================================================== */
+.rules-layout[hidden], .sanctions-view[hidden], .staff-sanctions-view[hidden] { display:none !important; }
+.staff-sanctions-view { margin:22px 0 40px; animation:sanctionsEnter .35s ease both; }
+.staff-sanctions-overview { background:radial-gradient(ellipse at 82% 10%,rgba(0,226,207,.12),transparent 30rem),linear-gradient(120deg,rgba(13,27,34,.98),rgba(8,15,20,.98)); }
+.staff-sanctions-layout { grid-template-columns:270px minmax(0,1fr); align-items:start; gap:24px; margin-top:22px; }
+.staff-sanctions-sidebar { position:sticky; top:22px; }
+.staff-sanction-nav-link .sanction-nav-icon { color:#b8d7d2; }
+.staff-sanctions-alert { display:flex; align-items:flex-start; gap:12px; margin:16px 0 3px; padding:15px 17px; border:1px solid rgba(233,177,88,.23); border-radius:12px; background:linear-gradient(105deg,rgba(139,91,31,.13),rgba(31,25,17,.23)); }
+.staff-sanctions-alert > span { width:27px; height:27px; display:grid; place-items:center; flex:0 0 auto; border-radius:8px; background:rgba(233,177,88,.13); color:#f0c47e; font-weight:900; }
+.staff-sanctions-alert p { margin:1px 0 0; color:#d5c6a9; font:600 10px/1.7 "DM Sans",sans-serif; }
+.staff-sanctions-alert b { color:#f2d8a8; }
+.staff-sanction-group[data-staff-sanction-group="av"] .sanction-group-icon { border-color:rgba(79,202,137,.25); background:rgba(56,167,108,.11); }
+.staff-sanction-group[data-staff-sanction-group="sw"] .sanction-group-icon { border-color:rgba(231,197,91,.25); background:rgba(184,145,44,.12); }
+.staff-sanction-group[data-staff-sanction-group="down"] .sanction-group-icon { border-color:rgba(238,151,82,.25); background:rgba(191,103,39,.12); }
+.staff-sanction-group[data-staff-sanction-group="out"] .sanction-group-icon { border-color:rgba(239,103,112,.25); background:rgba(184,59,68,.13); }
+.staff-sanction-group[data-staff-sanction-group="streameri"] .sanction-group-icon { border-color:rgba(239,103,112,.25); background:rgba(184,59,68,.13); }
+.staff-sanction-group[data-staff-sanction-group="informatii"] .sanction-group-icon { border-color:rgba(105,166,224,.25); background:rgba(61,121,184,.12); }
+.staff-sanction-entry { min-height:64px; }
+.staff-sanction-entry .sanction-entry-copy strong { font-size:11px; line-height:1.55; }
+.staff-sanction-entry .sanction-entry-copy small { font-size:9px; line-height:1.55; }
+.staff-sanction-entry .sanction-entry-number { width:28px; height:28px; font-size:9px; }
+.staff-sanction-entry .sanction-value { font-size:9px; padding:7px 9px; }
+.staff-sanction-entry .sanction-value.is-jail { border-color:rgba(79,202,137,.25); background:rgba(56,167,108,.11); color:#9ce0b7; }
+.staff-sanction-entry .sanction-value.is-respawn { border-color:rgba(231,197,91,.25); background:rgba(184,145,44,.12); color:#efd58a; }
+.staff-sanction-entry .sanction-value.is-ck { border-color:rgba(238,151,82,.25); background:rgba(191,103,39,.12); color:#ffc08d; }
+.staff-sanction-entry .sanction-value.is-ban { border-color:rgba(239,103,112,.25); background:rgba(184,59,68,.13); color:#ffabb2; }
+.staff-sanction-entry .sanction-value.is-note { border-color:rgba(105,166,224,.25); background:rgba(61,121,184,.12); color:#a9d2fa; }
+.staff-sanctions-content .sanctions-content-heading { margin-top:3px; }
+.staff-sanctions-content .sanction-list { gap:9px; }
+.staff-sanctions-content .sanction-group { padding-top:25px; }
+.staff-sanctions-content .sanction-group-heading { padding:15px 17px; }
+.staff-sanctions-content .sanction-group-heading-copy h3 { font-size:17px; }
+.staff-sanctions-content .sanction-group-heading-copy p { font-size:10px; }
+@media (max-width:1100px) {
+  .staff-sanctions-layout { grid-template-columns:245px minmax(0,1fr); gap:18px; }
+}
+@media (max-width:800px) {
+  .staff-sanctions-layout { grid-template-columns:1fr; }
+  .staff-sanctions-sidebar { position:static; }
+  .staff-sanctions-sidebar .sidebar-help { display:none; }
+  .staff-sanctions-nav { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .staff-sanctions-content .sanction-list { grid-template-columns:1fr; }
+}
+@media (max-width:560px) {
+  .staff-sanctions-overview { padding:19px 17px; }
+  .staff-sanctions-alert { padding:12px; }
+  .staff-sanctions-content .sanction-group-heading { padding:11px; }
+  .staff-sanction-entry { min-height:60px; padding:10px; }
+  .staff-sanction-entry .sanction-entry-copy strong { font-size:10px; }
+}

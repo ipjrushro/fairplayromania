@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="regulament.css?v=20261201-3">
+  <link rel="stylesheet" href="regulament.css?v=20261201-4">
 </head>
 <body class="rules-page">
   <div class="reading-progress" aria-hidden="true"><span id="readingProgress"></span></div>
@@ -36,7 +36,7 @@
       <div class="hero-copy">
         <div class="hero-kicker"><span class="kicker-line"></span> FAIRPLAY <span class="kicker-slash">/</span> COMMUNITY GUIDELINES</div>
         <h1 id="pageTitle">Regulament<br><span>&amp; Sancțiuni.</span></h1>
-        <p>Regulile comunității și grila oficială de sancțiuni FairPlay, organizate într-un singur loc. Consultă regulile generale sau verifică sancțiunea aferentă unei abateri.</p>
+        <p>Regulamentul comunității, sancțiunile pentru jucători și regulile disciplinare ale echipei Staff, organizate într-un singur loc.</p>
         <a class="hero-cta" href="#continut"><span>Explorează regulamentul</span><b aria-hidden="true">↓</b></a>
       </div>
       <div class="hero-visual" aria-hidden="true">
@@ -46,7 +46,7 @@
       </div>
       <div class="hero-bottom">
         <div class="hero-stat"><b>45</b><span>REGULI</span></div>
-        <div class="hero-stat"><b>10</b><span>SECȚIUNI</span></div>
+        <div class="hero-stat"><b>03</b><span>DOCUMENTE</span></div>
         <div class="hero-stat hero-stat-note"><b>FAIRPLAY STANDARD</b><span>Un singur regulament pentru toți.</span></div>
       </div>
     </section>
@@ -54,6 +54,7 @@
     <nav class="rules-mode-switch" id="continut" aria-label="Tip document">
       <button type="button" class="mode-tab active" data-rules-mode="general" aria-pressed="true"><span class="mode-tab-icon">▤</span><span><b>Regulament general</b><small>Regulile comunității</small></span></button>
       <button type="button" class="mode-tab" data-rules-mode="sanctions" aria-pressed="false"><span class="mode-tab-icon">⚖</span><span><b>Regulament &amp; Sancțiuni</b><small>Jail, mute, CK și ban</small></span><i class="mode-tab-arrow">↗</i></button>
+      <button type="button" class="mode-tab" data-rules-mode="staff-sanctions" aria-pressed="false"><span class="mode-tab-icon">🛡</span><span><b>Sancțiuni Staff</b><small>AV, SW, Down și Out</small></span><i class="mode-tab-arrow">↗</i></button>
     </nav>
 
     <section class="search-panel" aria-label="Caută în document">
@@ -108,9 +109,30 @@
         </div>
       </div>
     </section>
+
+    <section class="staff-sanctions-view" id="staffSanctionsView" hidden aria-label="Sancțiuni pentru membrii Staff">
+      <header class="sanctions-overview staff-sanctions-overview">
+        <div class="sanctions-overview-copy"><span class="section-overline">FAIRPLAY / STAFF DISCIPLINARY CODE</span><h2>Sancțiuni <span>Staff.</span></h2><p>Regulile disciplinare aplicate membrilor echipei Staff. Consultă fiecare categorie pentru a vedea abaterile și măsurile aferente.</p></div>
+        <div class="sanctions-overview-stats"><div><b>06</b><small>CATEGORII</small></div><div><b>66</b><small>REGULI ȘI NOTE</small></div><div><b>STAFF</b><small>CODE</small></div></div>
+      </header>
+      <div class="sanctions-layout staff-sanctions-layout">
+        <aside class="rules-sidebar sanctions-sidebar staff-sanctions-sidebar" aria-label="Categorii sancțiuni Staff">
+          <div class="sidebar-panel"><div class="sidebar-heading"><div><span class="section-overline">INDEX RAPID</span><h2>Categorii Staff</h2></div><span class="sidebar-total">06 <small>SECȚIUNI</small></span></div><nav id="staffSanctionsNav" class="sanctions-nav"></nav>
+            <div class="sidebar-help"><span class="help-icon">!</span><div><b>Atenție</b><p>Abaterile pot atrage sancțiuni directe. Consultă descrierile și condițiile fiecărei categorii.</p></div></div>
+          </div>
+        </aside>
+        <div class="sanctions-content staff-sanctions-content">
+          <div class="sanctions-content-heading"><div><span class="section-overline">STAFF SANCTION REGISTER</span><h3>Regulamentul disciplinar Staff</h3><p>Sancțiunile sunt afișate pe categorii, împreună cu observațiile și condițiile menționate.</p></div><span id="staffSanctionsResultsCount" class="results-count">66 reguli și note</span></div>
+          <div class="staff-sanctions-alert"><span>⚠</span><p><b>Atenție:</b> Acestea sunt sancțiunile oficiale aplicate atunci când un membru Staff greșește. Abaterea de la acest regulament va atrage sancționarea voastră directă.</p></div>
+          <div id="staffSanctionSections" class="sanction-sections staff-sanction-sections"></div>
+          <div id="staffSanctionsEmpty" class="no-rules" hidden><span class="no-rules-icon">⌕</span><b>Nu am găsit nicio sancțiune Staff.</b><p>Încearcă alt cuvânt sau o categorie diferită.</p><button type="button" id="resetSearchStaffSanctions">Resetează căutarea</button></div>
+          <div class="sanctions-closing-note"><span>FP</span><p><b>FAIRPLAY / STAFF CODE</b><br>Fiecare situație trebuie analizată conform regulilor, dovezilor și condițiilor menționate în regulamentul intern.</p></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <button id="backToTop" class="back-to-top" type="button" aria-label="Înapoi sus">↑</button>
-  <script src="regulament.js?v=20261201-3"></script>
+  <script src="regulament.js?v=20261201-4"></script>
 </body>
 </html>
