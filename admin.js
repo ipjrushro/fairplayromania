@@ -318,7 +318,7 @@
     $('#leadCount').textContent = data.stats?.leadership ?? 0;
     $('#linkedCount').textContent = data.stats?.discordLinked ?? 0;
     $('#syncState').textContent = data.discordConfigured ? 'CONFIGURAT' : 'NECONFIGURAT';
-    $('#staffFoot').textContent = `${staffItems.length} profiluri găsite. Doar membrii autentificați pe site apar în director.`;
+    $('#staffFoot').textContent = `${data.stats?.total ?? staffItems.length} membri cu grade FairPlay găsiți. ${data.stats?.unlinked ?? 0} pot fi vizualizați fără cont conectat la site; override-urile manuale devin disponibile după prima autentificare.`;
     renderStaff();
   }
 
@@ -331,35 +331,41 @@
     const term = ($('#staffSearch')?.value || '').trim().toLocaleLowerCase('ro');
     const filtered = staffItems.filter(row => `${row.username} ${row.discordId || ''} ${row.gradeLabel || ''}`.toLocaleLowerCase('ro').includes(term));
     if (!filtered.length) {
-      host.innerHTML = '<tr><td colspan="5" class="empty-state">Nu am găsit membri pentru această căutare.</td></tr>';
+      host.innerHTML = '<tr><td colspan="5" class="empty-state">Nu am găsit membri cu grade FairPlay pentru această căutare.</td></tr>';
       return;
     }
     const myRank = gradeRank(me?.access?.grade);
     host.innerHTML = filtered.map(row => {
-      const editable = canEditRow(row);
+      const linked = Boolean(row.id);
+      const editable = linked && canEditRow(row);
       const roleOptions = (settingsData?.grades || []).map(grade => {
         const selected = (row.siteGrade || row.grade || 'staff_member') === grade.key ? 'selected' : '';
         const disabled = grade.rank >= myRank ? 'disabled' : '';
         return `<option value="${escapeHtml(grade.key)}" ${selected} ${disabled}>${escapeHtml(grade.label)}${grade.group === 'conducere' ? ' · Conducere' : ''}</option>`;
       }).join('');
-      const chosenGrade = row.siteGrade || row.grade || 'staff_member';
       const avatar = row.avatarUrl ? `<img src="${escapeHtml(row.avatarUrl)}" alt="">` : escapeHtml((row.username || 'M').charAt(0).toUpperCase());
-      return `<tr data-user-row="${escapeHtml(row.id)}">
+      const accessControls = linked
+        ? `<select class="mode-select" data-mode ${editable ? '' : 'disabled'}><option value="discord" ${row.mode === 'discord' ? 'selected' : ''}>Discord</option><option value="site" ${row.mode === 'site' ? 'selected' : ''}>Site</option><option value="disabled" ${row.mode === 'disabled' ? 'selected' : ''}>Dezactivat</option></select>
+           <select class="role-select" data-grade ${row.mode === 'site' && editable ? '' : 'disabled'} ${editable ? '' : 'disabled'}>${roleOptions}</select>`
+        : `<span class="site-link-hint">Conectare site necesară<br><small>Vizibil prin Discord</small></span>`;
+      const action = linked
+        ? `<button class="save-row" data-save-user="${escapeHtml(row.id)}" ${editable ? '' : 'disabled'}>Salvează</button>`
+        : `<button class="save-row" disabled title="Membrul trebuie să se autentifice o dată pe site pentru modificări manuale">În așteptare</button>`;
+      return `<tr data-user-row="${escapeHtml(row.id || '')}" data-discord-id="${escapeHtml(row.discordId || '')}">
         <td><div class="member-cell"><span class="member-mini">${avatar}</span><span><b>${escapeHtml(row.username)}</b><small>${escapeHtml(row.discordId || 'Discord ID indisponibil')}</small></span></div></td>
         <td><span class="table-role ${escapeHtml(row.role)}">${escapeHtml(row.gradeLabel || 'Fără acces')}</span></td>
         <td><span class="source-label">${escapeHtml(displaySource(row.source))}</span></td>
-        <td><select class="mode-select" data-mode ${editable ? '' : 'disabled'}><option value="discord" ${row.mode === 'discord' ? 'selected' : ''}>Discord</option><option value="site" ${row.mode === 'site' ? 'selected' : ''}>Site</option><option value="disabled" ${row.mode === 'disabled' ? 'selected' : ''}>Dezactivat</option></select>
-          <select class="role-select" data-grade ${row.mode === 'site' ? '' : 'disabled'} ${editable ? '' : 'disabled'}>${roleOptions}</select></td>
-        <td><div class="row-actions"><button class="save-row" data-save-user="${escapeHtml(row.id)}" ${editable ? '' : 'disabled'}>Salvează</button></div></td>
+        <td>${accessControls}</td>
+        <td><div class="row-actions">${action}</div></td>
       </tr>`;
     }).join('');
 
     $$('#staffRows [data-user-row]').forEach(tr => {
-      const row = staffItems.find(item => item.id === tr.dataset.userRow);
+      const row = staffItems.find(item => (item.id && item.id === tr.dataset.userRow) || (!item.id && item.discordId === tr.dataset.discordId));
       const gradeSelect = $('[data-grade]', tr);
       if (gradeSelect && row) gradeSelect.value = row.siteGrade || row.grade || 'staff_member';
       $('[data-mode]', tr)?.addEventListener('change', event => { $('[data-grade]', tr).disabled = event.target.value !== 'site'; });
-      $('[data-save-user]', tr)?.addEventListener('click', () => saveStaffRow(row, tr));
+      $('[data-save-user]', tr)?.addEventListener('click', () => row && saveStaffRow(row, tr));
     });
   }
 
@@ -388,7 +394,7 @@
     $('#syncState').textContent = 'ÎN LUCRU';
     try {
       const data = await api('/api/admin/sync', { method: 'POST' });
-      notify(`Sincronizare completă: ${data.synced} verificate, ${data.failed} erori.`);
+      notify(`Discord: ${data.memberCount ?? data.scanned ?? 0} membri verificați · ${data.staffFound ?? data.synced ?? 0} membri Staff importați · ${data.failed ?? 0} erori.`);
       await loadStaff();
       await loadActivity();
     } catch (error) {
