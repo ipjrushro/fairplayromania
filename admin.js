@@ -219,9 +219,17 @@
     host.innerHTML = filtered.map(item => {
       const avatar = item.avatarUrl ? `<img src="${escapeHtml(item.avatarUrl)}" alt="">` : escapeHtml((item.username || 'M').charAt(0).toUpperCase());
       const date = relativeDate(item.submittedAt);
+      const notificationStatus = item.notificationStatus === 'sent' ? 'Mesaj privat trimis' : item.notificationStatus === 'failed' ? 'Mesaj privat netrimis' : item.notificationStatus === 'pending' ? 'Notificare în curs / de verificat' : 'Mesaj privat neexpediat';
+      const logStatus = item.notificationLogStatus === 'sent' ? 'Evidență în canal trimisă' : item.notificationLogStatus === 'failed' ? 'Evidența în canal nu a putut fi trimisă' : '';
+      const notificationMarkup = item.status === 'pending' ? '' : `
+        <div class="application-notification ${item.notificationStatus === 'sent' ? 'is-sent' : item.notificationStatus === 'failed' ? 'is-failed' : 'is-neutral'}">
+          <span><b>${escapeHtml(notificationStatus)}</b>${item.notificationError ? `<small>${escapeHtml(item.notificationError)}</small>` : ''}</span>
+          ${logStatus ? `<small class="application-log-status">${escapeHtml(logStatus)}${item.notificationLogError ? ` · ${escapeHtml(item.notificationLogError)}` : ''}</small>` : ''}
+          ${item.notificationStatus !== 'sent' ? `<button type="button" data-retry-notification="${escapeHtml(item.id)}">${item.notificationStatus === 'failed' ? 'Retrimite DM' : 'Trimite DM'}</button>` : ''}
+        </div>`;
       const pendingActions = item.status === 'pending' ? `
         <div class="application-review-actions"><button class="review-reject" data-review="${escapeHtml(item.id)}" data-status="rejected">Respinge</button><button class="review-accept" data-review="${escapeHtml(item.id)}" data-status="approved">Acceptă aplicația ↗</button></div>` : `
-        <div class="application-reviewed-note"><b>${applicationStatusLabel(item.status)}</b>${item.reviewerNote ? `<span>${escapeHtml(item.reviewerNote)}</span>` : ''}</div>`;
+        <div class="application-reviewed-note"><b>${applicationStatusLabel(item.status)}</b>${item.reviewerNote ? `<span>${escapeHtml(item.reviewerNote)}</span>` : ''}</div>${notificationMarkup}`;
       return `<article class="application-entry" data-application-id="${escapeHtml(item.id)}">
         <div class="application-entry-head">
           <div class="application-member"><span class="application-avatar">${avatar}</span><span><b>${escapeHtml(item.username)}</b><small>${escapeHtml(item.discordId || 'Discord ID indisponibil')} · ${escapeHtml(date)}</small></span></div>
@@ -232,6 +240,7 @@
       </article>`;
     }).join('');
     $$('[data-review]', host).forEach(button => button.addEventListener('click', () => reviewApplication(button.dataset.review, button.dataset.status, button)));
+    $$('[data-retry-notification]', host).forEach(button => button.addEventListener('click', () => retryApplicationNotification(button.dataset.retryNotification, button)));
   }
 
   const applicationControlTypes = [
@@ -306,19 +315,39 @@
       ? `Confirmi acceptarea aplicației ${item.applicationTypeLabel} pentru ${item.username}?`
       : `Confirmi respingerea aplicației pentru ${item.username}?`;
     if (!window.confirm(promptText)) return;
-    const reviewerNote = window.prompt('Notă pentru istoricul intern (opțional):', '') || '';
+    const reviewerNote = window.prompt('Notă internă pentru istoricul Conducerii (opțional):', '') || '';
+    const candidateMessage = window.prompt('Mesaj opțional pentru candidat. Acesta va fi trimis în DM-ul Discord (lasă gol pentru mesajul standard):', '') || '';
     button.disabled = true;
     button.textContent = isAccept ? 'Se acceptă…' : 'Se respinge…';
     try {
-      const result = await api('/api/admin/applications/update', { method: 'POST', body: { id, status, reviewerNote } });
-      notify(isAccept
-        ? `Aplicația a fost acceptată. Grad acordat: ${result.gradeLabel || 'Staff'}.`
-        : 'Aplicația a fost respinsă.');
+      const result = await api('/api/admin/applications/update', { method: 'POST', body: { id, status, reviewerNote, candidateMessage } });
+      const notification = result.notification || {};
+      if (notification.dmStatus === 'sent') {
+        notify(`${isAccept ? 'Aplicația a fost acceptată' : 'Aplicația a fost respinsă'}. Mesajul privat a fost trimis${notification.logStatus === 'sent' ? ' și decizia a fost înregistrată în canal' : ''}.`);
+      } else {
+        notify(`Decizia a fost salvată, dar DM-ul nu a putut fi trimis: ${notification.dmError || 'verifică setările botului și mesajele private ale candidatului.'}`, 'error');
+      }
       await Promise.all([loadApplications(), loadActivity()]);
     } catch (error) {
       notify(error.message, 'error');
       button.disabled = false;
       button.textContent = isAccept ? 'Acceptă aplicația ↗' : 'Respinge';
+    }
+  }
+
+  async function retryApplicationNotification(id, button) {
+    if (!window.confirm('Retrimiți mesajul privat Discord către candidat?')) return;
+    button.disabled = true;
+    button.textContent = 'Se retrimite…';
+    try {
+      const result = await api('/api/admin/applications/notify', { method: 'POST', body: { id } });
+      if (result.notification?.dmStatus === 'sent') notify('Mesajul privat a fost trimis cu succes.');
+      else notify(`Mesajul nu a putut fi trimis: ${result.notification?.dmError || 'verifică Discord.'}`, 'error');
+      await loadApplications();
+    } catch (error) {
+      notify(error.message, 'error');
+      button.disabled = false;
+      button.textContent = 'Retrimite DM';
     }
   }
 

@@ -38,6 +38,10 @@ const STAFF_APPLICATION_TYPES = [
   { key: 'reentry', label: 'Reintrare Staff', assignedGrade: null, defaultOpen: true }
 ];
 const APPLICATION_TYPE_BY_KEY = new Map(STAFF_APPLICATION_TYPES.map(item => [item.key, item]));
+// Destinații Discord furnizate de conducerea FairPlay: canal de evidență și chat pentru programarea testelor.
+const STAFF_APPLICATION_LOG_CHANNEL_ID = '1576714337865834736';
+const STAFF_TESTER_CHAT_CHANNEL_ID = '1576714041030615040';
+const FAIRPLAY_DISCORD_GUILD_ID = '1292570139547406356';
 const ROLE_RANK = { none: 0, staff: 1, conducere: 2, owner: 3 };
 // ID-urile de bootstrap acordă acces de recuperare la nivelul Coordonator Staff,
 // fără să afișeze artificial gradul Fondator Comunitate.
@@ -244,6 +248,146 @@ async function fetchDiscordMember(discordId, gradeRoleMap) {
   const reverseMap = new Map(Object.entries(normalizeGradeRoleMap(gradeRoleMap)).filter(([, id]) => id).map(([gradeKey, id]) => [id, gradeKey]));
   const mappedGrade = roles.map(id => reverseMap.get(id)).filter(Boolean).sort((a, b) => rankForGrade(b) - rankForGrade(a))[0] || null;
   return { configured: true, inGuild: true, roles, mappedGrade, mappedRole: categoryForGrade(mappedGrade), error: null };
+}
+
+function discordApiErrorMessage(status, payload) {
+  const code = Number(payload?.code || 0);
+  if (code === 50007) return 'Membrul are mesajele private dezactivate sau botul nu îi poate trimite DM.';
+  if (code === 50001 || status === 403) return 'Botul nu are permisiunea necesară pentru această acțiune în Discord.';
+  if (status === 401) return 'Tokenul botului Discord este invalid. Verifică DISCORD_BOT_TOKEN în Render.';
+  return payload?.message || `Discord API a răspuns cu ${status}.`;
+}
+
+async function discordBotRequest(route, options = {}) {
+  const cfg = getConfig();
+  if (!cfg.discordBotToken) throw new Error('Botul Discord nu este configurat în Render (DISCORD_BOT_TOKEN).');
+  const url = route.startsWith('https://') ? route : `https://discord.com/api/v10${route}`;
+  const headers = { Authorization: `Bot ${cfg.discordBotToken}` };
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const response = await fetch(url, {
+      method: options.method || 'GET',
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body)
+    });
+    const raw = await response.text().catch(() => '');
+    let payload = null;
+    try { payload = raw ? JSON.parse(raw) : null; } catch { payload = { message: raw }; }
+
+    if (response.status === 429 && attempt < 3) {
+      const retrySeconds = Number(payload?.retry_after || response.headers.get('retry-after') || 1);
+      await new Promise(resolve => setTimeout(resolve, Math.min(10000, Math.max(250, retrySeconds * 1000))));
+      continue;
+    }
+    if (!response.ok) {
+      const error = new Error(discordApiErrorMessage(response.status, payload));
+      error.status = response.status;
+      error.discordCode = Number(payload?.code || 0);
+      throw error;
+    }
+    return payload;
+  }
+  throw new Error('Discord limitează temporar notificările. Încearcă din nou.');
+}
+
+function applicationDecisionMessage(application, status, candidateMessage = '') {
+  const definition = APPLICATION_TYPE_BY_KEY.get(application.application_type);
+  const label = definition?.label || application.application_type || 'Staff';
+  let message;
+
+  if (status === 'approved' && application.application_type === 'reentry') {
+    message = [
+      `✅ Cererea ta de **${label}** a fost acceptată!`,
+      '🎉 Felicitări!!!',
+      '',
+      'Conducerea a aprobat revenirea ta în echipa FairPlay.',
+      `Pentru stabilirea următorilor pași, ia legătura cu echipa în canalul <#${STAFF_TESTER_CHAT_CHANNEL_ID}>.`
+    ].join('\n');
+  } else if (status === 'approved') {
+    message = [
+      `✅ Cererea ta de **${label}** a fost acceptată!`,
+      '🎉 Felicitări!!! 🎉',
+      '',
+      '⚠️ Ai **24 de ore** la dispoziție pentru a susține testele.',
+      '',
+      `Programează testul sau contactează un Tester Staff în canalul <#${STAFF_TESTER_CHAT_CHANNEL_ID}>.`,
+      '',
+      '🎙️ Când ești gata de teste, intră în canalul de voce indicat de echipă. Un Tester Staff va fi anunțat și te va prelua.'
+    ].join('\n');
+  } else {
+    message = [
+      '📋 **Rezultatul aplicației Staff — FairPlay**',
+      '',
+      '❌ **Verdict: RESPINSĂ**',
+      `**Cerere:** ${label}`,
+      '',
+      'Din păcate, cererea ta nu a fost acceptată de Conducere.',
+      'Îți mulțumim pentru timpul acordat și pentru interesul față de echipa FairPlay.',
+      '',
+      'Te încurajăm să recitești regulamentul și condițiile de recrutare înainte de a trimite o nouă aplicație.'
+    ].join('\n');
+  }
+
+  const extra = String(candidateMessage || '').trim().slice(0, 900);
+  if (extra) message += `\n\n💬 **Mesaj din partea Conducerii:**\n${extra}`;
+  return message;
+}
+
+async function sendDiscordUserDm(discordId, content) {
+  if (!/^\d{15,25}$/.test(String(discordId || ''))) throw new Error('Aplicația nu conține un Discord ID valid pentru candidat.');
+  const dm = await discordBotRequest('/users/@me/channels', {
+    method: 'POST', body: { recipient_id: String(discordId) }
+  });
+  if (!dm?.id) throw new Error('Discord nu a putut deschide conversația privată cu acest candidat.');
+  await discordBotRequest(`/channels/${encodeURIComponent(dm.id)}/messages`, {
+    method: 'POST', body: { content, allowed_mentions: { parse: [] } }
+  });
+  return true;
+}
+
+async function sendApplicationDecisionLog({ application, status, discordId, username, reviewerName, dmStatus }) {
+  const label = APPLICATION_TYPE_BY_KEY.get(application.application_type)?.label || application.application_type || 'Staff';
+  const accepted = status === 'approved';
+  const embed = {
+    title: accepted ? 'Aplicație Staff acceptată' : 'Aplicație Staff respinsă',
+    description: `**Candidat:** ${String(username || 'Membru FairPlay').slice(0, 100)}\n**Discord ID:** \`${String(discordId || 'indisponibil')}\`\n**Evaluator:** ${String(reviewerName || 'Conducere').slice(0, 100)}`,
+    color: accepted ? 0x11CDB8 : 0xE05264,
+    fields: [
+      { name: 'Tip aplicație', value: String(label).slice(0, 100), inline: true },
+      { name: 'Verdict', value: accepted ? 'ACCEPTATĂ' : 'RESPINSĂ', inline: true },
+      { name: 'Notificare privată', value: dmStatus === 'sent' ? 'Trimisă cu succes' : 'Netreusită — verifică DM-ul candidatului', inline: false }
+    ],
+    footer: { text: 'FAIRPLAY ROMANIA ROLEPLAY • STAFF RECRUITMENT' },
+    timestamp: new Date().toISOString()
+  };
+  await discordBotRequest(`/channels/${STAFF_APPLICATION_LOG_CHANNEL_ID}/messages`, {
+    method: 'POST', body: { embeds: [embed], allowed_mentions: { parse: [] } }
+  });
+  return true;
+}
+
+async function sendApplicationDecisionNotifications({ application, status, candidateMessage, username, reviewerName, sendLog = true }) {
+  const result = { dmStatus: 'failed', dmError: null, logStatus: sendLog ? 'failed' : 'sent', logError: null };
+  const content = applicationDecisionMessage(application, status, candidateMessage);
+  try {
+    await sendDiscordUserDm(application.discord_id, content);
+    result.dmStatus = 'sent';
+  } catch (error) {
+    result.dmError = error.message || 'Nu am putut trimite mesajul privat.';
+  }
+
+  if (sendLog) {
+    try {
+      await sendApplicationDecisionLog({
+        application, status, discordId: application.discord_id, username, reviewerName, dmStatus: result.dmStatus
+      });
+      result.logStatus = 'sent';
+    } catch (error) {
+      result.logError = error.message || 'Nu am putut publica evidența în canalul Discord.';
+    }
+  }
+  return result;
 }
 
 async function saveDiscordSync(userId, discordId, member) {
@@ -1196,7 +1340,7 @@ async function handleAdminApi(req, res, pathname) {
       const manager = await requireManager(req, res);
       if (!manager) return;
       const [applications, profiles] = await Promise.all([
-        supabaseRest('staff_applications', 'select=id,user_id,discord_id,application_type,status,payload,submitted_at,reviewed_at,reviewer_note&order=submitted_at.desc&limit=250'),
+        supabaseRest('staff_applications', 'select=id,user_id,discord_id,application_type,status,payload,submitted_at,reviewed_at,reviewer_note,candidate_message,notification_status,notification_error,notification_sent_at,notification_log_status,notification_log_error&order=submitted_at.desc&limit=250'),
         supabaseRest('profiles', 'select=id,username,avatar_url,discord_id&limit=1000')
       ]);
       const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
@@ -1209,7 +1353,13 @@ async function handleAdminApi(req, res, pathname) {
           applicationType: item.application_type,
           applicationTypeLabel: APPLICATION_TYPE_BY_KEY.get(item.application_type)?.label || item.application_type,
           status: item.status, payload: item.payload || {}, submittedAt: item.submitted_at,
-          reviewedAt: item.reviewed_at, reviewerNote: item.reviewer_note || ''
+          reviewedAt: item.reviewed_at, reviewerNote: item.reviewer_note || '',
+          candidateMessage: item.candidate_message || '',
+          notificationStatus: item.notification_status || 'not_sent',
+          notificationError: item.notification_error || null,
+          notificationSentAt: item.notification_sent_at || null,
+          notificationLogStatus: item.notification_log_status || 'not_sent',
+          notificationLogError: item.notification_log_error || null
         };
       });
       return sendJson(res, 200, {
@@ -1230,9 +1380,10 @@ async function handleAdminApi(req, res, pathname) {
       const id = String(body.id || '').trim();
       const status = String(body.status || '');
       const reviewerNote = String(body.reviewerNote || '').trim().slice(0, 1000);
+      const candidateMessage = String(body.candidateMessage || '').trim().slice(0, 900);
       if (!/^\d{1,20}$/.test(id)) return sendJson(res, 400, { error: 'ID-ul aplicației nu este valid.' });
       if (!['approved', 'rejected'].includes(status)) return sendJson(res, 400, { error: 'Alege acceptare sau respingere.' });
-      const rows = await supabaseRest('staff_applications', `select=id,user_id,application_type,status,payload&id=eq.${encodeURIComponent(id)}&limit=1`);
+      const rows = await supabaseRest('staff_applications', `select=id,user_id,discord_id,application_type,status,payload&id=eq.${encodeURIComponent(id)}&limit=1`);
       const application = rows?.[0];
       if (!application) return sendJson(res, 404, { error: 'Aplicația nu a fost găsită.' });
       if (application.status !== 'pending') return sendJson(res, 409, { error: 'Această aplicație a fost deja soluționată.' });
@@ -1255,15 +1406,92 @@ async function handleAdminApi(req, res, pathname) {
         });
       }
 
+      const reviewedAt = new Date().toISOString();
       await supabaseRest('staff_applications', `id=eq.${encodeURIComponent(id)}`, {
         method: 'PATCH', prefer: 'return=minimal',
-        body: { status, reviewer_note: reviewerNote, reviewed_by: manager.user.id, reviewed_at: new Date().toISOString() }
+        body: {
+          status, reviewer_note: reviewerNote, candidate_message: candidateMessage,
+          reviewed_by: manager.user.id, reviewed_at: reviewedAt,
+          notification_status: 'pending', notification_error: null,
+          notification_log_status: 'pending', notification_log_error: null
+        }
+      });
+
+      const profile = await getProfile(application.user_id).catch(() => null);
+      const meta = manager.user.user_metadata || {};
+      const reviewerName = manager.access?.profile?.username || meta.global_name || meta.full_name || meta.name || 'Conducere';
+      const notification = await sendApplicationDecisionNotifications({
+        application, status, candidateMessage,
+        username: profile?.username || 'Membru FairPlay', reviewerName, sendLog: true
+      });
+      const notificationSentAt = notification.dmStatus === 'sent' ? new Date().toISOString() : null;
+      await supabaseRest('staff_applications', `id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH', prefer: 'return=minimal',
+        body: {
+          notification_status: notification.dmStatus,
+          notification_error: notification.dmError,
+          notification_sent_at: notificationSentAt,
+          notification_log_status: notification.logStatus,
+          notification_log_error: notification.logError
+        }
       });
       await writeAudit(manager.user.id, 'staff.application.review', application.user_id, {
         applicationId: id, applicationType: application.application_type, status,
-        assignedGrade, reviewerNote
+        assignedGrade, reviewerNote, candidateMessage,
+        discordDmStatus: notification.dmStatus, discordLogStatus: notification.logStatus
       });
-      return sendJson(res, 200, { ok: true, status, assignedGrade, gradeLabel: assignedGrade ? gradeLabel(assignedGrade) : null });
+      return sendJson(res, 200, {
+        ok: true, status, assignedGrade, gradeLabel: assignedGrade ? gradeLabel(assignedGrade) : null,
+        notification: {
+          dmStatus: notification.dmStatus, dmError: notification.dmError,
+          logStatus: notification.logStatus, logError: notification.logError,
+          sentAt: notificationSentAt
+        }
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/applications/notify') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const body = await readJsonBody(req);
+      const id = String(body.id || '').trim();
+      if (!/^\d{1,20}$/.test(id)) return sendJson(res, 400, { error: 'ID-ul aplicației nu este valid.' });
+      const rows = await supabaseRest('staff_applications', `select=id,user_id,discord_id,application_type,status,payload,candidate_message,notification_status,notification_log_status&id=eq.${encodeURIComponent(id)}&limit=1`);
+      const application = rows?.[0];
+      if (!application) return sendJson(res, 404, { error: 'Aplicația nu a fost găsită.' });
+      if (application.status === 'pending') return sendJson(res, 409, { error: 'Mai întâi trebuie să soluționezi aplicația.' });
+      if (application.notification_status === 'sent') return sendJson(res, 409, { error: 'Mesajul privat a fost deja trimis cu succes.' });
+
+      const profile = await getProfile(application.user_id).catch(() => null);
+      const meta = manager.user.user_metadata || {};
+      const reviewerName = manager.access?.profile?.username || meta.global_name || meta.full_name || meta.name || 'Conducere';
+      const notification = await sendApplicationDecisionNotifications({
+        application, status: application.status, candidateMessage: application.candidate_message || '',
+        username: profile?.username || 'Membru FairPlay', reviewerName,
+        sendLog: application.notification_log_status !== 'sent'
+      });
+      const notificationSentAt = notification.dmStatus === 'sent' ? new Date().toISOString() : null;
+      await supabaseRest('staff_applications', `id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH', prefer: 'return=minimal',
+        body: {
+          notification_status: notification.dmStatus,
+          notification_error: notification.dmError,
+          notification_sent_at: notificationSentAt,
+          notification_log_status: notification.logStatus,
+          notification_log_error: notification.logError
+        }
+      });
+      await writeAudit(manager.user.id, 'staff.application.notification.retry', application.user_id, {
+        applicationId: id, discordDmStatus: notification.dmStatus, discordLogStatus: notification.logStatus
+      });
+      return sendJson(res, 200, {
+        ok: true,
+        notification: {
+          dmStatus: notification.dmStatus, dmError: notification.dmError,
+          logStatus: notification.logStatus, logError: notification.logError,
+          sentAt: notificationSentAt
+        }
+      });
     }
 
     if (req.method === 'GET' && pathname === '/api/admin/activity') {

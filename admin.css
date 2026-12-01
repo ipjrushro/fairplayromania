@@ -251,3 +251,18 @@
 .admin-event-entry>a{flex:0 0 auto;color:#80e7dc;font-size:9px;font-weight:800;}
 @media(max-width:720px){.events-channel-form{align-items:stretch;flex-direction:column;padding:16px}.events-channel-form .primary-button{width:100%}.events-channel-foot{padding:0 16px 16px;flex-direction:column}.events-sync-error{max-width:none;text-align:left}.events-format-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-event-entry{align-items:flex-start;flex-wrap:wrap}.admin-event-entry>a{margin-left:95px}}
 @media(max-width:420px){.events-format-grid{grid-template-columns:1fr}.admin-event-thumb{width:68px;flex-basis:68px;height:52px}.admin-event-entry>a{margin-left:81px}}
+
+
+/* Discord decision notifications inside Staff application cards */
+.application-notification{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;padding:11px 13px;border:1px solid #ffffff12;border-radius:4px 11px 4px 11px;background:#ffffff04;color:#9bb8b2;font-size:9px}
+.application-notification>span{display:grid;gap:4px;min-width:0}
+.application-notification b{font-size:9px;letter-spacing:.25px}
+.application-notification small{color:#7d9993;font-size:8px;line-height:1.45;overflow-wrap:anywhere}
+.application-notification.is-sent{border-color:#37dca43a;background:#37dca409}
+.application-notification.is-sent b{color:#8ce7b8}
+.application-notification.is-failed{border-color:#ff71833a;background:#ff718308}
+.application-notification.is-neutral{border-color:#8da9a322;background:#8da9a308}
+.application-notification.is-failed b{color:#ffabb4}
+.application-notification .application-log-status{margin-left:auto}
+.application-notification button{height:30px;padding:0 11px;border:1px solid #ffbd5a55;border-radius:4px 9px 4px 9px;background:#ffbd5a12;color:#f5d38f;font-size:8px;font-weight:850;cursor:pointer}
+.application-notification button:disabled{opacity:.55;cursor:wait}
