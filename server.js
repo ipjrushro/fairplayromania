@@ -31,6 +31,9 @@ const STAFF_GRADES = [
 const GRADE_BY_KEY = new Map(STAFF_GRADES.map(grade => [grade.key, grade]));
 const DEFAULT_GRADE_ROLE_MAP = Object.fromEntries(STAFF_GRADES.map(grade => [grade.key, grade.defaultRoleId]));
 const ROLE_RANK = { none: 0, staff: 1, conducere: 2, owner: 3 };
+// ID-urile de bootstrap acordă acces de recuperare la nivelul Coordonator Staff,
+// fără să afișeze artificial gradul Fondator Comunitate.
+const BOOTSTRAP_GRADE = 'coordonator_staff';
 const ACCESS_MODES = new Set(['discord', 'site', 'disabled']);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -225,17 +228,10 @@ async function resolveAccess(user, options = {}) {
   const profile = await getProfile(user.id).catch(() => null);
   const discordId = getDiscordId(user, profile);
   const cfg = getConfig();
-
-  if (discordId && cfg.bootstrapIds.includes(discordId)) {
-    const grade = 'fondator_comunitate';
-    return {
-      allowed: true, role: 'conducere', grade, gradeLabel: gradeLabel(grade), gradeRank: rankForGrade(grade),
-      roleLabel: 'Conducere', source: 'bootstrap', profile, discordId,
-      discord: { configured: Boolean(cfg.discordBotToken && cfg.discordGuildId), inGuild: true, mappedRole: 'conducere', mappedGrade: grade, roles: [] }, manual: null
-    };
-  }
-
   const manual = await getSiteAccess(user.id).catch(() => null);
+
+  // Un override explicit de dezactivare sau de grad setat din site are prioritate
+  // inclusiv față de conturile de recuperare configurate în Render.
   if (manual?.access_mode === 'disabled') {
     return { allowed: false, role: 'none', grade: null, gradeLabel: 'Fără acces', gradeRank: 0, roleLabel: 'Fără acces', source: 'site', reason: 'Accesul a fost dezactivat de conducere.', profile, discordId, discord: null, manual };
   }
@@ -246,6 +242,17 @@ async function resolveAccess(user, options = {}) {
       allowed: role !== 'none', role, grade, gradeLabel: gradeLabel(grade), gradeRank: rankForGrade(grade),
       roleLabel: role === 'conducere' ? 'Conducere' : role === 'staff' ? 'Staff' : 'Fără acces',
       source: 'site', reason: role === 'none' ? 'Nu ai un grad administrativ activ.' : null, profile, discordId, discord: null, manual
+    };
+  }
+
+  // Contul de bootstrap este doar o cale de recuperare: îi oferă nivelul
+  // minim de Conducere (Coordonator Staff), nu Fondator Comunitate.
+  if (discordId && cfg.bootstrapIds.includes(discordId)) {
+    const grade = BOOTSTRAP_GRADE;
+    return {
+      allowed: true, role: 'conducere', grade, gradeLabel: gradeLabel(grade), gradeRank: rankForGrade(grade),
+      roleLabel: 'Conducere', source: 'bootstrap', profile, discordId,
+      discord: { configured: Boolean(cfg.discordBotToken && cfg.discordGuildId), inGuild: true, mappedRole: 'conducere', mappedGrade: grade, roles: [] }, manual
     };
   }
 
@@ -343,9 +350,9 @@ async function handleAdminApi(req, res, pathname) {
         const mode = override?.access_mode || 'discord';
         let grade = null;
         let source = 'discord';
-        if (cfg.bootstrapIds.includes(String(profile.discord_id || ''))) { grade = 'fondator_comunitate'; source = 'bootstrap'; }
-        else if (mode === 'disabled') { grade = null; source = 'site'; }
+        if (mode === 'disabled') { grade = null; source = 'site'; }
         else if (mode === 'site') { grade = getGrade(override?.site_grade)?.key || gradeForLegacyRole(override?.site_role); source = 'site'; }
+        else if (cfg.bootstrapIds.includes(String(profile.discord_id || ''))) { grade = BOOTSTRAP_GRADE; source = 'bootstrap'; }
         else { grade = legacySyncedGrade(sync); source = 'discord'; }
         const role = categoryForGrade(grade);
         return {
@@ -474,7 +481,7 @@ async function handleAdminApi(req, res, pathname) {
         ? (getGrade(existing.site_grade)?.key || gradeForLegacyRole(existing.site_role))
         : existing?.access_mode === 'disabled' ? null : legacySyncedGrade(sync);
       const cfg = getConfig();
-      if (cfg.bootstrapIds.includes(String(targetProfile.discord_id || ''))) targetGrade = 'fondator_comunitate';
+      if (cfg.bootstrapIds.includes(String(targetProfile.discord_id || ''))) targetGrade = BOOTSTRAP_GRADE;
       else if ((!existing || existing.access_mode === 'discord') && cfg.discordBotToken && cfg.discordGuildId && targetProfile.discord_id) {
         const settings = await getAdminSettings();
         const liveTarget = await fetchDiscordMember(targetProfile.discord_id, settings.roleMap);
