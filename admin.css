@@ -119,3 +119,24 @@
 .docs-table-wrap{max-height:68vh}
 @media(max-width:900px){.docs-heading-actions{flex-wrap:wrap;justify-content:flex-end}.docs-footer{align-items:flex-start;flex-direction:column}.docs-footer>div{width:100%;flex-wrap:wrap}.docs-footer button{flex:1}}
 @media(max-width:620px){.docs-heading-actions{width:100%;justify-content:stretch}.docs-heading-actions button{flex:1}.docs-toolbar{align-items:stretch;flex-direction:column}.docs-toolbar .search-box{width:100%}.docs-banner{align-items:flex-start;flex-wrap:wrap}.docs-banner .sync-state{margin-left:51px}.docs-table-note{align-items:flex-start}.docs-footer>div{flex-direction:column;align-items:stretch}.docs-footer button{width:100%}}
+
+
+/* Document Staff — readable table scale */
+.docs-table{min-width:1480px}
+.docs-table th{font-size:10px;letter-spacing:.75px;padding:14px 12px}
+.docs-table td{padding:15px 12px}
+.docs-member-cell{gap:12px;min-width:245px}
+.docs-member-copy{gap:6px}
+.docs-member-copy b{font-size:13px;max-width:220px;line-height:1.35}
+.docs-member-copy small{font-size:10px}
+.docs-name-input{width:195px;height:32px;padding:0 9px;font-size:11px}
+.docs-input{height:40px;padding:0 10px;font-size:12px;min-width:100px}
+.docs-category-input{min-width:145px}
+.docs-ticket-input{width:90px;min-width:90px}
+.docs-recommendation{min-width:155px}
+.docs-date-input{min-width:155px}
+.docs-days{padding:8px 11px;font-size:10px}
+.docs-grade-warning{max-width:190px;font-size:9px}
+.docs-table-note{font-size:11px;padding:13px 20px}
+.docs-footer{font-size:10px;padding:16px 20px}
+@media(max-width:620px){.docs-member-copy b{font-size:12px}.docs-name-input{font-size:10px}}

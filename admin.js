@@ -82,6 +82,39 @@
     return settingsData?.grades?.find(grade => grade.key === key)?.rank || 0;
   }
 
+  // Ordinea oficială a documentului: de la cel mai mic grad la cel mai mare.
+  // Este definită explicit aici pentru ca exportul să nu depindă de ordinea
+  // în care Discord, Supabase sau API-ul livrează membrii.
+  const STAFF_DOCUMENT_GRADE_ORDER = [
+    'staff_member',
+    'helper_in_teste',
+    'helper_avansat',
+    'moderator',
+    'administrator',
+    'head_of_staff',
+    'owner_staff',
+    'manager_staff',
+    'technical_support',
+    'coordonator_staff',
+    'coordinator_server',
+    'co_fondator',
+    'fondator',
+    'fondator_comunitate'
+  ];
+  const STAFF_DOCUMENT_GRADE_INDEX = new Map(STAFF_DOCUMENT_GRADE_ORDER.map((key, index) => [key, index]));
+
+  function staffDocumentGradeIndex(member) {
+    const key = String(member?.grade || member?.gradeKey || member?.member?.grade || '').trim();
+    if (STAFF_DOCUMENT_GRADE_INDEX.has(key)) return STAFF_DOCUMENT_GRADE_INDEX.get(key);
+    // Grade-urile necunoscute sunt afișate la final, fără să se amestece cu ierarhia validă.
+    return STAFF_DOCUMENT_GRADE_ORDER.length + (Number(member?.gradeRank) > 0 ? Number(member.gradeRank) : 9999);
+  }
+
+  function compareStaffDocumentMembers(a, b) {
+    return staffDocumentGradeIndex(a) - staffDocumentGradeIndex(b)
+      || String(a?.username || a?.member?.username || '').localeCompare(String(b?.username || b?.member?.username || ''), 'ro');
+  }
+
   function gradeName(key) {
     return settingsData?.grades?.find(grade => grade.key === key)?.label || me?.access?.gradeLabel || 'Fără acces';
   }
@@ -327,7 +360,7 @@
     if (!host) return;
     const term = ($('#staffDocsSearch')?.value || '').trim().toLocaleLowerCase('ro');
     const rows = staffDocItems.filter(row => row.role === 'staff' || row.role === 'conducere')
-      .sort((a, b) => (a.gradeRank - b.gradeRank) || String(a.username || '').localeCompare(String(b.username || ''), 'ro'))
+      .sort(compareStaffDocumentMembers)
       .filter(row => `${row.username} ${row.discordId || ''} ${row.gradeLabel || ''}`.toLocaleLowerCase('ro').includes(term));
 
     if (!rows.length) {
@@ -420,7 +453,7 @@
     const staffById = new Map(staffDocItems.map(row => [String(row.discordId), row]));
     const ordered = items.map(item => ({ ...item, member: staffById.get(String(item.discordId)) }))
       .filter(item => item.member)
-      .sort((a, b) => (a.member.gradeRank - b.member.gradeRank) || String(a.member.username || '').localeCompare(String(b.member.username || ''), 'ro'));
+      .sort((a, b) => compareStaffDocumentMembers(a.member, b.member));
     const todayLabel = new Intl.DateTimeFormat('ro-RO', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date());
     const rows = ordered.map((item, index) => {
       const member = item.member;
@@ -428,7 +461,28 @@
       const recommendation = recommendationLabel(item.recommendation);
       return `<tr><td>${index + 1}</td><td>${wordEscape(member.gradeLabel || '—')}</td><td>${wordEscape(item.nameOverride || member.username || '—')}</td><td>${wordEscape(item.discordId)}</td><td>${wordEscape(item.category || '—')}</td><td>${item.ticketCount === null || item.ticketCount === undefined || item.ticketCount === '' ? '—' : Number(item.ticketCount)}</td><td>${wordEscape(recommendation)}</td><td>${wordEscape(item.gradeSince || '—')}</td><td>${days === null ? '—' : days}</td></tr>`;
     }).join('');
-    const docHtml = `<!doctype html><html><head><meta charset="utf-8"><title>FairPlay · Document Staff</title><style>body{font-family:Arial,sans-serif;color:#172a2a;margin:32px}h1{color:#073a3a;margin:0 0 6px;font-size:26px}p{color:#607676;margin:4px 0 18px;font-size:12px}.meta{display:flex;justify-content:space-between;border-top:3px solid #00a99b;border-bottom:1px solid #b7c8c6;padding:10px 0;margin:16px 0}table{width:100%;border-collapse:collapse;font-size:10px}th{background:#0b3738;color:#fff;text-align:left;padding:9px 7px}td{padding:8px 7px;border-bottom:1px solid #d6e1df;vertical-align:top}tr:nth-child(even){background:#f3f8f7}.foot{margin-top:22px;border-top:1px solid #ccd8d6;padding-top:10px;color:#6b7b7a;font-size:10px}@media print{body{margin:14mm}thead{display:table-header-group}tr{page-break-inside:avoid}}</style></head><body><h1>FAIRPLAY · DOCUMENT STAFF</h1><p>Registrul intern de evaluare a echipei · ordonat de la cel mai mic grad la cel mai mare</p><div class="meta"><span>Generat: ${todayLabel}</span><span>Total membri: ${ordered.length}</span></div><table><thead><tr><th>Nr.</th><th>Grad actual</th><th>Nume</th><th>Discord ID</th><th>Categorie</th><th>Tickete</th><th>Recomandare</th><th>Data în grad</th><th>Zile în grad</th></tr></thead><tbody>${rows}</tbody></table><div class="foot">Document intern FairPlay România Roleplay · Date editate și aprobate de Conducere.</div></body></html>`;
+    const docHtml = `<!doctype html><html><head><meta charset="utf-8"><title>FairPlay · Document Staff</title><style>
+      @page{size:A4 landscape;margin:12mm}
+      body{font-family:Arial,Helvetica,sans-serif;color:#172a2a;margin:24px;font-size:12pt;line-height:1.35}
+      h1{color:#073a3a;margin:0 0 7px;font-size:25pt;letter-spacing:.3px}
+      p{color:#607676;margin:4px 0 18px;font-size:11pt}
+      .meta{display:flex;justify-content:space-between;border-top:4px solid #00a99b;border-bottom:1px solid #b7c8c6;padding:11px 0;margin:16px 0 18px;font-size:11pt;font-weight:700}
+      table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11pt}
+      th{background:#0b3738;color:#fff;text-align:left;padding:10px 7px;font-size:9.5pt;line-height:1.2;overflow-wrap:anywhere}
+      td{padding:10px 7px;border-bottom:1px solid #d6e1df;vertical-align:middle;font-size:10.5pt;line-height:1.3;overflow-wrap:anywhere}
+      th:nth-child(1),td:nth-child(1){width:4%;text-align:center}
+      th:nth-child(2),td:nth-child(2){width:15%;font-weight:700}
+      th:nth-child(3),td:nth-child(3){width:13%}
+      th:nth-child(4),td:nth-child(4){width:13%;font-family:Consolas,monospace;font-size:9.5pt}
+      th:nth-child(5),td:nth-child(5){width:10%}
+      th:nth-child(6),td:nth-child(6){width:6%;text-align:center}
+      th:nth-child(7),td:nth-child(7){width:12%;font-weight:700}
+      th:nth-child(8),td:nth-child(8){width:10%}
+      th:nth-child(9),td:nth-child(9){width:7%;text-align:center;font-weight:700}
+      tr:nth-child(even){background:#f1f7f6}
+      .foot{margin-top:22px;border-top:1px solid #ccd8d6;padding-top:11px;color:#6b7b7a;font-size:10pt}
+      @media print{body{margin:0}thead{display:table-header-group}tr{page-break-inside:avoid}}
+    </style></head><body><h1>FAIRPLAY · DOCUMENT STAFF</h1><p>Registrul intern de evaluare a echipei · ierarhie oficială, de la cel mai mic grad la cel mai mare</p><div class="meta"><span>Generat: ${todayLabel}</span><span>Total membri: ${ordered.length}</span><span>Ordine: Staff → Conducere</span></div><table><thead><tr><th>Nr.</th><th>Grad actual</th><th>Nume</th><th>Discord ID</th><th>Categorie</th><th>Tickete</th><th>Recomandare</th><th>Data în grad</th><th>Zile în grad</th></tr></thead><tbody>${rows}</tbody></table><div class="foot">Document intern FairPlay România Roleplay · Date editate și aprobate de Conducere.</div></body></html>`;
     const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
