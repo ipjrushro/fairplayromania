@@ -1,167 +1,980 @@
-<!doctype html>
-<html lang="ro">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#050b0d">
-  <meta name="description" content="FairPlay Control Center — panou administrativ privat pentru Staff și Conducere.">
-  <meta name="robots" content="noindex, nofollow">
-  <title>Control Center — FairPlay</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin.css?v=20261201-2">
-</head>
-<body class="admin-body">
-  <div class="admin-backdrop" aria-hidden="true"><span class="admin-orb orb-one"></span><span class="admin-orb orb-two"></span><span class="admin-grid"></span></div>
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
 
-  <div class="gate-screen" id="adminLoading">
-    <div class="gate-logo">FP</div>
-    <div class="gate-spinner"></div>
-    <strong>Se verifică accesul</strong>
-    <span>FAIRPLAY CONTROL CENTER</span>
-  </div>
+const root = __dirname;
+const types = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon'
+};
 
-  <section class="gate-card" id="adminAuth" hidden>
-    <a class="gate-brand" href="/"><span class="gate-logo">FP</span><span>FAIRPLAY <small>CONTROL CENTER</small></span></a>
-    <div class="gate-icon">⌑</div>
-    <span class="eyebrow">ZONĂ PRIVATĂ</span>
-    <h1>Accesul începe<br><em>cu identitatea ta.</em></h1>
-    <p>Autentifică-te prin Discord. Accesul la panou este acordat automat pe baza rolurilor configurate sau de către Conducere.</p>
-    <button class="primary-button full" id="loginDiscord"><span>◉</span> Continuă cu Discord</button>
-    <a class="back-link" href="/">← Înapoi pe site</a>
-    <div class="gate-foot"><span class="status-pulse"></span> CONEXIUNE SECURIZATĂ · FAIRPLAY ROMANIA</div>
-  </section>
+// Ierarhia FairPlay, în ordinea comunicată de conducere.
+// Primele 9 grade sunt Staff; Coordonator Staff și toate gradele deasupra sunt Conducere.
+const STAFF_GRADES = [
+  { key: 'staff_member', label: 'Staff Member', group: 'staff', rank: 10, defaultRoleId: '1576607753361690754' },
+  { key: 'helper_in_teste', label: 'Helper în Teste', group: 'staff', rank: 20, defaultRoleId: '1292570139547406364' },
+  { key: 'helper_avansat', label: 'Helper Avansat', group: 'staff', rank: 30, defaultRoleId: '1575623118037196951' },
+  { key: 'moderator', label: 'Moderator', group: 'staff', rank: 40, defaultRoleId: '1292570139547406363' },
+  { key: 'administrator', label: 'Administrator', group: 'staff', rank: 50, defaultRoleId: '1576699537052016760' },
+  { key: 'head_of_staff', label: 'Head of Staff', group: 'staff', rank: 60, defaultRoleId: '1292570139547406362' },
+  { key: 'owner_staff', label: 'Owner', group: 'staff', rank: 70, defaultRoleId: '1576174783849046127' },
+  { key: 'manager_staff', label: 'Manager Staff', group: 'staff', rank: 80, defaultRoleId: '1576174951671664722' },
+  { key: 'technical_support', label: 'Technical Support', group: 'staff', rank: 90, defaultRoleId: '1576174427761156188' },
+  { key: 'coordonator_staff', label: 'Coordonator Staff', group: 'conducere', rank: 100, defaultRoleId: '1574540967145635861' },
+  { key: 'coordinator_server', label: 'Coordinator Server', group: 'conducere', rank: 110, defaultRoleId: '1292570139555922077' },
+  { key: 'co_fondator', label: 'Co-Fondator', group: 'conducere', rank: 120, defaultRoleId: '1292570139547406361' },
+  { key: 'fondator', label: 'Fondator', group: 'conducere', rank: 130, defaultRoleId: '1576698629589049384' },
+  { key: 'fondator_comunitate', label: 'Fondator Comunitate', group: 'conducere', rank: 140, defaultRoleId: '1292570139547406358' }
+];
+const GRADE_BY_KEY = new Map(STAFF_GRADES.map(grade => [grade.key, grade]));
+const DEFAULT_GRADE_ROLE_MAP = Object.fromEntries(STAFF_GRADES.map(grade => [grade.key, grade.defaultRoleId]));
+const ROLE_RANK = { none: 0, staff: 1, conducere: 2, owner: 3 };
+// ID-urile de bootstrap acordă acces de recuperare la nivelul Coordonator Staff,
+// fără să afișeze artificial gradul Fondator Comunitate.
+const BOOTSTRAP_GRADE = 'coordonator_staff';
+const ACCESS_MODES = new Set(['discord', 'site', 'disabled']);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-  <section class="gate-card gate-denied" id="adminDenied" hidden>
-    <a class="gate-brand" href="/"><span class="gate-logo">FP</span><span>FAIRPLAY <small>CONTROL CENTER</small></span></a>
-    <div class="denied-mark">!</div>
-    <span class="eyebrow">ACCES RESTRICȚIONAT</span>
-    <h1>Nu ai acces<br><em>la Control Center.</em></h1>
-    <p id="deniedMessage">Contul tău nu are un rol administrativ activ.</p>
-    <div class="denied-user" id="deniedUser"></div>
-    <button class="secondary-button full" id="deniedSignOut">Deconectare</button>
-    <a class="back-link" href="/">← Înapoi pe site</a>
-  </section>
+function sendJson(res, status, payload) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  res.end(JSON.stringify(payload));
+}
 
-  <div class="admin-layout" id="adminApp" hidden>
-    <aside class="admin-sidebar" id="adminSidebar">
-      <a class="sidebar-brand" href="/"><span class="brand-emblem">FP</span><span>FAIRPLAY<small>CONTROL CENTER</small></span></a>
-      <div class="sidebar-label">WORKSPACE</div>
-      <nav class="admin-nav" aria-label="Navigare administrare">
-        <button class="nav-item active" data-view="overview"><span class="nav-ico">◈</span> Overview</button>
-        <button class="nav-item" data-view="staff" id="staffNav" hidden><span class="nav-ico">♙</span> Management Staff <span class="nav-count" id="staffNavCount">0</span></button>
-        <button class="nav-item" data-view="applications" id="applicationsNav" hidden><span class="nav-ico">✉</span> Aplicații Staff <span class="nav-count" id="applicationsNavCount">0</span></button>
-        <button class="nav-item" data-view="settings" id="settingsNav" hidden><span class="nav-ico">⚙</span> Roluri & permisiuni</button>
-        <button class="nav-item" data-view="activity"><span class="nav-ico">◷</span> Activitate</button>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="sidebar-status"><span class="status-pulse"></span><span><b>SISTEM ONLINE</b><small>CONTROL CENTER V1.0</small></span></div>
-        <a href="/" class="sidebar-home">↖ <span>Înapoi la site</span></a>
-      </div>
-    </aside>
+function getConfig() {
+  return {
+    supabaseUrl: (process.env.SUPABASE_URL || '').replace(/\/$/, ''),
+    anonKey: process.env.SUPABASE_ANON_KEY || '',
+    serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+    discordBotToken: process.env.DISCORD_BOT_TOKEN || '',
+    discordGuildId: process.env.DISCORD_GUILD_ID || '',
+    // Opțional, doar ca acces de recuperare. Nu este necesar în configurarea normală.
+    bootstrapIds: (process.env.FAIRPLAY_BOOTSTRAP_DISCORD_IDS || '').split(',').map(x => x.trim()).filter(Boolean)
+  };
+}
 
-    <main class="admin-main">
-      <header class="admin-topbar">
-        <button class="mobile-menu" id="adminMenuToggle" aria-label="Deschide navigarea">☰</button>
-        <div class="breadcrumb"><span>FAIRPLAY</span><b>/</b><strong id="breadcrumbCurrent">OVERVIEW</strong></div>
-        <div class="topbar-right">
-          <span class="topbar-secure"><i></i> SECURE SESSION</span>
-          <button class="profile-chip" id="profileButton" type="button"><span class="profile-avatar" id="profileAvatar">F</span><span class="profile-copy"><b id="profileName">Membru FairPlay</b><small id="profileRole">STAFF</small></span><span class="profile-chevron">⌄</span></button>
-          <div class="profile-menu" id="profileMenu" hidden><button type="button" id="signOut">Deconectare</button></div>
-        </div>
-      </header>
+function normalizeGradeRoleMap(input) {
+  const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const result = {};
+  for (const grade of STAFF_GRADES) {
+    const value = String(source[grade.key] || '').trim();
+    result[grade.key] = /^\d{5,30}$/.test(value) ? value : '';
+  }
+  return result;
+}
 
-      <div class="admin-content">
-        <section class="view-section active" id="view-overview">
-          <div class="page-heading">
-            <div><span class="eyebrow">FAIRPLAY ADMINISTRATION / OVERVIEW</span><h1>Bine ai revenit<span class="heading-dot">.</span></h1><p>Un singur loc pentru controlul și activitatea echipei FairPlay.</p></div>
-            <div class="heading-date"><span class="date-icon">◷</span><span><b id="todayDate">—</b><small>LOCAL CONTROL CENTER</small></span></div>
-          </div>
+function defaultGradeRoleMap() {
+  return { ...DEFAULT_GRADE_ROLE_MAP };
+}
 
-          <div class="welcome-panel">
-            <div class="welcome-copy"><span class="welcome-kicker"><i></i> CONTROL CENTER ACTIV</span><h2>Respectă standardul.<br><em>Condu prin exemplu.</em></h2><p>Accesul tău este verificat la fiecare sesiune. Acțiunile administrative sunt înregistrate în jurnalul FairPlay.</p></div>
-            <div class="welcome-art"><div class="art-ring ring-a"></div><div class="art-ring ring-b"></div><div class="art-core">FP</div><span class="art-tag">EST. FAIRPLAY</span></div>
-          </div>
+async function getAdminSettings() {
+  try {
+    const rows = await supabaseRest('fairplay_admin_settings', 'select=id,discord_role_map,updated_at,updated_by&id=eq.1&limit=1');
+    if (rows?.[0]) return { roleMap: normalizeGradeRoleMap(rows[0].discord_role_map), updatedAt: rows[0].updated_at || null };
+  } catch (error) {
+    console.error('Nu am putut citi setările FairPlay; folosesc maparea inițială:', error.message);
+  }
+  return { roleMap: defaultGradeRoleMap(), updatedAt: null };
+}
 
-          <div class="stats-grid" id="managerStats" hidden>
-            <article class="stat-card"><span class="stat-icon">♙</span><small>MEMBRI CU ACCES</small><b id="statTotal">—</b><span>Conturi înregistrate pe site</span></article>
-            <article class="stat-card"><span class="stat-icon">⌑</span><small>STAFF</small><b id="statStaff">—</b><span>Acces operațional</span></article>
-            <article class="stat-card"><span class="stat-icon">♛</span><small>CONDUCERE</small><b id="statLeaders">—</b><span>Acces de administrare</span></article>
-            <article class="stat-card"><span class="stat-icon">◉</span><small>DISCORD LINKED</small><b id="statDiscord">—</b><span>Profiluri conectate</span></article>
-          </div>
+function getGrade(key) {
+  return GRADE_BY_KEY.get(String(key || '')) || null;
+}
 
-          <div class="overview-grid">
-            <article class="surface-card access-card">
-              <div class="card-head"><div><span class="eyebrow">IDENTITATE & PERMISIUNI</span><h3>Profil administrativ</h3></div><span class="live-tag"><i></i> ACTIV</span></div>
-              <div class="identity-row"><span class="identity-avatar" id="identityAvatar">F</span><div><b id="identityName">Membru FairPlay</b><small id="identityDiscord">Discord ID neverificat</small></div><span class="role-pill" id="identityRole">STAFF</span></div>
-              <div class="access-details"><div><span>Sursa accesului</span><b id="accessSource">Discord</b></div><div><span>Verificare Discord</span><b id="discordStatus">În așteptare</b></div><div><span>Permisiuni</span><b id="permissionSummary">Acces operațional</b></div></div>
-            </article>
-            <article class="surface-card quick-card">
-              <div class="card-head"><div><span class="eyebrow">SHORTCUTS</span><h3>Acțiuni rapide</h3></div><span class="shortcut-mark">↗</span></div>
-              <button class="quick-action" data-open-view="activity"><span>◷</span><span><b>Vezi activitatea</b><small>Ultimele acțiuni din panou</small></span><i>→</i></button>
-              <button class="quick-action" data-open-view="staff" id="quickStaff" hidden><span>♙</span><span><b>Gestionează Staff-ul</b><small>Grade, acces și sincronizare</small></span><i>→</i></button>
-              <button class="quick-action" data-open-view="applications" id="quickApplications" hidden><span>✉</span><span><b>Aplicații Staff</b><small>Analizează cererile de recrutare</small></span><i>→</i></button>
-              <button class="quick-action" data-open-view="settings" id="quickSettings" hidden><span>⚙</span><span><b>Roluri & permisiuni</b><small>Configurează cele 14 grade Discord</small></span><i>→</i></button>
-              <a class="quick-action" href="/regulament.html"><span>▤</span><span><b>Regulament</b><small>Consultă regulile comunității</small></span><i>↗</i></a>
-            </article>
-          </div>
-          <article class="surface-card recent-card"><div class="card-head"><div><span class="eyebrow">LIVE LOG</span><h3>Activitate recentă</h3></div><button class="text-button" data-open-view="activity">Vezi tot <b>→</b></button></div><div id="recentActivity" class="activity-list"><div class="empty-state">Se încarcă activitatea…</div></div></article>
-        </section>
+function gradeForLegacyRole(role) {
+  if (role === 'staff') return 'staff_member';
+  if (role === 'conducere') return 'coordonator_staff';
+  if (role === 'owner') return 'fondator_comunitate';
+  return null;
+}
 
-        <section class="view-section" id="view-staff">
-          <div class="page-heading compact-heading"><div><span class="eyebrow">PEOPLE / ACCESS CONTROL</span><h1>Management <em>Staff.</em></h1><p>Administrează accesul echipei și modul în care sunt obținute permisiunile.</p></div><button class="primary-button" id="syncDiscord"><span>⟳</span> Sincronizează Discord</button></div>
-          <div class="sync-banner" id="syncBanner"><span class="sync-symbol">◉</span><div><b>Sincronizare Discord</b><small>Rolurile mapate din server sunt verificate prin bot și stocate ca ultima stare cunoscută. Override-urile setate din site au prioritate.</small></div><span class="sync-state" id="syncState">PREGĂTIT</span></div>
-          <div class="stats-grid staff-stats"><article class="stat-card"><small>MEMBRI LISTAȚI</small><b id="staffTotal">—</b><span>Profiluri FairPlay</span></article><article class="stat-card"><small>STAFF ACTIV</small><b id="staffCount">—</b><span>Acces Staff</span></article><article class="stat-card"><small>CONDUCERE</small><b id="leadCount">—</b><span>Acces de conducere</span></article><article class="stat-card"><small>CONTURI DISCORD</small><b id="linkedCount">—</b><span>Identități conectate</span></article></div>
-          <article class="surface-card roster-card">
-            <div class="roster-toolbar"><div><span class="eyebrow">MEMBERS DIRECTORY</span><h3>Directorul echipei</h3></div><label class="search-box"><span>⌕</span><input id="staffSearch" type="search" placeholder="Caută după nume sau Discord ID..."></label></div>
-            <div class="table-wrap"><table class="staff-table"><thead><tr><th>MEMBRU</th><th>GRAD EFECTIV</th><th>SURSĂ ACCES</th><th>MOD DE ACCES</th><th>ACȚIUNI</th></tr></thead><tbody id="staffRows"><tr><td colspan="5" class="empty-state">Se încarcă membrii…</td></tr></tbody></table></div>
-            <div class="table-foot" id="staffFoot">Afișare profiluri autentificate pe site.</div>
-          </article>
-          <p class="permission-note"><b>Notă:</b> pentru a acorda acces unui membru, acesta trebuie să se autentifice o dată pe site prin Discord. Apoi apare în directorul echipei.</p>
-        </section>
+function categoryForGrade(key) {
+  return getGrade(key)?.group || 'none';
+}
 
-        <section class="view-section" id="view-applications">
-          <div class="page-heading compact-heading"><div><span class="eyebrow">PEOPLE / RECRUITMENT</span><h1>Aplicații <em>Staff.</em></h1><p>Analizează solicitările trimise prin pagina publică de recrutare.</p></div><button class="secondary-button" id="refreshApplications">↻ Reîmprospătează</button></div>
-          <div class="stats-grid staff-stats application-stats">
-            <article class="stat-card"><small>TOTAL CERERI</small><b id="applicationsTotal">—</b><span>Toate aplicațiile înregistrate</span></article>
-            <article class="stat-card"><small>ÎN AȘTEPTARE</small><b id="applicationsPending">—</b><span>Necesită evaluare</span></article>
-            <article class="stat-card"><small>ACCEPTATE</small><b id="applicationsApproved">—</b><span>Admise în echipă</span></article>
-            <article class="stat-card"><small>RESPINSE</small><b id="applicationsRejected">—</b><span>Cereri soluționate</span></article>
-          </div>
-          <article class="surface-card applications-card">
-            <div class="roster-toolbar"><div><span class="eyebrow">APPLICATION INBOX</span><h3>Cererile comunității</h3></div><label class="search-box"><span>⌕</span><input id="applicationsSearch" type="search" placeholder="Caută nume, tip sau Discord ID..."></label></div>
-            <div class="application-filter-row"><span id="applicationsFoot">Aplicații trimise prin /aplica.</span><select id="applicationFilter" class="mode-select"><option value="all">Toate statusurile</option><option value="pending">În așteptare</option><option value="approved">Acceptate</option><option value="rejected">Respinse</option></select></div>
-            <div id="applicationsList" class="applications-list"><div class="empty-state">Se încarcă aplicațiile…</div></div>
-          </article>
-          <p class="permission-note"><b>Notă:</b> acceptarea unei aplicații Helper acordă gradul Helper în Teste. Acceptarea unei cereri de Reintrare restaurează gradul Staff selectat de candidat; verifică dovezile înainte să iei o decizie.</p>
-        </section>
+function rankForGrade(key) {
+  return getGrade(key)?.rank || 0;
+}
 
-        <section class="view-section" id="view-settings">
-          <div class="page-heading compact-heading"><div><span class="eyebrow">ACCESS CONTROL / DISCORD ROLE MAP</span><h1>Roluri & <em>permisiuni.</em></h1><p>Configurează direct aici ID-urile rolurilor Discord și ierarhia FairPlay.</p></div><div class="settings-status"><span class="status-pulse"></span><b id="roleBotStatus">VERIFICARE BOT</b></div></div>
-          <div class="sync-banner settings-info"><span class="sync-symbol">⌘</span><div><b>Sincronizare mixtă Discord + Site</b><small>Maparea rolurilor este salvată în Supabase și administrată din acest panou. Tokenul botului și cheile private rămân în Render. Conducerea începe de la Coordonator Staff în sus.</small></div><span class="sync-state" id="roleSettingsCount">—</span></div>
-          <article class="surface-card role-settings-card">
-            <div class="roster-toolbar"><div><span class="eyebrow">FAIRPLAY RANK STRUCTURE</span><h3>Ierarhia oficială</h3><p class="settings-subcopy" id="roleSettingsUpdated">Maparea inițială FairPlay</p></div><span class="audit-lock">ID-URI ROL DISCORD</span></div>
-            <div class="table-wrap"><table class="staff-table role-map-table"><thead><tr><th>GRAD</th><th>CHEIE INTERNĂ</th><th>ID ROL DISCORD</th></tr></thead><tbody id="roleMapRows"><tr><td colspan="3" class="empty-state">Se încarcă gradele…</td></tr></tbody></table></div>
-            <div class="role-settings-footer"><span>Fiecare ID trebuie să fie unic. Lasă gol un câmp doar dacă nu dorești sincronizarea acelui grad.</span><button class="primary-button" id="saveRoleMap">Salvează maparea</button></div>
-          </article>
-          <p class="permission-note"><b>Important:</b> schimbările se salvează în baza de date și se aplică la următoarea verificare Discord. După modificarea ID-urilor, intră la Management Staff și apasă „Sincronizează Discord”.</p>
-        </section>
+function gradeLabel(key) {
+  return getGrade(key)?.label || 'Fără acces';
+}
 
-        <section class="view-section" id="view-activity">
-          <div class="page-heading compact-heading"><div><span class="eyebrow">AUDIT / HISTORY</span><h1>Jurnal de <em>activitate.</em></h1><p>Acțiunile administrative sunt păstrate pentru transparență și verificare.</p></div><button class="secondary-button" id="refreshActivity">↻ Reîmprospătează</button></div>
-          <article class="surface-card activity-panel"><div class="card-head"><div><span class="eyebrow">AUDIT TRAIL</span><h3>Ultimele acțiuni</h3></div><span class="audit-lock">⌑ LOG PROTEJAT</span></div><div id="activityRows" class="activity-list"><div class="empty-state">Se încarcă jurnalul…</div></div></article>
-          <p class="permission-note">Membrii Staff își pot consulta propriile acțiuni. Conducerea poate consulta jurnalul administrativ complet.</p>
-        </section>
+function getBearer(req) {
+  const value = req.headers.authorization || '';
+  const match = value.match(/^Bearer\s+(.+)$/i);
+  return match ? match[1] : '';
+}
 
-        <footer class="admin-footer"><span>© 2026 FAIRPLAY ROMANIA ROLEPLAY</span><span>BUILT FOR THE TEAM <b>✦</b></span></footer>
-      </div>
-    </main>
-  </div>
-  <div class="toast" id="adminToast" role="status" aria-live="polite"></div>
+async function readJsonBody(req, maxBytes = 30_000) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', chunk => {
+      body += chunk;
+      if (Buffer.byteLength(body) > maxBytes) {
+        reject(new Error('Cererea este prea mare.'));
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      if (!body) return resolve({});
+      try { resolve(JSON.parse(body)); }
+      catch { reject(new Error('Corpul cererii nu este JSON valid.')); }
+    });
+    req.on('error', reject);
+  });
+}
 
-  <script src="/config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/admin.js?v=20261201-2"></script>
-</body>
-</html>
+async function supabaseRest(table, query = '', options = {}) {
+  const cfg = getConfig();
+  if (!cfg.supabaseUrl || !cfg.serviceKey) throw new Error('Lipsește SUPABASE_URL sau SUPABASE_SERVICE_ROLE_KEY în hosting.');
+  const url = `${cfg.supabaseUrl}/rest/v1/${table}${query ? `?${query}` : ''}`;
+  const headers = {
+    apikey: cfg.serviceKey,
+    Authorization: `Bearer ${cfg.serviceKey}`,
+    Accept: 'application/json'
+  };
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.prefer) headers.Prefer = options.prefer;
+  const response = await fetch(url, {
+    method: options.method || 'GET', headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body)
+  });
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!response.ok) {
+    const message = data?.message || data?.hint || data?.details || `Supabase REST a răspuns cu ${response.status}.`;
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+async function verifyUser(req) {
+  const cfg = getConfig();
+  const token = getBearer(req);
+  if (!token) return { error: 'Trebuie să te autentifici cu Discord.', status: 401 };
+  if (!cfg.supabaseUrl || !cfg.anonKey) return { error: 'Autentificarea Supabase nu este configurată pe server.', status: 503 };
+  const response = await fetch(`${cfg.supabaseUrl}/auth/v1/user`, {
+    headers: { apikey: cfg.anonKey, Authorization: `Bearer ${token}` }
+  });
+  if (!response.ok) return { error: 'Sesiunea nu este validă. Reconectează-te cu Discord.', status: 401 };
+  const user = await response.json();
+  if (!user?.id) return { error: 'Nu am putut identifica utilizatorul autentificat.', status: 401 };
+  return { user, token };
+}
+
+function getDiscordId(user, profile) {
+  const identity = Array.isArray(user.identities)
+    ? user.identities.find(item => item.provider === 'discord')
+    : null;
+  const identityData = identity?.identity_data || {};
+  return String(identityData.sub || identityData.id || profile?.discord_id || identity?.id || '').trim() || null;
+}
+
+async function getProfile(userId) {
+  const rows = await supabaseRest('profiles', `select=id,username,avatar_url,discord_id&id=eq.${encodeURIComponent(userId)}&limit=1`);
+  return rows?.[0] || null;
+}
+
+async function getSiteAccess(userId) {
+  const rows = await supabaseRest('staff_access', `select=user_id,access_mode,site_role,site_grade,note,updated_at,updated_by&user_id=eq.${encodeURIComponent(userId)}&limit=1`);
+  return rows?.[0] || null;
+}
+
+async function fetchDiscordMember(discordId, gradeRoleMap) {
+  const cfg = getConfig();
+  if (!cfg.discordBotToken || !cfg.discordGuildId) {
+    return { configured: false, inGuild: false, roles: [], mappedRole: null, mappedGrade: null, error: 'Sincronizarea Discord nu este configurată în hosting.' };
+  }
+  if (!discordId) return { configured: true, inGuild: false, roles: [], mappedRole: null, mappedGrade: null, error: 'Contul nu are un ID Discord verificabil.' };
+  const response = await fetch(`https://discord.com/api/v10/guilds/${encodeURIComponent(cfg.discordGuildId)}/members/${encodeURIComponent(discordId)}`, {
+    headers: { Authorization: `Bot ${cfg.discordBotToken}` }
+  });
+  if (response.status === 404) return { configured: true, inGuild: false, roles: [], mappedRole: null, mappedGrade: null, error: null };
+  if (response.status === 401 || response.status === 403) {
+    return { configured: true, inGuild: false, roles: [], mappedRole: null, mappedGrade: null, error: 'Botul Discord nu are acces la lista membrilor serverului.' };
+  }
+  if (!response.ok) {
+    return { configured: true, inGuild: false, roles: [], mappedRole: null, mappedGrade: null, error: `Discord API a răspuns cu ${response.status}.` };
+  }
+  const member = await response.json();
+  const roles = Array.isArray(member.roles) ? member.roles.map(String) : [];
+  const reverseMap = new Map(Object.entries(normalizeGradeRoleMap(gradeRoleMap)).filter(([, id]) => id).map(([gradeKey, id]) => [id, gradeKey]));
+  const mappedGrade = roles.map(id => reverseMap.get(id)).filter(Boolean).sort((a, b) => rankForGrade(b) - rankForGrade(a))[0] || null;
+  return { configured: true, inGuild: true, roles, mappedGrade, mappedRole: categoryForGrade(mappedGrade), error: null };
+}
+
+async function saveDiscordSync(userId, discordId, member) {
+  if (!member.configured || member.error || !discordId) return;
+  await supabaseRest('discord_role_sync', 'on_conflict=user_id', {
+    method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+    body: {
+      user_id: userId, discord_id: discordId, discord_roles: member.roles,
+      mapped_role: member.mappedRole, mapped_grade: member.mappedGrade,
+      in_guild: member.inGuild, synced_at: new Date().toISOString(), last_error: null
+    }
+  });
+}
+
+
+// Importă lista completă a membrilor serverului prin endpoint-ul paginat Discord.
+// Endpoint-ul cere privilegiul GUILD_MEMBERS activat în Developer Portal.
+async function discordApiGet(url) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const response = await fetch(url, {
+      headers: { Authorization: `Bot ${getConfig().discordBotToken}` }
+    });
+    if (response.status !== 429) return response;
+    const body = await response.json().catch(() => ({}));
+    const retrySeconds = Number(body.retry_after || response.headers.get('retry-after') || 1);
+    await new Promise(resolve => setTimeout(resolve, Math.min(10000, Math.max(250, retrySeconds * 1000))));
+  }
+  throw new Error('Discord limitează temporar sincronizarea. Încearcă din nou peste câteva secunde.');
+}
+
+function mapDiscordMember(member, gradeRoleMap) {
+  const user = member?.user || {};
+  const roles = Array.isArray(member?.roles) ? member.roles.map(String) : [];
+  const reverseMap = new Map(
+    Object.entries(normalizeGradeRoleMap(gradeRoleMap))
+      .filter(([, id]) => id)
+      .map(([gradeKey, id]) => [id, gradeKey])
+  );
+  const mappedGrade = roles
+    .map(id => reverseMap.get(id))
+    .filter(Boolean)
+    .sort((a, b) => rankForGrade(b) - rankForGrade(a))[0] || null;
+  const avatarUrl = user.id && user.avatar
+    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.webp?size=128`
+    : null;
+  const username = String(user.username || 'Membru Discord').slice(0, 100);
+  const displayName = String(member.nick || user.global_name || user.username || 'Membru Discord').slice(0, 100);
+  return {
+    configured: true,
+    inGuild: true,
+    roles,
+    mappedGrade,
+    mappedRole: categoryForGrade(mappedGrade),
+    error: null,
+    discordId: String(user.id || ''),
+    username,
+    displayName,
+    avatarUrl,
+    joinedAt: member.joined_at || null
+  };
+}
+
+async function fetchAllDiscordGuildMembers(gradeRoleMap) {
+  const cfg = getConfig();
+  if (!cfg.discordBotToken || !cfg.discordGuildId) {
+    throw new Error('Lipsește DISCORD_BOT_TOKEN sau DISCORD_GUILD_ID din Environment-ul hostingului.');
+  }
+
+  const members = [];
+  let after = '';
+  let pages = 0;
+  const maxPages = 250;
+
+  while (pages < maxPages) {
+    const query = new URLSearchParams({ limit: '1000' });
+    if (after) query.set('after', after);
+    const url = `https://discord.com/api/v10/guilds/${encodeURIComponent(cfg.discordGuildId)}/members?${query}`;
+    const response = await discordApiGet(url);
+
+    if (response.status === 401) throw new Error('Tokenul botului Discord este invalid. Verifică DISCORD_BOT_TOKEN în Render.');
+    if (response.status === 403) {
+      throw new Error('Discord a refuzat lista membrilor (403). Activează Server Members Intent în Discord Developer Portal → aplicația botului → Bot → Privileged Gateway Intents. Acest intent este obligatoriu pentru importul listei complete.');
+    }
+    if (response.status === 404) throw new Error('Serverul Discord nu a fost găsit. Verifică DISCORD_GUILD_ID și asigură-te că botul se află pe server.');
+    if (!response.ok) {
+      const details = await response.text().catch(() => '');
+      throw new Error(`Discord API a răspuns cu ${response.status}${details ? `: ${details.slice(0, 180)}` : ''}.`);
+    }
+
+    const batch = await response.json();
+    if (!Array.isArray(batch)) throw new Error('Discord a returnat un răspuns neașteptat pentru lista membrilor.');
+    if (!batch.length) break;
+    members.push(...batch);
+    pages++;
+
+    if (batch.length < 1000) break;
+    const lastId = String(batch[batch.length - 1]?.user?.id || '');
+    if (!/^\d{5,30}$/.test(lastId) || lastId === after) {
+      throw new Error('Paginarea Discord nu a putut continua în siguranță.');
+    }
+    after = lastId;
+  }
+
+  if (pages >= maxPages && members.length && members.length % 1000 === 0) {
+    throw new Error('Serverul are prea mulți membri pentru limita de siguranță a unei sincronizări.');
+  }
+
+  const seen = new Set();
+  const uniqueMembers = members.filter(member => {
+    const id = String(member?.user?.id || '');
+    if (!id || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  const mapped = uniqueMembers.map(member => mapDiscordMember(member, gradeRoleMap));
+  return {
+    members: uniqueMembers,
+    mappedMembers: mapped,
+    staffMembers: mapped.filter(member => member.mappedGrade),
+    pages
+  };
+}
+
+async function saveDiscordStaffDirectory(staffMembers, generation) {
+  const now = new Date().toISOString();
+  const rows = staffMembers.map(member => ({
+    discord_id: member.discordId,
+    username: member.username,
+    display_name: member.displayName,
+    avatar_url: member.avatarUrl,
+    discord_roles: member.roles,
+    mapped_role: member.mappedRole,
+    mapped_grade: member.mappedGrade,
+    in_guild: true,
+    is_staff: true,
+    synced_at: now,
+    sync_generation: generation
+  }));
+
+  for (let index = 0; index < rows.length; index += 400) {
+    await supabaseRest('discord_staff_directory', 'on_conflict=discord_id', {
+      method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+      body: rows.slice(index, index + 400)
+    });
+  }
+
+  // Dezactivează înregistrările vechi care nu au mai fost incluse în sincronizarea completă.
+  await supabaseRest('discord_staff_directory', `sync_generation=neq.${encodeURIComponent(generation)}`, {
+    method: 'PATCH', prefer: 'return=minimal',
+    body: { in_guild: false, is_staff: false, synced_at: now }
+  });
+}
+
+async function resolveAccess(user, options = {}) {
+  const profile = await getProfile(user.id).catch(() => null);
+  const discordId = getDiscordId(user, profile);
+  const cfg = getConfig();
+  const manual = await getSiteAccess(user.id).catch(() => null);
+
+  // Un override explicit de dezactivare sau de grad setat din site are prioritate
+  // inclusiv față de conturile de recuperare configurate în Render.
+  if (manual?.access_mode === 'disabled') {
+    return { allowed: false, role: 'none', grade: null, gradeLabel: 'Fără acces', gradeRank: 0, roleLabel: 'Fără acces', source: 'site', reason: 'Accesul a fost dezactivat de conducere.', profile, discordId, discord: null, manual };
+  }
+  if (manual?.access_mode === 'site') {
+    const grade = getGrade(manual.site_grade)?.key || gradeForLegacyRole(manual.site_role);
+    const role = categoryForGrade(grade);
+    return {
+      allowed: role !== 'none', role, grade, gradeLabel: gradeLabel(grade), gradeRank: rankForGrade(grade),
+      roleLabel: role === 'conducere' ? 'Conducere' : role === 'staff' ? 'Staff' : 'Fără acces',
+      source: 'site', reason: role === 'none' ? 'Nu ai un grad administrativ activ.' : null, profile, discordId, discord: null, manual
+    };
+  }
+
+  // Contul de bootstrap este doar o cale de recuperare: îi oferă nivelul
+  // minim de Conducere (Coordonator Staff), nu Fondator Comunitate.
+  if (discordId && cfg.bootstrapIds.includes(discordId)) {
+    const grade = BOOTSTRAP_GRADE;
+    return {
+      allowed: true, role: 'conducere', grade, gradeLabel: gradeLabel(grade), gradeRank: rankForGrade(grade),
+      roleLabel: 'Conducere', source: 'bootstrap', profile, discordId,
+      discord: { configured: Boolean(cfg.discordBotToken && cfg.discordGuildId), inGuild: true, mappedRole: 'conducere', mappedGrade: grade, roles: [] }, manual
+    };
+  }
+
+  const settings = options.settings || await getAdminSettings();
+  const discord = options.discordOverride || await fetchDiscordMember(discordId, settings.roleMap);
+  if (discord.configured && !discord.error) {
+    await saveDiscordSync(user.id, discordId, discord).catch(error => console.error('Nu am putut salva sincronizarea Discord:', error.message));
+  }
+  const grade = getGrade(discord.mappedGrade)?.key || null;
+  const role = categoryForGrade(grade);
+  return {
+    allowed: role !== 'none', role, grade, gradeLabel: gradeLabel(grade), gradeRank: rankForGrade(grade),
+    roleLabel: role === 'conducere' ? 'Conducere' : role === 'staff' ? 'Staff' : 'Fără acces',
+    source: 'discord', reason: discord.error || (discord.inGuild ? 'Rolurile tale Discord nu sunt mapate pentru panou.' : 'Nu ai acces prin rolurile Discord configurate.'),
+    profile, discordId, discord, manual
+  };
+}
+
+async function getAuthedContext(req) {
+  const verified = await verifyUser(req);
+  if (verified.error) return verified;
+  const access = await resolveAccess(verified.user);
+  return { user: verified.user, access, token: verified.token };
+}
+
+async function requireManager(req, res) {
+  const context = await getAuthedContext(req);
+  if (context.error) {
+    sendJson(res, context.status || 401, { error: context.error });
+    return null;
+  }
+  if (!context.access.allowed || context.access.role !== 'conducere') {
+    sendJson(res, 403, { error: 'Ai nevoie de un grad de la Coordonator Staff în sus pentru această acțiune.', access: publicAccess(context.access) });
+    return null;
+  }
+  return context;
+}
+
+function publicAccess(access) {
+  const cfg = getConfig();
+  return {
+    allowed: access.allowed, role: access.role, roleLabel: access.roleLabel,
+    grade: access.grade || null, gradeLabel: access.gradeLabel || 'Fără acces', gradeRank: access.gradeRank || 0,
+    source: access.source, reason: access.reason || null,
+    discordConfigured: Boolean(cfg.discordBotToken && cfg.discordGuildId),
+    discordInGuild: access.discord?.inGuild ?? null,
+    discordSyncError: access.discord?.error || null
+  };
+}
+
+async function writeAudit(actorId, action, targetUserId = null, details = {}) {
+  await supabaseRest('admin_audit_log', '', {
+    method: 'POST', prefer: 'return=minimal',
+    body: { actor_id: actorId, action, target_user_id: targetUserId, details }
+  });
+}
+
+function legacySyncedGrade(sync) {
+  if (getGrade(sync?.mapped_grade)) return sync.mapped_grade;
+  return gradeForLegacyRole(sync?.mapped_role);
+}
+
+async function handleAdminApi(req, res, pathname) {
+  try {
+    if (req.method === 'GET' && pathname === '/api/admin/me') {
+      const context = await getAuthedContext(req);
+      if (context.error) return sendJson(res, context.status || 401, { error: context.error });
+      return sendJson(res, 200, {
+        ok: true,
+        user: {
+          id: context.user.id,
+          username: context.access.profile?.username || context.user.user_metadata?.full_name || context.user.user_metadata?.name || 'Membru FairPlay',
+          avatarUrl: context.access.profile?.avatar_url || context.user.user_metadata?.avatar_url || null,
+          discordId: context.access.discordId
+        },
+        access: publicAccess(context.access)
+      });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/admin/staff') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const [profiles, overrides, syncs, directory, settings] = await Promise.all([
+        supabaseRest('profiles', 'select=id,username,avatar_url,discord_id&order=username.asc&limit=5000'),
+        supabaseRest('staff_access', 'select=user_id,access_mode,site_role,site_grade,note,updated_at&limit=5000'),
+        supabaseRest('discord_role_sync', 'select=user_id,discord_id,discord_roles,mapped_role,mapped_grade,in_guild,synced_at,last_error&limit=5000'),
+        supabaseRest('discord_staff_directory', 'select=discord_id,username,display_name,avatar_url,discord_roles,mapped_role,mapped_grade,in_guild,is_staff,synced_at&is_staff=eq.true&in_guild=eq.true&limit=5000'),
+        getAdminSettings()
+      ]);
+      const profileById = new Map((profiles || []).map(row => [row.id, row]));
+      const profileByDiscord = new Map((profiles || []).filter(row => row.discord_id).map(row => [String(row.discord_id), row]));
+      const overrideById = new Map((overrides || []).map(row => [row.user_id, row]));
+      const syncById = new Map((syncs || []).map(row => [row.user_id, row]));
+      const cfg = getConfig();
+      const itemsByKey = new Map();
+
+      const makeItem = (profile, discordRow, sync, override) => {
+        const discordId = String(profile?.discord_id || discordRow?.discord_id || sync?.discord_id || '').trim() || null;
+        const mode = override?.access_mode || 'discord';
+        let grade = null;
+        let source = 'discord';
+        if (mode === 'disabled') { grade = null; source = 'site'; }
+        else if (mode === 'site') {
+          grade = getGrade(override?.site_grade)?.key || gradeForLegacyRole(override?.site_role);
+          source = 'site';
+        } else if (discordId && cfg.bootstrapIds.includes(discordId)) {
+          grade = BOOTSTRAP_GRADE;
+          source = 'bootstrap';
+        } else {
+          grade = getGrade(discordRow?.mapped_grade)?.key || legacySyncedGrade(sync);
+          source = 'discord';
+        }
+        const role = categoryForGrade(grade);
+        const username = profile?.username || discordRow?.display_name || discordRow?.username || 'Membru Discord';
+        return {
+          id: profile?.id || null,
+          username,
+          avatarUrl: profile?.avatar_url || discordRow?.avatar_url || null,
+          discordId,
+          role,
+          roleLabel: role === 'conducere' ? 'Conducere' : role === 'staff' ? 'Staff' : 'Fără acces',
+          grade,
+          gradeLabel: gradeLabel(grade),
+          gradeRank: rankForGrade(grade),
+          source,
+          mode,
+          siteGrade: override?.site_grade || gradeForLegacyRole(override?.site_role),
+          discordGrade: getGrade(discordRow?.mapped_grade)?.key || legacySyncedGrade(sync),
+          inGuild: discordRow?.in_guild ?? sync?.in_guild ?? null,
+          lastSyncedAt: discordRow?.synced_at || sync?.synced_at || null,
+          note: override?.note || '',
+          linkedToSite: Boolean(profile?.id)
+        };
+      };
+
+      // Mai întâi toate persoanele găsite direct în Discord care au unul dintre gradele FairPlay.
+      for (const discordRow of directory || []) {
+        const profile = profileByDiscord.get(String(discordRow.discord_id)) || null;
+        const sync = profile ? syncById.get(profile.id) : null;
+        const override = profile ? overrideById.get(profile.id) : null;
+        const item = makeItem(profile, discordRow, sync, override);
+        itemsByKey.set(item.discordId || item.id, item);
+      }
+
+      // Adaugă și conturile asociate cu site-ul care au override manual / bootstrap
+      // sau o ultimă sincronizare validă, chiar dacă nu apar în directorul Discord curent.
+      for (const profile of profiles || []) {
+        const sync = syncById.get(profile.id) || null;
+        const override = overrideById.get(profile.id) || null;
+        const discordId = String(profile.discord_id || sync?.discord_id || '').trim();
+        const discordRow = discordId ? (directory || []).find(row => String(row.discord_id) === discordId) : null;
+        if (discordRow) continue;
+        const hasBootstrap = discordId && cfg.bootstrapIds.includes(discordId);
+        const hasUsefulRecord = Boolean(override || hasBootstrap || (sync?.in_guild && legacySyncedGrade(sync)));
+        if (!hasUsefulRecord) continue;
+        const item = makeItem(profile, null, sync, override);
+        itemsByKey.set(item.discordId || item.id, item);
+      }
+
+      const items = Array.from(itemsByKey.values());
+      items.sort((a, b) => (b.gradeRank - a.gradeRank) || a.username.localeCompare(b.username, 'ro'));
+      const activeItems = items.filter(item => item.role !== 'none');
+      return sendJson(res, 200, {
+        ok: true, items, grades: STAFF_GRADES,
+        stats: {
+          total: activeItems.length,
+          profiles: items.filter(item => item.linkedToSite).length,
+          staff: activeItems.filter(item => item.role === 'staff').length,
+          leadership: activeItems.filter(item => item.role === 'conducere').length,
+          discordLinked: activeItems.filter(item => item.discordId).length,
+          unlinked: activeItems.filter(item => !item.linkedToSite).length
+        },
+        discordConfigured: Boolean(cfg.discordBotToken && cfg.discordGuildId && Object.values(settings.roleMap).some(Boolean))
+      });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/admin/settings') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const [settings] = await Promise.all([getAdminSettings()]);
+      const cfg = getConfig();
+      return sendJson(res, 200, {
+        ok: true,
+        grades: STAFF_GRADES,
+        roleMap: settings.roleMap,
+        updatedAt: settings.updatedAt,
+        discordBotConfigured: Boolean(cfg.discordBotToken && cfg.discordGuildId),
+        configuredRoleCount: Object.values(settings.roleMap).filter(Boolean).length
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/settings') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const body = await readJsonBody(req);
+      if (!body.roleMap || typeof body.roleMap !== 'object' || Array.isArray(body.roleMap)) {
+        return sendJson(res, 400, { error: 'Maparea rolurilor nu este validă.' });
+      }
+      for (const grade of STAFF_GRADES) {
+        const rawId = String(body.roleMap[grade.key] || '').trim();
+        if (rawId && !/^\d{5,30}$/.test(rawId)) {
+          return sendJson(res, 400, { error: `ID-ul Discord pentru gradul ${grade.label} nu este valid. Folosește doar cifrele din Copy Role ID.` });
+        }
+      }
+      const roleMap = normalizeGradeRoleMap(body.roleMap);
+      const previousSettings = await getAdminSettings();
+      if (manager.access.source === 'discord' && manager.access.grade && previousSettings.roleMap[manager.access.grade] !== roleMap[manager.access.grade]) {
+        return sendJson(res, 403, { error: 'Nu poți schimba maparea propriului grad Discord din sesiunea curentă. Păstrează ID-ul gradului tău sau cere altui membru din Conducere să facă modificarea.' });
+      }
+      const configured = Object.values(roleMap).filter(Boolean);
+      if (new Set(configured).size !== configured.length) {
+        return sendJson(res, 400, { error: 'Același ID Discord este folosit la mai multe grade. Fiecare rol trebuie să aibă un ID unic.' });
+      }
+      if (!STAFF_GRADES.filter(grade => grade.group === 'conducere').some(grade => roleMap[grade.key])) {
+        return sendJson(res, 400, { error: 'Păstrează cel puțin un rol Discord mapat la categoria Conducere pentru a nu bloca administrarea panoului.' });
+      }
+      await supabaseRest('fairplay_admin_settings', 'on_conflict=id', {
+        method: 'POST', prefer: 'resolution=merge-duplicates,return=representation',
+        body: { id: 1, discord_role_map: roleMap, updated_by: manager.user.id, updated_at: new Date().toISOString() }
+      });
+      const changed = STAFF_GRADES.filter(grade => roleMap[grade.key]).map(grade => grade.key);
+      await writeAudit(manager.user.id, 'settings.discord_roles.update', null, { configuredRoleCount: configured.length, grades: changed });
+      return sendJson(res, 200, { ok: true, message: 'ID-urile rolurilor Discord au fost salvate în FairPlay.', roleMap, configuredRoleCount: configured.length });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/sync') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const cfg = getConfig();
+      const settings = await getAdminSettings();
+      if (!cfg.discordBotToken || !cfg.discordGuildId) {
+        return sendJson(res, 503, { error: 'Lipsește DISCORD_BOT_TOKEN sau DISCORD_GUILD_ID din Environment-ul hostingului. Acestea rămân secrete în Render.' });
+      }
+      if (!Object.values(settings.roleMap).some(Boolean)) {
+        return sendJson(res, 503, { error: 'Nu există ID-uri de rol configurate. Intră în Roluri & permisiuni și salvează maparea.' });
+      }
+
+      const result = await fetchAllDiscordGuildMembers(settings.roleMap);
+      const generation = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      await saveDiscordStaffDirectory(result.staffMembers, generation);
+
+      // Sincronizează și profilurile deja autentificate pe site pentru ca accesul lor
+      // la panou să reflecte aceeași stare ca directorul importat din Discord.
+      const profiles = await supabaseRest('profiles', 'select=id,discord_id&discord_id=not.is.null&limit=5000');
+      const memberByDiscord = new Map(result.mappedMembers.map(member => [member.discordId, member]));
+      const syncRows = (profiles || []).map(profile => {
+        const member = memberByDiscord.get(String(profile.discord_id)) || null;
+        return {
+          user_id: profile.id,
+          discord_id: String(profile.discord_id),
+          discord_roles: member?.roles || [],
+          mapped_role: member?.mappedRole || null,
+          mapped_grade: member?.mappedGrade || null,
+          in_guild: Boolean(member),
+          synced_at: new Date().toISOString(),
+          last_error: null
+        };
+      });
+      for (let index = 0; index < syncRows.length; index += 400) {
+        await supabaseRest('discord_role_sync', 'on_conflict=user_id', {
+          method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+          body: syncRows.slice(index, index + 400)
+        });
+      }
+
+      await writeAudit(manager.user.id, 'discord.sync', null, {
+        scanned: result.members.length,
+        pages: result.pages,
+        staffFound: result.staffMembers.length,
+        linkedProfilesSynced: syncRows.length,
+        failed: 0
+      });
+      return sendJson(res, 200, {
+        ok: true,
+        synced: result.staffMembers.length,
+        staffFound: result.staffMembers.length,
+        memberCount: result.members.length,
+        scanned: result.members.length,
+        pages: result.pages,
+        linkedProfilesSynced: syncRows.length,
+        failed: 0
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/staff/update') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const body = await readJsonBody(req);
+      const targetId = String(body.userId || '').trim();
+      const mode = String(body.mode || '');
+      const grade = body.grade == null ? null : String(body.grade);
+      const note = String(body.note || '').slice(0, 500);
+      if (!UUID_RE.test(targetId)) return sendJson(res, 400, { error: 'ID-ul utilizatorului nu este valid.' });
+      if (!ACCESS_MODES.has(mode) || (mode === 'site' && !getGrade(grade))) {
+        return sendJson(res, 400, { error: 'Modul sau gradul selectat nu este valid.' });
+      }
+      if (targetId === manager.user.id) return sendJson(res, 403, { error: 'Nu îți poți modifica propriul acces.' });
+
+      const targetRows = await supabaseRest('profiles', `select=id,username,discord_id&id=eq.${encodeURIComponent(targetId)}&limit=1`);
+      if (!targetRows?.length) return sendJson(res, 404, { error: 'Membrul nu a fost găsit. Trebuie să se autentifice o dată pe site.' });
+      const targetProfile = targetRows[0];
+      const existing = await getSiteAccess(targetId).catch(() => null);
+      const syncRows = await supabaseRest('discord_role_sync', `select=mapped_role,mapped_grade&user_id=eq.${encodeURIComponent(targetId)}&limit=1`).catch(() => []);
+      const sync = syncRows?.[0] || null;
+      let targetGrade = existing?.access_mode === 'site'
+        ? (getGrade(existing.site_grade)?.key || gradeForLegacyRole(existing.site_role))
+        : existing?.access_mode === 'disabled' ? null : legacySyncedGrade(sync);
+      const cfg = getConfig();
+      if (cfg.bootstrapIds.includes(String(targetProfile.discord_id || ''))) targetGrade = BOOTSTRAP_GRADE;
+      else if ((!existing || existing.access_mode === 'discord') && cfg.discordBotToken && cfg.discordGuildId && targetProfile.discord_id) {
+        const settings = await getAdminSettings();
+        const liveTarget = await fetchDiscordMember(targetProfile.discord_id, settings.roleMap);
+        if (liveTarget.error) return sendJson(res, 503, { error: 'Nu pot verifica rolul Discord actual al membrului. Verifică botul și permisiunile înainte să modifici accesul.' });
+        targetGrade = liveTarget.mappedGrade;
+        await saveDiscordSync(targetId, targetProfile.discord_id, liveTarget).catch(error => console.error('Nu am putut salva sincronizarea Discord:', error.message));
+      }
+
+      const managerRank = rankForGrade(manager.access.grade);
+      const targetRank = rankForGrade(targetGrade);
+      if (targetRank >= managerRank) return sendJson(res, 403, { error: 'Poți administra doar membrii cu grad inferior gradului tău.' });
+      if (mode === 'site' && rankForGrade(grade) >= managerRank) {
+        return sendJson(res, 403, { error: 'Nu poți acorda un grad egal sau superior gradului tău.' });
+      }
+
+      const siteRole = mode === 'site' ? categoryForGrade(grade) : null;
+      await supabaseRest('staff_access', 'on_conflict=user_id', {
+        method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+        body: {
+          user_id: targetId, access_mode: mode, site_role: siteRole,
+          site_grade: mode === 'site' ? grade : null, note,
+          updated_by: manager.user.id, updated_at: new Date().toISOString()
+        }
+      });
+      await writeAudit(manager.user.id, 'staff.access.update', targetId, {
+        mode, grade: mode === 'site' ? grade : null,
+        gradeLabel: mode === 'site' ? gradeLabel(grade) : null, note
+      });
+      return sendJson(res, 200, { ok: true, message: 'Permisiunile și gradul au fost actualizate.' });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/admin/applications') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const [applications, profiles] = await Promise.all([
+        supabaseRest('staff_applications', 'select=id,user_id,discord_id,application_type,status,payload,submitted_at,reviewed_at,reviewer_note&order=submitted_at.desc&limit=250'),
+        supabaseRest('profiles', 'select=id,username,avatar_url,discord_id&limit=1000')
+      ]);
+      const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+      const items = (applications || []).map(item => {
+        const profile = profileMap.get(item.user_id) || {};
+        return {
+          id: String(item.id), userId: item.user_id,
+          username: profile.username || 'Membru FairPlay', avatarUrl: profile.avatar_url || null,
+          discordId: item.discord_id || profile.discord_id || null,
+          applicationType: item.application_type,
+          applicationTypeLabel: item.application_type === 'helper' ? 'Helper' : 'Reintrare Staff',
+          status: item.status, payload: item.payload || {}, submittedAt: item.submitted_at,
+          reviewedAt: item.reviewed_at, reviewerNote: item.reviewer_note || ''
+        };
+      });
+      return sendJson(res, 200, {
+        ok: true, items,
+        stats: {
+          total: items.length,
+          pending: items.filter(item => item.status === 'pending').length,
+          approved: items.filter(item => item.status === 'approved').length,
+          rejected: items.filter(item => item.status === 'rejected').length
+        }
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/applications/update') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const body = await readJsonBody(req);
+      const id = String(body.id || '').trim();
+      const status = String(body.status || '');
+      const reviewerNote = String(body.reviewerNote || '').trim().slice(0, 1000);
+      if (!/^\d{1,20}$/.test(id)) return sendJson(res, 400, { error: 'ID-ul aplicației nu este valid.' });
+      if (!['approved', 'rejected'].includes(status)) return sendJson(res, 400, { error: 'Alege acceptare sau respingere.' });
+      const rows = await supabaseRest('staff_applications', `select=id,user_id,application_type,status,payload&id=eq.${encodeURIComponent(id)}&limit=1`);
+      const application = rows?.[0];
+      if (!application) return sendJson(res, 404, { error: 'Aplicația nu a fost găsită.' });
+      if (application.status !== 'pending') return sendJson(res, 409, { error: 'Această aplicație a fost deja soluționată.' });
+
+      let assignedGrade = null;
+      if (status === 'approved') {
+        if (application.application_type === 'helper') assignedGrade = 'helper_in_teste';
+        else {
+          const previousLabel = String(application.payload?.previousGrade || '');
+          assignedGrade = STAFF_GRADES.find(grade => grade.group === 'staff' && grade.label === previousLabel)?.key || 'staff_member';
+        }
+        await supabaseRest('staff_access', 'on_conflict=user_id', {
+          method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+          body: {
+            user_id: application.user_id, access_mode: 'site', site_role: 'staff', site_grade: assignedGrade,
+            note: `Acceptat prin aplicația ${application.application_type === 'helper' ? 'Helper' : 'Reintrare Staff'}.`,
+            updated_by: manager.user.id, updated_at: new Date().toISOString()
+          }
+        });
+      }
+
+      await supabaseRest('staff_applications', `id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH', prefer: 'return=minimal',
+        body: { status, reviewer_note: reviewerNote, reviewed_by: manager.user.id, reviewed_at: new Date().toISOString() }
+      });
+      await writeAudit(manager.user.id, 'staff.application.review', application.user_id, {
+        applicationId: id, applicationType: application.application_type, status,
+        assignedGrade, reviewerNote
+      });
+      return sendJson(res, 200, { ok: true, status, assignedGrade, gradeLabel: assignedGrade ? gradeLabel(assignedGrade) : null });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/admin/activity') {
+      const context = await getAuthedContext(req);
+      if (context.error) return sendJson(res, context.status || 401, { error: context.error });
+      if (!context.access.allowed) return sendJson(res, 403, { error: 'Nu ai acces la panoul administrativ.' });
+      const isManager = context.access.role === 'conducere';
+      const query = isManager
+        ? 'select=id,actor_id,action,target_user_id,details,created_at&order=created_at.desc&limit=60'
+        : `select=id,actor_id,action,target_user_id,details,created_at&actor_id=eq.${encodeURIComponent(context.user.id)}&order=created_at.desc&limit=30`;
+      const logs = await supabaseRest('admin_audit_log', query);
+      const profiles = await supabaseRest('profiles', 'select=id,username&limit=500');
+      const names = new Map((profiles || []).map(profile => [profile.id, profile.username || 'Membru']));
+      return sendJson(res, 200, {
+        ok: true,
+        items: (logs || []).map(log => ({
+          id: log.id, actor: names.get(log.actor_id) || 'Membru', action: log.action,
+          target: names.get(log.target_user_id) || null, details: log.details || {}, createdAt: log.created_at
+        }))
+      });
+    }
+
+    return sendJson(res, 404, { error: 'Endpoint inexistent.' });
+  } catch (error) {
+    console.error('Admin API error:', error);
+    const status = error.status && error.status >= 400 && error.status < 600 ? error.status : 500;
+    return sendJson(res, status, { error: error.message || 'A apărut o eroare internă.' });
+  }
+}
+
+
+async function handleStaffApi(req, res, pathname) {
+  try {
+    const verified = await verifyUser(req);
+    if (verified.error) return sendJson(res, verified.status || 401, { error: verified.error });
+    const user = verified.user;
+
+    if (req.method === 'GET' && pathname === '/api/staff/applications/mine') {
+      const rows = await supabaseRest('staff_applications', `select=id,application_type,status,payload,submitted_at,reviewed_at,reviewer_note&user_id=eq.${encodeURIComponent(user.id)}&order=submitted_at.desc&limit=5`);
+      const latest = rows?.[0] || null;
+      return sendJson(res, 200, {
+        ok: true,
+        latest: latest ? {
+          id: String(latest.id), applicationType: latest.application_type,
+          applicationTypeLabel: latest.application_type === 'helper' ? 'Helper' : 'Reintrare Staff',
+          status: latest.status, submittedAt: latest.submitted_at,
+          reviewedAt: latest.reviewed_at, reviewerNote: latest.reviewer_note || ''
+        } : null
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/staff/applications') {
+      const body = await readJsonBody(req, 12_000);
+      const applicationType = String(body.applicationType || '');
+      const payload = body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload) ? body.payload : {};
+      if (!['helper', 'reentry'].includes(applicationType)) return sendJson(res, 400, { error: 'Tipul aplicației nu este valid sau înscrierile sunt închise.' });
+
+      const profile = await getProfile(user.id).catch(() => null);
+      const identity = Array.isArray(user.identities) ? user.identities.find(item => item.provider === 'discord') : null;
+      const identityData = identity?.identity_data || {};
+      const discordId = String(identityData.sub || identityData.id || identity?.id || user.user_metadata?.provider_id || profile?.discord_id || '').trim();
+      if (!discordId) return sendJson(res, 400, { error: 'Nu am putut verifica identitatea Discord. Reconectează-te prin Discord și încearcă din nou.' });
+
+      const clean = value => String(value || '').trim();
+      const limited = (value, max) => clean(value).slice(0, max);
+      let storedPayload;
+      if (applicationType === 'helper') {
+        const hours = Number(payload.playedHours);
+        const motivation = limited(payload.motivation, 1600);
+        if (!Number.isInteger(hours) || hours < 20 || hours > 10000) return sendJson(res, 400, { error: 'Pentru aplicația Helper ai nevoie de minimum 20 de ore jucate pe server.' });
+        if (motivation.length < 40) return sendJson(res, 400, { error: 'Motivația trebuie să conțină cel puțin 40 de caractere.' });
+        storedPayload = {
+          playedHours: hours,
+          experience: limited(payload.experience, 100),
+          motivation,
+          availability: limited(payload.availability, 80)
+        };
+      } else {
+        const previousGrade = clean(payload.previousGrade);
+        const formerPeriod = limited(payload.formerPeriod, 120);
+        const reason = limited(payload.reason, 1600);
+        const evidence = Array.isArray(payload.evidence) ? payload.evidence.map(value => clean(value)).filter(Boolean).slice(0, 3) : [];
+        const allowedPreviousGrades = new Set(STAFF_GRADES.filter(grade => grade.group === 'staff').map(grade => grade.label));
+        if (!allowedPreviousGrades.has(previousGrade)) return sendJson(res, 400, { error: 'Selectează un grad Staff valid pentru reintrare.' });
+        if (!formerPeriod) return sendJson(res, 400, { error: 'Completează perioada în care ai făcut parte din echipă.' });
+        if (reason.length < 40) return sendJson(res, 400, { error: 'Motivul reintrării trebuie să conțină cel puțin 40 de caractere.' });
+        if (evidence.length < 1) return sendJson(res, 400, { error: 'Adaugă cel puțin o dovadă pentru reintrare.' });
+        for (const link of evidence) {
+          let parsed;
+          try { parsed = new URL(link); } catch { return sendJson(res, 400, { error: 'Unul dintre linkurile dovezilor nu este valid.' }); }
+          if (!['http:', 'https:'].includes(parsed.protocol)) return sendJson(res, 400, { error: 'Dovezile trebuie să folosească linkuri HTTP sau HTTPS.' });
+        }
+        storedPayload = { previousGrade, formerPeriod, reason, evidence };
+      }
+
+      const pending = await supabaseRest('staff_applications', `select=id&user_id=eq.${encodeURIComponent(user.id)}&status=eq.pending&limit=1`);
+      if (pending?.length) return sendJson(res, 409, { error: 'Ai deja o aplicație în așteptare. Așteaptă soluționarea ei înainte să trimiți alta.' });
+
+      const meta = user.user_metadata || {};
+      await supabaseRest('profiles', 'on_conflict=id', {
+        method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+        body: {
+          id: user.id,
+          username: meta.global_name || meta.full_name || meta.name || meta.preferred_username || profile?.username || 'Membru FairPlay',
+          avatar_url: meta.avatar_url || profile?.avatar_url || null,
+          discord_id: discordId
+        }
+      });
+
+      let created;
+      try {
+        created = await supabaseRest('staff_applications', '', {
+          method: 'POST', prefer: 'return=representation',
+          body: { user_id: user.id, discord_id: discordId, application_type: applicationType, payload: storedPayload, status: 'pending' }
+        });
+      } catch (error) {
+        if (error.status === 409 || /unique|duplicate/i.test(error.message)) return sendJson(res, 409, { error: 'Ai deja o aplicație în așteptare. Așteaptă soluționarea ei înainte să trimiți alta.' });
+        throw error;
+      }
+      await writeAudit(user.id, 'staff.application.submit', null, { applicationType, applicationId: created?.[0]?.id || null });
+      return sendJson(res, 201, { ok: true, id: String(created?.[0]?.id || ''), status: 'pending' });
+    }
+
+    return sendJson(res, 404, { error: 'Endpoint Staff inexistent.' });
+  } catch (error) {
+    console.error('Staff API error:', error);
+    const status = error.status && error.status >= 400 && error.status < 600 ? error.status : 500;
+    return sendJson(res, status, { error: error.message || 'A apărut o eroare internă.' });
+  }
+}
+
+async function handleRequest(req, res) {
+  const pathname = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (pathname.startsWith('/api/admin/')) return handleAdminApi(req, res, pathname);
+  if (pathname.startsWith('/api/staff/')) return handleStaffApi(req, res, pathname);
+
+  if (pathname === '/config.js') {
+    const cfg = getConfig();
+    res.writeHead(200, {
+      'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    return res.end(`window.FAIRPLAY_CONFIG = ${JSON.stringify({ supabaseUrl: cfg.supabaseUrl, supabaseAnonKey: cfg.anonKey })};`);
+  }
+
+  const routeAliases = { '/aplica': '/aplica.html' };
+  const requested = pathname === '/' ? '/index.html' : (routeAliases[pathname] || pathname);
+  const file = path.resolve(root, '.' + requested);
+  if (!file.startsWith(root + path.sep) && file !== path.join(root, 'index.html')) {
+    res.writeHead(403);
+    return res.end('Forbidden');
+  }
+  fs.readFile(file, (err, data) => {
+    if (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Not found');
+    }
+    res.writeHead(200, {
+      'Content-Type': types[path.extname(file)] || 'application/octet-stream',
+      'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
+      ...(pathname.startsWith('/admin') ? { 'Cache-Control': 'no-store' } : {})
+    });
+    res.end(data);
+  });
+}
+
+http.createServer((req, res) => {
+  handleRequest(req, res).catch(error => {
+    console.error('Request error:', error);
+    if (!res.headersSent) sendJson(res, 500, { error: 'Eroare internă.' });
+    else res.end();
+  });
+}).listen(process.env.PORT || 3000, '0.0.0.0', () => {
+  console.log('FairPlay site running');
+});
