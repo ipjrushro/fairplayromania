@@ -1,36 +1,248 @@
-const RULES = [{"id": "regula-1", "title": "Introducere", "body": ["Info: Staff-ul Rush își rezerva dreptul de a sanctiona persoanele toxice/cancer, totodată să-și selecteze jucătorii care doresc sa ramana pe comunitatea Rush.", "Exemplu: O persoana care face foarte multe fail-uri, care se considera superioară fata de alti, degradează alte persoane, etc."]}, {"id": "regula-2", "title": "Meta-gaming", "body": ["Metagaming este folosirea informațiilor aflate OOC în scopuri IC, mai jos aveți un exemplu pentru evitarea Metagaming-ului.", "Îl suni pe prietenul tău pe discord, îi spui sa va intalniti in locația X, îi dai niște bani și nu ați vorbit IC."]}, {"id": "regula-3", "title": "Power-gaming (PG)", "body": ["Power-gaming reprezinta roleplay-ul supranatural sau forțarea unui jucător de pe comunitate într-un roleplay în care nu are șanse egale.", "Conduci pe munți cu un ‘Lamborghini Aventador’.", "Te trage poliția pe dreapta și îți arunci toate obiectele ilegale din inventar pentru nu a te lua la penitenciar."]}, {"id": "regula-4", "title": "Random Deathmatch (RDM)", "body": ["Random Deathmatch reprezinta practicarea unor actiuni NON-RP, adică omorarea/uciderea unui player random fără un motiv bun întemeiat."]}, {"id": "regula-5", "title": "Mixing (MX)", "body": ["Mixing reprezinta transmiterea informatiilor Out-of-character pe un canal In-Character sau invers (cand incurci un canal In-Character cu Out-of-character).", "X ii spune lui Y ca vinde arme in Grove Street pe chat-ul global.", "X spune pe chat-ul global al server-ului ca sunt taximetristi online."]}, {"id": "regula-6", "title": "Player-kill (PK)", "body": ["PLAYER-KILL reprezinta practicarea unei actiuni NON-RP, adică resetarea informațiilor aflate cu persoanele în acel RP. (În momentul în care mori și te respawnezi la spital uiti toate informațiile cu persoanele aflate în acel RP. )"]}, {"id": "regula-7", "title": "Revenge-kill (RK)", "body": ["Revenge Kill reprezinta uciderea sau tentativa de a ucide o persoana care te-a ucis cu puțin timp în urmă, intr-o maniera roleplay, doar pentru a te răzbuna. În momentul în care caracterul tau moare, se presupune că și-a pierdut memoria și nu își mai amintește persoana respectivă."]}, {"id": "regula-8", "title": "Character-kill (CK)", "body": ["Character Kill-ul reprezinta uciderea unui jucator. Dacă un jucător primește CK, acesta își va putea schimba identitatea/buletinul și nu va mai putea juca cu acel nume.", "Pentru a acorda un CK, jucătorul care dorește sa o facă trebuie sa aibă un motiv foarte bun (de exemplu: un asociat de mafie se duce la poliție și da informații despre mafia în care este - respectivul poate primi CK dacă mafia află IC ce a făcut.  Totodată, roleplay-ul făcut pentru un CK trebuie sa fie complex.", "În cazul în care comite infractiuni care echivalează închisoarea pe viață.", "În cazul în care un jucător trădează o anumită grupare/organizație și ia legatura cu alta facțiune pentru a acorda informații despre respectiva grupare/organizație.", "Pentru acordarea unui CK aveți nevoie de acordul unui membru High Staff."]}, {"id": "regula-9", "title": "Olympic-Swim (OS)", "body": ["Este interzisă fuga de poliție prin apa, inotand. Acest lucru este considerat Olympic Swim pentru ca nu poți inota la nesfarsit, in mod normal obosesti."]}, {"id": "regula-10", "title": "Chicken-Run (CR)", "body": ["Chicken-Run este atunci cand un jucator fuge dintr-o parte în alta astfel incat sa evite gloantele, ceea ce este non roleplay și interzis. Aceasta regula se aplica și în cazul unei batai in grup. Atunci cand are loc o bătaie în grup, nu aveti sa fugiti si sa loviti cu bata, topor, cutit, etc."]}, {"id": "regula-11", "title": "No-fear (NF)", "body": ["No-fear-ul prezinta actiunile unui jucator care alege sa nu simuleze frica atunci cand este necesar. Niste exemple sunt notate mai jos:", "Ești într-o zona rau famata a orașului, niște persoane dubioase se țin după tine și într-o zona mai retrasa scot arma la tine si incep sa te ameninte cu ea iar tu în momentul acela începi sa îl iei la pumni.", "Sari pe o rampă cu 80 km/h cu un autovehicul."]}, {"id": "regula-12", "title": "Cop-fear (CF)", "body": ["Cop fear este o ramura din regula No-fear și face referință la persoanele care nu au frica de polițiști. Mai pe înțelesul tuturor trebuie sa aveți un comportament civilizat și respectuos fata de polițiști indiferent dacă faceți parte dintr-o organizație sau nu. Niste exemple sunt notate mai jos:", "Este strict interzis sa luati la misto un polițist indiferent de situatie.", "Este strict interzis sa va împușcați / sa va bateti cu DIICOT-ul deoarece în mod normal ar trebui sa rolati frica cand ii vedeți și sa fugiti fără sa va mai uitati in spate sau sa va ridicati mainile si sa va predati. (Aceasta regula nu se aplica la jafuri de banca / în zonele rău famate în intervalul orar 20:00 - 08:00 și nu se mai aplica regula în cazul în care va aflați la locațiile ilegale de (Etnobotanice / Tigari / Marijuana / Cocaina / etc) sau în cazul în care va aflați la livrat.", "Este strict interzis sa va opriti langa un politist aflat intr-o misiune sa ii (Puneti intrebari/sa privit/ sa reclamati etc..) daca veti face acest lucru se va considera cop fear! (aceasta regula se aplica si pentru medicii aflati in misiune)"]}, {"id": "regula-13", "title": "Drop & Kill (DK)", "body": ["Este strict interzis sa fortezi o persoana sa arunce toate bunurile de pe el, iar după să-l omori. Dacă l-ați forțat sa arunce trebuie sa il lasati în viața, iar daca vreti sa il omorati nu aveți voie sa il puneti sa arunce bunurile de pe el."]}, {"id": "regula-14", "title": "Rob & Kill", "body": ["Este strict interzis sa jefuiti o persoana, iar după să-l omori deoarece în realitate în cele mai multe cazuri cand un hot vrea sa te jefuiască nu o sa mai riste niciodată să te și omoare."]}, {"id": "regula-15", "title": "Kill & Rob (KR)", "body": ["Este strict interzis sa omorati/vedeți o persoana moarta si sa o jefuiti de tot ce deține pe cadavrul respectiv."]}, {"id": "regula-16", "title": "Pit Stop", "body": ["Pit Stop-ul este o manevra de oprire a mașinii prin intrarea în lateral sau în spatele masini pe care doriți sa o opriti.", "Este strict interzis sa faceti manevra Pit Stop la o viteza mai mare de 250 km/h deoarece intr o situatie reala dacă faceți aceasta manevra ar fii șanse extrem de mari ca aceea persoana sa moara."]}, {"id": "regula-17", "title": "Condus Non-Roleplay (Oras)", "body": ["Este strict interzis sa depasiti viteza de 200 km/h în oraș fără un motiv bine întemeiat. Cateva exemple de motive bine întemeiate:", "Esti urmarit de politie.", "Viața ta este pusă în pericol de către un alt jucător.", "Ești urmărit de niște persoane dubioase de mult timp."]}, {"id": "regula-18", "title": "Elicoptere", "body": ["Este strict interzis sa aterizati cu un elicopter pe străzi. Elicopterele de tip ‘Smurd/Poliție’ sunt o excepție la aceasta regula sau în cazul unei defecțiuni care necesita aterizare de urgență.", "Este strict interzis sa aterizati cu un elicopter pe blocurile din Los Santos cu excepția blocurilor care dețin un Helipad.", "Este strict interzis sa aterizati cu un elicopter pe case, indiferent de zona.", "Sunteți nevoiți sa pastrati o altitudine mare fata de pamant."]}, {"id": "regula-19", "title": "Actiuni teroriste", "body": ["Este strict interzis sa faci roleplay de acest gen. Trebuie sa discuți despre fiecare detaliu cu un membru High Staff (Moderator+) și fiecare lucru pe care dorești să-l practici in actiunea respectiva. De asemenea dacă vi se oferă permisiunea unui membru High Staff va urmări toată acțiunea roleplay pe care urmează sa fie efectuata."]}, {"id": "regula-20", "title": "Evenimente organizate", "body": ["Orice adunare unde se strange o masa de oameni (petreceri, protest, conferinta de presa, car meeting, competiti, etc) este considerata un eveniment, iar deranjarea lui sau influentarea lui negativă va fi interzisă. (sanctiune: BAN PERMANENT (TROLL)"]}, {"id": "regula-21", "title": "Roleplay scarbos/dezgustator", "body": ["Abuzul sexual (violul), canibalismul, necrofilia, pedofilia sau alte tipuri de roleplay dezgustător sunt permise doar cu acordul OOC al ambelor parti implicate in actiune."]}, {"id": "regula-22", "title": "Haine interzise", "body": ["Este strict interzis sa va îmbrăcați cu haine de Polițist dacă nu faceți parte din factiunea respectiva.", "Este strict interzis sa va îmbrăcați cu haine de Medici dacă nu faceți parte din facțiune.", "Este strict interzis sa folositi haine/costume care luminează.", "Este strict interzis sa folositi măști non-rp de la magazinul de haine. Mastile non-rp semnifica ca acestea îți acoperă toata vederea și nu ai cum sa vezi prin ea."]}, {"id": "regula-23", "title": "Nume interzise (In-Character)", "body": ["Nume celebre (Numele unei persoane cunoscute în întreaga lume, o anumita cultura sau doar o tara)", "Nume nerealiste.", "Nume pune pentru a starni amuzamentul (Tom Beron, Lin Jon Kur, Iamil Angura, etc)"]}, {"id": "regula-24", "title": "Regulament [/cara]", "body": ["În momentul în care dorești sa iei pe cineva în [/cara], ești obligat sa respecti următoarele reguli:", "Este strict interzis sa alergi cu cineva în [/cara] indiferent dacă sunteți mai mulți ca faceti roleplay ca il carati.", "Este permis sa iei pe cineva în [/cara] fără sa faci roleplay deoarece oricum se face o animație."]}, {"id": "regula-25", "title": "Ostatic", "body": ["Este interzis sa tineti pe cineva ostatic fără cereți ceva pe el mai mult de 2 ore. În cazul în care nu aveți cu cine sa vorbiți pentru înțelegere, aveți dreptul sa tineti ostaticul pana va răspunde cineva.", "Este interzis sa cereti pe un ostatic o suma mai mare de $700.000.000 in bani sau bunuri.", "Este interzis sa aveți pretenții mari precum pe baza la un ostatic ca un lider sau o întreagă organizație sa prezinte fortat o locație.", "Este obligatoriu ca după o înțelegere/negocieri pe baza unui ostatic sa va tine de cuvant si sa nu fie o înșelăciune la mijloc. Este valabil pentru ambele părți implicate.", "Este interzis sa aveți pretenții din partea din partea poliției precum sa plece toate echipajele, sa lase toți armele sau exagerari foarte mari.", "Este interzis la jafuri de Banca / Bijuterii sa aveti ostatic.", "Este interzis sa iei ostatic civil într-o bătaie cu poliția.", "Este interzis sa iei un politist ostatic daca nu va aflati intr-un jaf"]}, {"id": "regula-26", "title": "Car Ram", "body": ["Car Ram-ul reprezinta busirea unui autovehicul într-un mod repetitiv fără a rola."]}, {"id": "regula-27", "title": "Car Surf", "body": ["Car Surf-ul reprezinta stationarea pe un vehicul în timp ce acesta se afla în mișcare."]}, {"id": "regula-28", "title": "Ninja Jack", "body": ["Ninja Jack-ul reprezinta furtul unui autovehicul fara a întreține un minim de roleplay."]}, {"id": "regula-29", "title": "Suferintele In-Character & Out-of-character", "body": ["Suferințele sunt strict interzise In-Character cât și cele Out-of-character.", "Exemple:", "Culcat slabule", "Culcat", "Sunteti slabi", "Sit dog", "La cotet", "Tot culcati?", "Ai incercat"]}, {"id": "regula-30", "title": "Bombardier", "body": ["Regula “bombardier” reprezinta intimidarea/jignirea/provacarea unui jucator fără un motiv bine intemeiat, căutarea de scandal cu toata lumea fara un anumit scop roleplay sau total aleatoriu."]}, {"id": "regula-31", "title": "Coruptie", "body": ["Corupția nu este permisă nici IC nici OOC. Aceasta regula a fost implementată pentru oamenii din departamentul de Poliție/Smurd. Cum poți sa faci corupție ca un Polițist?", "Sa nu dai amenzi", "Sa ieși din departament și să nu predai tot echipamentul obtinut din cadrul departamentului", "Cum poți sa faci corupție ca un Medic?", "Sa nu ajuti oameni răniți doar pentru ca îi recunosti si ai pica pe aceștia", "Sa ieși din departament și să nu predai tot echipamentul obtinut din cadrul departamentului.", "Instigarea la corupție este și ea sanctionabila, nu aveți voie sa instigati medici/polițiști la corupție."]}, {"id": "regula-32", "title": "Deschidere Out-of-character in In-Character", "body": ["Deschiderea OOC in IC reprezinta mentionarea termenilor OOC intr-un roleplay.", "Exemple:", "Esti ingeras?", "Abia am intrat pe server frate, lasa-ma in pace.", "Esti admin?", "Permiti chineza?", "[/me permiti chineza?]", "[/me scrie pe foaie “Permiti chineza?”]", "[/me face semne intrebandu-l daca e admin]", "Esti admin?", "Permiti Out-of-character?", "Nu aveți voie sa folositi [/me] pentru a scrie anumite chestii Out-of-character.", "Jucătorii care nu fac parte din echipa ‘Staff’ și nu sunt la un ticket, nu au dreptul de a aproba vorbitul in “chineza” sau mai pe scurt, Out-of-character. Doar un membru ‘Staff’ aflat la un ticket are permisiunea de a aproba vorbitul OOC. Asta nu înseamnă ca ar trebui sa va duceti la oameni aleatoriu si sa ii intrebi daca acestia permit chineza, o sa fiți sancționați pentru “Post Hunting”."]}, {"id": "regula-33", "title": "Post Hunting", "body": ["Aceasta regula este implementata special pentru oamenii care vaneaza intentionat anumiti jucătorii de pe comunitate cu scopul de a le face ticket sau de a ii sanctiona.", "Exemplu:", "Jucătorul X, sta și se uita dupa jucătorul Y încontinuu și la fiecare greșeală, jucătorul X apăsa tasta ‘HOME’ și îi face o reclamatie pe panel sau cu ajutorul unui ticket în joc. Acest lucru nu este permis dacă ești rău intenționat sa il sanctionezi pe acel jucător de mai multe ori sau faci in asa fel, in cat sa il instigi la a gresi."]}, {"id": "regula-34", "title": "Cop Bait", "body": ["Este strict interzis sa faci ‘Cop Bait’ la Poliție pentru a fii urmărit. Cop Bait-ul reprezinta faptul ca nu aveti voie sa stați pe lângă secția de poliție/unități de poliție pentru a îi atrage într-un roleplay (urmarire) fortat."]}, {"id": "regula-35", "title": "Scam", "body": ["Este strict interzis sa dai scam peste suma de 500.000.000$ unui alt jucator. Aceasta regula te protejează doar cand dorești sa faci un schimb de masini sau dorești sa vinzi o masina prin folosirea unui contract. Orice alta modalitate de a vinde masina nu este recomandata de către staff-ul Rush.", "Dacă ești păcălit (scam-uit) cu mai mult de $500.000.000, poți face un ticket cu o filmare completă a situației. Cel care te-a păcălit va fi sancționat, dar NU îți putem da înapoi banii sau itemele.", "**Pentru tranzacții peste $500.000.000, poți chema un admin să asiste.**", "**Scam-urile sub $500.000.000 sunt considerate IC și se fac pe propriul risc.**", "Cum arata un scam?", "Dorești sa faci un schimb de masini cu X și X nu iti da masina după ce tu i-ai oferit mașina ta.", "Cum nu arata un scam?", "Dorești sa vinzi o masina pe bani murdari, obiecte ilegale etc și celalalt jucator nu iti mai ofera obiectul ilegal."]}, {"id": "regula-36", "title": "Jafuri Persoane", "body": ["-   Pe cayo jafurile sunt permise 24/7", "-   Pe Sandy Jafurile sunt permise 24/7", "Intervalul orar în care puteți jefuii pe grove este 21:00-07:00", "Nu aveți voie sa jefuiti persoanele care fac job legal", "Nu aveți voie sa jefuiti Polițiști / Medici ON Duty", "Nu aveți voie sa fortati persoane sa scoată bani din contul bancar", "Aveți dreptul de a jefuii absolut tot ce are o persoana în inventar.", "Aveți dreptul de a jefuii absolut tot ce are in portbagaj / torpedo", "Nu aveti voie sa sanctionati jucatorii de obiecte legale / prrovenite din job-uri legale!", "Nu aveți voie sa fortati persoane sa scoată masini din garaj pentru a le controla, respectiv jefuii.", "Nu aveți voie sa jefuiti arme de poliție.", "Nu aveți voie sa jefuiti veste/medicale.", "Nu aveți voie sa jefuiti aceeași persoana de mai multe ori într-un interval mai mic de 30 ore."]}, {"id": "regula-37", "title": "Jafuri Pacific", "body": ["Nu aveți voie sa dati jaf la Pacific în mai puțin de 8 persoane și mai mult de 16 persoane.", "Nu aveți voie sa luați ostatici la jaf.", "Nu aveți voie sa folositi Sticky Bomb / Molotov în interiorul băncii.", "Nu aveți voie sa luați ostatici pentru a îi da la schimb pentru persoanele prinse la Jaf banca."]}, {"id": "regula-38", "title": "Jafuri Bijuterie", "body": ["Nu aveți voie sa dati jaf la bijuterie în mai puțin de 4 persoane și mai mult de 12 persoane.", "Nu aveți voie sa luați ostatici la jaf.", "Nu aveți voie sa folositi Sticky Bomb / Molotov în interiorul bijuteriei.", "Nu aveți voie sa luați ostatici pentru a îi da la schimb pentru persoanele prinse la Jaf bijuterie."]}, {"id": "regula-39", "title": "Următoarea Secțiune Este Dedicată Insulei Cayo Perico", "body": ["Ai voie sa jefuiesti aceeași persoana odată la 15 minute.", "Ai voie sa jefuiesti absolut tot de pe o persoana."]}, {"id": "regula-40", "title": "Ilegalitati pe Cayo Perico", "body": ["Nu aveți voie sa răpiți, împușcați la Aeroport cat timp nu este razie DIICOT."]}, {"id": "regula-41", "title": "Sfidare Staff", "body": ["Membru staff care a venit la ticketul vostru este complet raspunzator de deciziile pe care le ia. Nu aveti voie sa solicitati prezenta unui grad superior sau al altei persoane din staff, acest lucru se considera drept sfidare staff. Daca sanctiunea oferita de admin nu va convine, aveti obligatia de a face o reclamatie impotriva acestuia!"]}, {"id": "regula-42", "title": "Ticket In RolePlay", "body": ["Se considera Ticket In RolePlay atunci cand NU se produce un fail. Mai exact, pentru a nu primi sanctiune pentru “Ticket in RolePlay” acesta trebuie facut atunci cand apare un fail CARE A PRODUS DECESUL vostru pe server (RDM / HELI BLADE /  etc…) si nu numai. De exemplu daca faceti un accident, iar persoana in cauza face PG se da jos si va omoara aveti dreptul de a face un ticket."]}, {"id": "regula-43", "title": "Condus Non Roleplay", "body": ["Daca aterizati elicopterul in alte locatii decat celel mentionate in regulament, se va aplica sanctiunea intitulata “Condus Non Roleplay”"]}, {"id": "regula-44", "title": "Defaimare", "body": ["Distribuirea de poze, înregistrări sau informații personale despre membrii staff-ului sau alți jucători, care pot afecta imaginea acestora, este strict interzisă.", "Această regulă se aplică indiferent dacă materialele provin din viața lor privată sau reprezintă informații complet confidențiale.", "Sancțiune: Ban permanent, fără drept de apel."]}, {"id": "regula-45", "title": "Bunuri", "body": ["## Indiferent dacă ai achiziționat bunuri sau beneficii contra cost, în cazul în care încalci regulile de mai sus mafia ta este închisă (asemenea si gradulului staff) ca urmare a acestor încălcări, pierzi definitiv toate bunurile și beneficiile asociate facțiunii/staff, fără drept de ramburs sau transfer.", "## Notă: Această regulă se aplică tuturor membrilor, inclusiv liderilor, fără excepție.", "In cazul in care sunteti banati permanent daca ati incalcat regulamentul nu veti primi ramburs la ceea ce ati platit (staff/bunuri/mafii)"]}];
+// Regulamentul oficial FairPlay — textul regulilor este păstrat din documentul furnizat.
+const RULES = [{"id":"regula-1","title":"Introducere","body":["Info: Staff-ul Rush își rezerva dreptul de a sanctiona persoanele toxice/cancer, totodată să-și selecteze jucătorii care doresc sa ramana pe comunitatea Rush.","Exemplu: O persoana care face foarte multe fail-uri, care se considera superioară fata de alti, degradează alte persoane, etc."]},{"id":"regula-2","title":"Meta-gaming","body":["Metagaming este folosirea informațiilor aflate OOC în scopuri IC, mai jos aveți un exemplu pentru evitarea Metagaming-ului.","Îl suni pe prietenul tău pe discord, îi spui sa va intalniti in locația X, îi dai niște bani și nu ați vorbit IC."]},{"id":"regula-3","title":"Power-gaming (PG)","body":["Power-gaming reprezinta roleplay-ul supranatural sau forțarea unui jucător de pe comunitate într-un roleplay în care nu are șanse egale.","Conduci pe munți cu un ‘Lamborghini Aventador’.","Te trage poliția pe dreapta și îți arunci toate obiectele ilegale din inventar pentru nu a te lua la penitenciar."]},{"id":"regula-4","title":"Random Deathmatch (RDM)","body":["Random Deathmatch reprezinta practicarea unor actiuni NON-RP, adică omorarea/uciderea unui player random fără un motiv bun întemeiat."]},{"id":"regula-5","title":"Mixing (MX)","body":["Mixing reprezinta transmiterea informatiilor Out-of-character pe un canal In-Character sau invers (cand incurci un canal In-Character cu Out-of-character).","X ii spune lui Y ca vinde arme in Grove Street pe chat-ul global.","X spune pe chat-ul global al server-ului ca sunt taximetristi online."]},{"id":"regula-6","title":"Player-kill (PK)","body":["PLAYER-KILL reprezinta practicarea unei actiuni NON-RP, adică resetarea informațiilor aflate cu persoanele în acel RP. (În momentul în care mori și te respawnezi la spital uiti toate informațiile cu persoanele aflate în acel RP. )"]},{"id":"regula-7","title":"Revenge-kill (RK)","body":["Revenge Kill reprezinta uciderea sau tentativa de a ucide o persoana care te-a ucis cu puțin timp în urmă, intr-o maniera roleplay, doar pentru a te răzbuna. În momentul în care caracterul tau moare, se presupune că și-a pierdut memoria și nu își mai amintește persoana respectivă."]},{"id":"regula-8","title":"Character-kill (CK)","body":["Character Kill-ul reprezinta uciderea unui jucator. Dacă un jucător primește CK, acesta își va putea schimba identitatea/buletinul și nu va mai putea juca cu acel nume.","Pentru a acorda un CK, jucătorul care dorește sa o facă trebuie sa aibă un motiv foarte bun (de exemplu: un asociat de mafie se duce la poliție și da informații despre mafia în care este - respectivul poate primi CK dacă mafia află IC ce a făcut.  Totodată, roleplay-ul făcut pentru un CK trebuie sa fie complex.","În cazul în care comite infractiuni care echivalează închisoarea pe viață.","În cazul în care un jucător trădează o anumită grupare/organizație și ia legatura cu alta facțiune pentru a acorda informații despre respectiva grupare/organizație.","Pentru acordarea unui CK aveți nevoie de acordul unui membru High Staff."]},{"id":"regula-9","title":"Olympic-Swim (OS)","body":["Este interzisă fuga de poliție prin apa, inotand. Acest lucru este considerat Olympic Swim pentru ca nu poți inota la nesfarsit, in mod normal obosesti."]},{"id":"regula-10","title":"Chicken-Run (CR)","body":["Chicken-Run este atunci cand un jucator fuge dintr-o parte în alta astfel incat sa evite gloantele, ceea ce este non roleplay și interzis. Aceasta regula se aplica și în cazul unei batai in grup. Atunci cand are loc o bătaie în grup, nu aveti sa fugiti si sa loviti cu bata, topor, cutit, etc."]},{"id":"regula-11","title":"No-fear (NF)","body":["No-fear-ul prezinta actiunile unui jucator care alege sa nu simuleze frica atunci cand este necesar. Niste exemple sunt notate mai jos:","Ești într-o zona rau famata a orașului, niște persoane dubioase se țin după tine și într-o zona mai retrasa scot arma la tine si incep sa te ameninte cu ea iar tu în momentul acela începi sa îl iei la pumni.","Sari pe o rampă cu 80 km/h cu un autovehicul."]},{"id":"regula-12","title":"Cop-fear (CF)","body":["Cop fear este o ramura din regula No-fear și face referință la persoanele care nu au frica de polițiști. Mai pe înțelesul tuturor trebuie sa aveți un comportament civilizat și respectuos fata de polițiști indiferent dacă faceți parte dintr-o organizație sau nu. Niste exemple sunt notate mai jos:","Este strict interzis sa luati la misto un polițist indiferent de situatie.","Este strict interzis sa va împușcați / sa va bateti cu DIICOT-ul deoarece în mod normal ar trebui sa rolati frica cand ii vedeți și sa fugiti fără sa va mai uitati in spate sau sa va ridicati mainile si sa va predati. (Aceasta regula nu se aplica la jafuri de banca / în zonele rău famate în intervalul orar 20:00 - 08:00 și nu se mai aplica regula în cazul în care va aflați la locațiile ilegale de (Etnobotanice / Tigari / Marijuana / Cocaina / etc) sau în cazul în care va aflați la livrat.","Este strict interzis sa va opriti langa un politist aflat intr-o misiune sa ii (Puneti intrebari/sa privit/ sa reclamati etc..) daca veti face acest lucru se va considera cop fear! (aceasta regula se aplica si pentru medicii aflati in misiune)"]},{"id":"regula-13","title":"Drop & Kill (DK)","body":["Este strict interzis sa fortezi o persoana sa arunce toate bunurile de pe el, iar după să-l omori. Dacă l-ați forțat sa arunce trebuie sa il lasati în viața, iar daca vreti sa il omorati nu aveți voie sa il puneti sa arunce bunurile de pe el."]},{"id":"regula-14","title":"Rob & Kill","body":["Este strict interzis sa jefuiti o persoana, iar după să-l omori deoarece în realitate în cele mai multe cazuri cand un hot vrea sa te jefuiască nu o sa mai riste niciodată să te și omoare."]},{"id":"regula-15","title":"Kill & Rob (KR)","body":["Este strict interzis sa omorati/vedeți o persoana moarta si sa o jefuiti de tot ce deține pe cadavrul respectiv."]},{"id":"regula-16","title":"Pit Stop","body":["Pit Stop-ul este o manevra de oprire a mașinii prin intrarea în lateral sau în spatele masini pe care doriți sa o opriti.","Este strict interzis sa faceti manevra Pit Stop la o viteza mai mare de 250 km/h deoarece intr o situatie reala dacă faceți aceasta manevra ar fii șanse extrem de mari ca aceea persoana sa moara."]},{"id":"regula-17","title":"Condus Non-Roleplay (Oras)","body":["Este strict interzis sa depasiti viteza de 200 km/h în oraș fără un motiv bine întemeiat. Cateva exemple de motive bine întemeiate:","Esti urmarit de politie.","Viața ta este pusă în pericol de către un alt jucător.","Ești urmărit de niște persoane dubioase de mult timp."]},{"id":"regula-18","title":"Elicoptere","body":["Este strict interzis sa aterizati cu un elicopter pe străzi. Elicopterele de tip ‘Smurd/Poliție’ sunt o excepție la aceasta regula sau în cazul unei defecțiuni care necesita aterizare de urgență.","Este strict interzis sa aterizati cu un elicopter pe blocurile din Los Santos cu excepția blocurilor care dețin un Helipad.","Este strict interzis sa aterizati cu un elicopter pe case, indiferent de zona.","Sunteți nevoiți sa pastrati o altitudine mare fata de pamant."]},{"id":"regula-19","title":"Actiuni teroriste","body":["Este strict interzis sa faci roleplay de acest gen. Trebuie sa discuți despre fiecare detaliu cu un membru High Staff (Moderator+) și fiecare lucru pe care dorești să-l practici in actiunea respectiva. De asemenea dacă vi se oferă permisiunea unui membru High Staff va urmări toată acțiunea roleplay pe care urmează sa fie efectuata."]},{"id":"regula-20","title":"Evenimente organizate","body":["Orice adunare unde se strange o masa de oameni (petreceri, protest, conferinta de presa, car meeting, competiti, etc) este considerata un eveniment, iar deranjarea lui sau influentarea lui negativă va fi interzisă. (sanctiune: BAN PERMANENT (TROLL)"]},{"id":"regula-21","title":"Roleplay scarbos/dezgustator","body":["Abuzul sexual (violul), canibalismul, necrofilia, pedofilia sau alte tipuri de roleplay dezgustător sunt permise doar cu acordul OOC al ambelor parti implicate in actiune."]},{"id":"regula-22","title":"Haine interzise","body":["Este strict interzis sa va îmbrăcați cu haine de Polițist dacă nu faceți parte din factiunea respectiva.","Este strict interzis sa va îmbrăcați cu haine de Medici dacă nu faceți parte din facțiune.","Este strict interzis sa folositi haine/costume care luminează.","Este strict interzis sa folositi măști non-rp de la magazinul de haine. Mastile non-rp semnifica ca acestea îți acoperă toata vederea și nu ai cum sa vezi prin ea."]},{"id":"regula-23","title":"Nume interzise (In-Character)","body":["Nume celebre (Numele unei persoane cunoscute în întreaga lume, o anumita cultura sau doar o tara)","Nume nerealiste.","Nume pune pentru a starni amuzamentul (Tom Beron, Lin Jon Kur, Iamil Angura, etc)"]},{"id":"regula-24","title":"Regulament [/cara]","body":["În momentul în care dorești sa iei pe cineva în [/cara], ești obligat sa respecti următoarele reguli:","Este strict interzis sa alergi cu cineva în [/cara] indiferent dacă sunteți mai mulți ca faceti roleplay ca il carati.","Este permis sa iei pe cineva în [/cara] fără sa faci roleplay deoarece oricum se face o animație."]},{"id":"regula-25","title":"Ostatic","body":["Este interzis sa tineti pe cineva ostatic fără cereți ceva pe el mai mult de 2 ore. În cazul în care nu aveți cu cine sa vorbiți pentru înțelegere, aveți dreptul sa tineti ostaticul pana va răspunde cineva.","Este interzis sa cereti pe un ostatic o suma mai mare de $700.000.000 in bani sau bunuri.","Este interzis sa aveți pretenții mari precum pe baza la un ostatic ca un lider sau o întreagă organizație sa prezinte fortat o locație.","Este obligatoriu ca după o înțelegere/negocieri pe baza unui ostatic sa va tine de cuvant si sa nu fie o înșelăciune la mijloc. Este valabil pentru ambele părți implicate.","Este interzis sa aveți pretenții din partea din partea poliției precum sa plece toate echipajele, sa lase toți armele sau exagerari foarte mari.","Este interzis la jafuri de Banca / Bijuterii sa aveti ostatic.","Este interzis sa iei ostatic civil într-o bătaie cu poliția.","Este interzis sa iei un politist ostatic daca nu va aflati intr-un jaf"]},{"id":"regula-26","title":"Car Ram","body":["Car Ram-ul reprezinta busirea unui autovehicul într-un mod repetitiv fără a rola."]},{"id":"regula-27","title":"Car Surf","body":["Car Surf-ul reprezinta stationarea pe un vehicul în timp ce acesta se afla în mișcare."]},{"id":"regula-28","title":"Ninja Jack","body":["Ninja Jack-ul reprezinta furtul unui autovehicul fara a întreține un minim de roleplay."]},{"id":"regula-29","title":"Suferintele In-Character & Out-of-character","body":["Suferințele sunt strict interzise In-Character cât și cele Out-of-character.","Exemple:","Culcat slabule","Culcat","Sunteti slabi","Sit dog","La cotet","Tot culcati?","Ai incercat"]},{"id":"regula-30","title":"Bombardier","body":["Regula “bombardier” reprezinta intimidarea/jignirea/provacarea unui jucator fără un motiv bine intemeiat, căutarea de scandal cu toata lumea fara un anumit scop roleplay sau total aleatoriu."]},{"id":"regula-31","title":"Coruptie","body":["Corupția nu este permisă nici IC nici OOC. Aceasta regula a fost implementată pentru oamenii din departamentul de Poliție/Smurd. Cum poți sa faci corupție ca un Polițist?","Sa nu dai amenzi","Sa ieși din departament și să nu predai tot echipamentul obtinut din cadrul departamentului","Cum poți sa faci corupție ca un Medic?","Sa nu ajuti oameni răniți doar pentru ca îi recunosti si ai pica pe aceștia","Sa ieși din departament și să nu predai tot echipamentul obtinut din cadrul departamentului.","Instigarea la corupție este și ea sanctionabila, nu aveți voie sa instigati medici/polițiști la corupție."]},{"id":"regula-32","title":"Deschidere Out-of-character in In-Character","body":["Deschiderea OOC in IC reprezinta mentionarea termenilor OOC intr-un roleplay.","Exemple:","Esti ingeras?","Abia am intrat pe server frate, lasa-ma in pace.","Esti admin?","Permiti chineza?","[/me permiti chineza?]","[/me scrie pe foaie “Permiti chineza?”]","[/me face semne intrebandu-l daca e admin]","Esti admin?","Permiti Out-of-character?","Nu aveți voie sa folositi [/me] pentru a scrie anumite chestii Out-of-character.","Jucătorii care nu fac parte din echipa ‘Staff’ și nu sunt la un ticket, nu au dreptul de a aproba vorbitul in “chineza” sau mai pe scurt, Out-of-character. Doar un membru ‘Staff’ aflat la un ticket are permisiunea de a aproba vorbitul OOC. Asta nu înseamnă ca ar trebui sa va duceti la oameni aleatoriu si sa ii intrebi daca acestia permit chineza, o sa fiți sancționați pentru “Post Hunting”."]},{"id":"regula-33","title":"Post Hunting","body":["Aceasta regula este implementata special pentru oamenii care vaneaza intentionat anumiti jucătorii de pe comunitate cu scopul de a le face ticket sau de a ii sanctiona.","Exemplu:","Jucătorul X, sta și se uita dupa jucătorul Y încontinuu și la fiecare greșeală, jucătorul X apăsa tasta ‘HOME’ și îi face o reclamatie pe panel sau cu ajutorul unui ticket în joc. Acest lucru nu este permis dacă ești rău intenționat sa il sanctionezi pe acel jucător de mai multe ori sau faci in asa fel, in cat sa il instigi la a gresi."]},{"id":"regula-34","title":"Cop Bait","body":["Este strict interzis sa faci ‘Cop Bait’ la Poliție pentru a fii urmărit. Cop Bait-ul reprezinta faptul ca nu aveti voie sa stați pe lângă secția de poliție/unități de poliție pentru a îi atrage într-un roleplay (urmarire) fortat."]},{"id":"regula-35","title":"Scam","body":["Este strict interzis sa dai scam peste suma de 500.000.000$ unui alt jucator. Aceasta regula te protejează doar cand dorești sa faci un schimb de masini sau dorești sa vinzi o masina prin folosirea unui contract. Orice alta modalitate de a vinde masina nu este recomandata de către staff-ul Rush.","Dacă ești păcălit (scam-uit) cu mai mult de $500.000.000, poți face un ticket cu o filmare completă a situației. Cel care te-a păcălit va fi sancționat, dar NU îți putem da înapoi banii sau itemele.","**Pentru tranzacții peste $500.000.000, poți chema un admin să asiste.**","**Scam-urile sub $500.000.000 sunt considerate IC și se fac pe propriul risc.**","Cum arata un scam?","Dorești sa faci un schimb de masini cu X și X nu iti da masina după ce tu i-ai oferit mașina ta.","Cum nu arata un scam?","Dorești sa vinzi o masina pe bani murdari, obiecte ilegale etc și celalalt jucator nu iti mai ofera obiectul ilegal."]},{"id":"regula-36","title":"Jafuri Persoane","body":["-   Pe cayo jafurile sunt permise 24/7","-   Pe Sandy Jafurile sunt permise 24/7","Intervalul orar în care puteți jefuii pe grove este 21:00-07:00","Nu aveți voie sa jefuiti persoanele care fac job legal","Nu aveți voie sa jefuiti Polițiști / Medici ON Duty","Nu aveți voie sa fortati persoane sa scoată bani din contul bancar","Aveți dreptul de a jefuii absolut tot ce are o persoana în inventar.","Aveți dreptul de a jefuii absolut tot ce are in portbagaj / torpedo","Nu aveti voie sa sanctionati jucatorii de obiecte legale / prrovenite din job-uri legale!","Nu aveți voie sa fortati persoane sa scoată masini din garaj pentru a le controla, respectiv jefuii.","Nu aveți voie sa jefuiti arme de poliție.","Nu aveți voie sa jefuiti veste/medicale.","Nu aveți voie sa jefuiti aceeași persoana de mai multe ori într-un interval mai mic de 30 ore."]},{"id":"regula-37","title":"Jafuri Pacific","body":["Nu aveți voie sa dati jaf la Pacific în mai puțin de 8 persoane și mai mult de 16 persoane.","Nu aveți voie sa luați ostatici la jaf.","Nu aveți voie sa folositi Sticky Bomb / Molotov în interiorul băncii.","Nu aveți voie sa luați ostatici pentru a îi da la schimb pentru persoanele prinse la Jaf banca."]},{"id":"regula-38","title":"Jafuri Bijuterie","body":["Nu aveți voie sa dati jaf la bijuterie în mai puțin de 4 persoane și mai mult de 12 persoane.","Nu aveți voie sa luați ostatici la jaf.","Nu aveți voie sa folositi Sticky Bomb / Molotov în interiorul bijuteriei.","Nu aveți voie sa luați ostatici pentru a îi da la schimb pentru persoanele prinse la Jaf bijuterie."]},{"id":"regula-39","title":"Următoarea Secțiune Este Dedicată Insulei Cayo Perico","body":["Ai voie sa jefuiesti aceeași persoana odată la 15 minute.","Ai voie sa jefuiesti absolut tot de pe o persoana."]},{"id":"regula-40","title":"Ilegalitati pe Cayo Perico","body":["Nu aveți voie sa răpiți, împușcați la Aeroport cat timp nu este razie DIICOT."]},{"id":"regula-41","title":"Sfidare Staff","body":["Membru staff care a venit la ticketul vostru este complet raspunzator de deciziile pe care le ia. Nu aveti voie sa solicitati prezenta unui grad superior sau al altei persoane din staff, acest lucru se considera drept sfidare staff. Daca sanctiunea oferita de admin nu va convine, aveti obligatia de a face o reclamatie impotriva acestuia!"]},{"id":"regula-42","title":"Ticket In RolePlay","body":["Se considera Ticket In RolePlay atunci cand NU se produce un fail. Mai exact, pentru a nu primi sanctiune pentru “Ticket in RolePlay” acesta trebuie facut atunci cand apare un fail CARE A PRODUS DECESUL vostru pe server (RDM / HELI BLADE /  etc…) si nu numai. De exemplu daca faceti un accident, iar persoana in cauza face PG se da jos si va omoara aveti dreptul de a face un ticket."]},{"id":"regula-43","title":"Condus Non Roleplay","body":["Daca aterizati elicopterul in alte locatii decat celel mentionate in regulament, se va aplica sanctiunea intitulata “Condus Non Roleplay”"]},{"id":"regula-44","title":"Defaimare","body":["Distribuirea de poze, înregistrări sau informații personale despre membrii staff-ului sau alți jucători, care pot afecta imaginea acestora, este strict interzisă.","Această regulă se aplică indiferent dacă materialele provin din viața lor privată sau reprezintă informații complet confidențiale.","Sancțiune: Ban permanent, fără drept de apel."]},{"id":"regula-45","title":"Bunuri","body":["## Indiferent dacă ai achiziționat bunuri sau beneficii contra cost, în cazul în care încalci regulile de mai sus mafia ta este închisă (asemenea si gradulului staff) ca urmare a acestor încălcări, pierzi definitiv toate bunurile și beneficiile asociate facțiunii/staff, fără drept de ramburs sau transfer.","## Notă: Această regulă se aplică tuturor membrilor, inclusiv liderilor, fără excepție.","In cazul in care sunteti banati permanent daca ati incalcat regulamentul nu veti primi ramburs la ceea ce ati platit (staff/bunuri/mafii)"]}];
+
 const GROUPS = [
-  {title:"Reguli de roleplay", range:[0,17], note:"Principii, condus și situații RP"},
-  {title:"Comportament și interacțiuni", range:[17,35], note:"Conduită, haine, comunicare și tranzacții"},
-  {title:"Jafuri și Cayo Perico", range:[35,40], note:"Reguli pentru jafuri și insula Cayo"},
-  {title:"Staff și sancțiuni", range:[40,45], note:"Proceduri, reclamații și bunuri"}
+  { id: "roleplay", title: "Bazele Roleplay-ului", range: [0, 15], note: "Principii RP, interacțiuni și reguli fundamentale", short: "ROLEPLAY" },
+  { id: "scenarii", title: "Condus & scenarii speciale", range: [15, 21], note: "Condus, elicoptere și situații speciale", short: "SCENARII" },
+  { id: "conduita", title: "Conduită & interacțiuni", range: [21, 35], note: "Comportament, comunicare și tranzacții", short: "CONDUITĂ" },
+  { id: "jafuri", title: "Jafuri & Cayo Perico", range: [35, 40], note: "Jafuri de persoane, bănci și insulă", short: "JAFURI" },
+  { id: "staff", title: "Staff, proceduri & bunuri", range: [40, 45], note: "Ticket-uri, sancțiuni și bunuri", short: "STAFF" }
 ];
+
 const nav = document.getElementById("rulesNav");
 const sections = document.getElementById("rulesSections");
 const search = document.getElementById("rulesSearch");
+const clearSearch = document.getElementById("clearSearch");
 const noRules = document.getElementById("noRules");
-const escapeHTML = value => String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-const groupFor = index => GROUPS.find(g => index >= g.range[0] && index < g.range[1]);
-nav.innerHTML = GROUPS.map((group, gi) => {
- const items = RULES.map((r,i)=>({r,i})).filter(x=>x.i>=group.range[0]&&x.i<group.range[1]);
- return `<div class="nav-group"><button class="nav-group-toggle" type="button" aria-expanded="true"><span class="nav-group-index">0${gi+1}</span><span class="nav-group-copy"><b>${group.title}</b><small>${group.note}</small></span><span class="nav-chevron">⌄</span></button><div class="nav-group-items">${items.map(({r,i})=>`<a href="#${r.id}" data-rule-link="${r.id}"><span>${String(i+1).padStart(2,"0")}</span>${escapeHTML(r.title)}</a>`).join("")}</div></div>`;
-}).join("");
-sections.innerHTML = GROUPS.map((group,gi)=>`<section class="rule-group" data-group="${gi}"><div class="rule-group-heading"><span>0${gi+1} / 04</span><h3>${group.title}</h3><p>${group.note}</p></div><div class="rule-cards">${RULES.map((r,i)=>({r,i})).filter(x=>x.i>=group.range[0]&&x.i<group.range[1]).map(({r,i})=>`
-<article class="rule-card" id="${r.id}" data-search="${escapeHTML((r.title+" "+r.body.join(" ")).toLocaleLowerCase("ro"))}">
- <div class="rule-card-head"><span class="rule-number">${String(i+1).padStart(2,"0")}</span><h4>${escapeHTML(r.title)}</h4><a href="#${r.id}" aria-label="Link direct către ${''}${escapeHTML(r.title)}">↗</a></div>
- <div class="rule-card-body">${r.body.map(line=>line.startsWith("-")?`<p class="rule-bullet">${escapeHTML(line.replace(/^[-\s]+/,""))}</p>`:`<p>${escapeHTML(line.replace(/^##\s*/,""))}</p>`).join("")}</div>
-</article>`).join("")}</div></section>`).join("");
-document.querySelectorAll(".nav-group-toggle").forEach(button=>button.addEventListener("click",()=>{
- const group=button.parentElement; const collapsed=group.classList.toggle("collapsed");button.setAttribute("aria-expanded",String(!collapsed));
-}));
-function filterRules() {
- const query=search.value.trim().toLocaleLowerCase("ro");let count=0;
- document.querySelectorAll(".rule-card").forEach(card=>{const match=!query||card.dataset.search.includes(query);card.hidden=!match;if(match)count++;});
- document.querySelectorAll(".rule-group").forEach(group=>{group.hidden=!group.querySelector(".rule-card:not([hidden])");});
- document.querySelectorAll("[data-rule-link]").forEach(link=>{const card=document.getElementById(link.dataset.ruleLink);link.hidden=!!card?.hidden;});
- noRules.hidden=count!==0;
+const resultsCount = document.getElementById("resultsCount");
+const progressText = document.getElementById("progressText");
+const progressBar = document.getElementById("progressBar");
+const expandAll = document.getElementById("expandAll");
+const collapseAll = document.getElementById("collapseAll");
+const resetSearch = document.getElementById("resetSearch");
+const backToTop = document.getElementById("backToTop");
+const readingProgress = document.getElementById("readingProgress");
+
+const escapeHTML = value => String(value).replace(/[&<>"']/g, ch => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[ch]));
+const ruleGroup = index => GROUPS.find(group => index >= group.range[0] && index < group.range[1]);
+const pad = value => String(value).padStart(2, "0");
+const normalizeSearch = value => String(value).toLocaleLowerCase("ro").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+function renderBody(lines) {
+  const output = [];
+  let bullets = [];
+  const flushBullets = () => {
+    if (!bullets.length) return;
+    output.push(`<ul class="rule-list">${bullets.map(line => `<li>${formatInline(line.replace(/^[-\s]+/, ""))}</li>`).join("")}</ul>`);
+    bullets = [];
+  };
+  lines.forEach(line => {
+    if (/^\s*-\s*/.test(line)) { bullets.push(line); return; }
+    flushBullets();
+    const cleaned = line.replace(/^##\s*/, "");
+    const questionLine = cleaned.length < 95 && /\?$/.test(cleaned) && !/[.!]$/.test(cleaned);
+    const labelMatch = cleaned.match(/^(Info|Exemplu|Exemple|Sancțiune|Cum arata un scam\?|Cum nu arata un scam\?):\s*(.*)$/i);
+    const strongLine = /^\*\*.*\*\*$/.test(cleaned);
+    if (labelMatch) {
+      output.push(`<p class="rule-paragraph rule-labeled"><span>${escapeHTML(labelMatch[1])}</span> ${formatInline(labelMatch[2])}</p>`);
+    } else if (questionLine) {
+      output.push(`<p class="rule-subheading">${formatInline(cleaned)}</p>`);
+    } else if (strongLine) {
+      output.push(`<p class="rule-callout">${formatInline(cleaned)}</p>`);
+    } else {
+      output.push(`<p class="rule-paragraph">${formatInline(cleaned)}</p>`);
+    }
+  });
+  flushBullets();
+  return output.join("");
 }
-search.addEventListener("input",filterRules);
-document.addEventListener("keydown",event=>{if(event.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){event.preventDefault();search.focus();}if(event.key==="Escape"){search.value="";filterRules();search.blur();}});
-const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){document.querySelectorAll("[data-rule-link]").forEach(a=>a.classList.toggle("active",a.hash==="#"+entry.target.id));}}),{rootMargin:"-15% 0px -70% 0px"});
-document.querySelectorAll(".rule-card").forEach(card=>observer.observe(card));
+
+function formatInline(value) {
+  const safe = escapeHTML(value);
+  return safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+}
+
+function renderNavigation() {
+  nav.innerHTML = GROUPS.map((group, groupIndex) => {
+    const entries = RULES.map((rule, index) => ({ rule, index }))
+      .filter(item => item.index >= group.range[0] && item.index < group.range[1]);
+    return `<div class="nav-group ${groupIndex === 0 ? "" : "collapsed"}" data-nav-group="${group.id}">
+      <button class="nav-group-toggle" type="button" aria-expanded="${groupIndex === 0 ? "true" : "false"}">
+        <span class="nav-group-num">${pad(groupIndex + 1)}</span>
+        <span class="nav-group-meta"><b>${escapeHTML(group.title)}</b><small>${entries.length} reguli</small></span>
+        <span class="nav-chevron" aria-hidden="true"></span>
+      </button>
+      <div class="nav-group-items">${entries.map(({ rule, index }) => `<a href="#${rule.id}" data-rule-link="${rule.id}"><span>${pad(index + 1)}</span><b>${escapeHTML(rule.title)}</b></a>`).join("")}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderSections() {
+  sections.innerHTML = GROUPS.map((group, groupIndex) => {
+    const entries = RULES.map((rule, index) => ({ rule, index }))
+      .filter(item => item.index >= group.range[0] && item.index < group.range[1]);
+    return `<section class="rule-group" id="category-${group.id}" data-group="${group.id}">
+      <header class="rule-group-heading">
+        <div class="group-index">${pad(groupIndex + 1)}</div>
+        <div class="group-heading-copy"><span>CAPITOLUL ${pad(groupIndex + 1)} <i>／</i> ${escapeHTML(group.short)}</span><h3>${escapeHTML(group.title)}</h3><p>${escapeHTML(group.note)}</p></div>
+        <div class="group-total"><b>${pad(entries.length)}</b><span>REGULI</span></div>
+      </header>
+      <div class="rule-cards">${entries.map(({ rule, index }) => `<details class="rule-card" id="${rule.id}" data-rule-index="${index + 1}" data-search="${escapeHTML((rule.title + " " + rule.body.join(" ")).toLocaleLowerCase("ro"))}">
+        <summary class="rule-summary">
+          <span class="rule-number">${pad(index + 1)}</span>
+          <span class="rule-title-wrap"><span class="rule-overline">REGULA ${pad(index + 1)}</span><span class="rule-title">${escapeHTML(rule.title)}</span></span>
+          <span class="rule-card-action"><span class="action-label">VEZI DETALII</span><span class="rule-chevron" aria-hidden="true"></span></span>
+        </summary>
+        <div class="rule-detail"><div class="rule-detail-inner"><div class="rule-copy">${renderBody(rule.body)}</div>
+          <div class="rule-detail-footer"><span>FAIRPLAY <i>／</i> ${escapeHTML(group.short)}</span><button class="copy-rule" type="button" data-copy-rule="${rule.id}"><span aria-hidden="true">⧉</span> Copiază linkul</button></div>
+        </div></div>
+      </details>`).join("")}</div>
+    </section>`;
+  }).join("");
+}
+
+renderNavigation();
+renderSections();
+
+function updateProgress() {
+  const opened = document.querySelectorAll(".rule-card[open]").length;
+  progressText.textContent = `${opened} / ${RULES.length}`;
+  progressBar.style.width = `${(opened / RULES.length) * 100}%`;
+}
+
+document.querySelectorAll(".nav-group-toggle").forEach(button => button.addEventListener("click", () => {
+  const group = button.closest(".nav-group");
+  const collapsed = group.classList.toggle("collapsed");
+  button.setAttribute("aria-expanded", String(!collapsed));
+}));
+
+document.querySelectorAll(".rule-card").forEach(card => card.addEventListener("toggle", updateProgress));
+
+document.querySelectorAll("[data-rule-link]").forEach(link => link.addEventListener("click", event => {
+  const card = document.getElementById(link.dataset.ruleLink);
+  if (!card) return;
+  card.open = true;
+  const group = link.closest(".nav-group");
+  if (group) {
+    group.classList.remove("collapsed");
+    group.querySelector(".nav-group-toggle").setAttribute("aria-expanded", "true");
+  }
+  updateProgress();
+}));
+
+function applySearch() {
+  const query = normalizeSearch(search.value.trim());
+  const cards = [...document.querySelectorAll(".rule-card")];
+  let visible = 0;
+  cards.forEach(card => {
+    const match = !query || normalizeSearch(card.dataset.search).includes(query);
+    card.hidden = !match;
+    if (match) {
+      visible++;
+      if (query) card.open = true;
+    }
+  });
+  document.querySelectorAll(".rule-group").forEach(group => {
+    const hasVisible = !!group.querySelector(".rule-card:not([hidden])");
+    group.hidden = !hasVisible;
+  });
+  document.querySelectorAll("[data-rule-link]").forEach(link => {
+    const card = document.getElementById(link.dataset.ruleLink);
+    link.hidden = !card || card.hidden;
+  });
+  document.querySelectorAll(".nav-group").forEach(group => {
+    const hasVisible = !!group.querySelector("[data-rule-link]:not([hidden])");
+    group.hidden = !hasVisible;
+    if (query && hasVisible) {
+      group.classList.remove("collapsed");
+      group.querySelector(".nav-group-toggle").setAttribute("aria-expanded", "true");
+    }
+  });
+  resultsCount.textContent = query ? `${visible} ${visible === 1 ? "rezultat" : "rezultate"}` : `${visible} reguli afișate`;
+  noRules.hidden = visible !== 0;
+  clearSearch.hidden = !query;
+  updateProgress();
+}
+
+search.addEventListener("input", applySearch);
+clearSearch.addEventListener("click", () => { search.value = ""; applySearch(); search.focus(); });
+resetSearch.addEventListener("click", () => { search.value = ""; applySearch(); search.focus(); });
+
+document.addEventListener("keydown", event => {
+  if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+    event.preventDefault(); search.focus();
+  }
+  if (event.key === "Escape" && document.activeElement === search) {
+    search.value = ""; applySearch(); search.blur();
+  }
+});
+
+expandAll.addEventListener("click", () => {
+  document.querySelectorAll(".rule-card:not([hidden])").forEach(card => { card.open = true; });
+  updateProgress();
+});
+collapseAll.addEventListener("click", () => {
+  document.querySelectorAll(".rule-card:not([hidden])").forEach(card => { card.open = false; });
+  updateProgress();
+});
+
+document.addEventListener("click", async event => {
+  const button = event.target.closest("[data-copy-rule]");
+  if (!button) return;
+  const url = `${window.location.origin}${window.location.pathname}#${button.dataset.copyRule}`;
+  const original = button.innerHTML;
+  try {
+    await navigator.clipboard.writeText(url);
+    button.innerHTML = `<span aria-hidden="true">✓</span> Link copiat`;
+    button.classList.add("copied");
+  } catch {
+    const helper = document.createElement("textarea");
+    helper.value = url; helper.style.position = "fixed"; helper.style.opacity = "0";
+    document.body.appendChild(helper); helper.select();
+    const copied = document.execCommand("copy"); helper.remove();
+    button.innerHTML = copied ? `<span aria-hidden="true">✓</span> Link copiat` : "Nu s-a putut copia";
+    button.classList.toggle("copied", copied);
+  }
+  window.setTimeout(() => { button.innerHTML = original; button.classList.remove("copied"); }, 1800);
+});
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    document.querySelectorAll("[data-rule-link]").forEach(link => link.classList.toggle("active", link.hash === `#${entry.target.id}`));
+    const group = ruleGroup(Number(entry.target.dataset.ruleIndex) - 1);
+    if (group) {
+      const navGroup = document.querySelector(`[data-nav-group="${group.id}"]`);
+      document.querySelectorAll(".nav-group").forEach(item => item.classList.toggle("current", item === navGroup));
+    }
+  });
+}, { rootMargin: "-18% 0px -70% 0px" });
+document.querySelectorAll(".rule-card").forEach(card => observer.observe(card));
+
+function updateScrollUI() {
+  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+  const progress = scrollable > 0 ? window.scrollY / scrollable : 0;
+  readingProgress.style.width = `${Math.min(100, Math.max(0, progress * 100))}%`;
+  backToTop.classList.toggle("visible", window.scrollY > 560);
+}
+window.addEventListener("scroll", updateScrollUI, { passive: true });
+backToTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+updateProgress();
+updateScrollUI();
+
+if (window.location.hash) {
+  const target = document.querySelector(window.location.hash);
+  if (target?.classList.contains("rule-card")) {
+    target.open = true;
+    const group = ruleGroup(Number(target.dataset.ruleIndex) - 1);
+    const navGroup = group && document.querySelector(`[data-nav-group="${group.id}"]`);
+    if (navGroup) {
+      navGroup.classList.remove("collapsed");
+      navGroup.querySelector(".nav-group-toggle").setAttribute("aria-expanded", "true");
+    }
+    updateProgress();
+    requestAnimationFrame(() => target.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+}
