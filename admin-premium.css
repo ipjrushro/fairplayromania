@@ -1,0 +1,139 @@
+/* FairPlay Control Center — PREMIUM skin (doar aspect; nicio funcție modificată) */
+@property --wa{syntax:"<angle>";inherits:false;initial-value:0deg}
+.admin-body{background:#030809}
+
+/* ===== fundal 3D: podea în perspectivă + aurore ===== */
+.admin-backdrop:before{content:"";position:absolute;left:-60%;right:-60%;bottom:-16%;height:64%;
+  background-image:linear-gradient(rgba(0,226,207,.26) 1px,transparent 1px),linear-gradient(90deg,rgba(0,226,207,.26) 1px,transparent 1px);background-size:70px 70px;
+  transform:perspective(520px) rotateX(64deg);transform-origin:50% 100%;animation:apFloor 5s linear infinite;opacity:.42;
+  -webkit-mask-image:linear-gradient(to top,#000 4%,transparent 78%);mask-image:linear-gradient(to top,#000 4%,transparent 78%)}
+@keyframes apFloor{to{background-position:0 70px}}
+.admin-backdrop:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 18% 0%,rgba(0,226,207,.11),transparent 52%),radial-gradient(ellipse at 95% 100%,rgba(42,107,255,.12),transparent 55%),radial-gradient(ellipse at 70% 10%,rgba(150,80,255,.06),transparent 45%)}
+.admin-orb{opacity:.17!important;animation:apOrb 15s ease-in-out infinite alternate}
+.orb-two{animation-duration:20s;animation-delay:-6s;background:#2a6bff!important}
+@keyframes apOrb{to{transform:translate(110px,70px) scale(1.25)}}
+
+/* ===== sidebar ===== */
+.admin-body .admin-sidebar{background:linear-gradient(185deg,rgba(10,25,28,.86),rgba(4,10,12,.93));backdrop-filter:blur(24px) saturate(1.5);border-right:1px solid rgba(0,226,207,.13);box-shadow:24px 0 70px #0007}
+.admin-body .admin-sidebar:after{content:"";position:absolute;right:-1px;top:0;width:1px;height:45%;background:linear-gradient(transparent,#00e2cf,transparent);animation:apLine 6s ease-in-out infinite alternate;pointer-events:none}
+@keyframes apLine{from{top:0;opacity:.2}to{top:55%;opacity:.9}}
+.sidebar-brand .brand-emblem{animation:apEmb 5s ease-in-out infinite;filter:drop-shadow(0 0 14px rgba(0,226,207,.55))}
+@keyframes apEmb{50%{translate:0 -4px;rotate:3deg}}
+.admin-body .nav-item{position:relative;overflow:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),background .28s,box-shadow .28s,color .28s}
+.admin-body .nav-item:hover{transform:translateX(6px);background:linear-gradient(90deg,rgba(0,226,207,.1),transparent)}
+.admin-body .nav-item .nav-ico{display:inline-block;transition:transform .4s cubic-bezier(.2,1.5,.4,1),filter .3s}
+.admin-body .nav-item:hover .nav-ico{transform:scale(1.28) rotate(-9deg);filter:drop-shadow(0 0 8px #00e2cf)}
+.admin-body .nav-item.active{background:linear-gradient(90deg,rgba(0,226,207,.24),rgba(0,226,207,.02));box-shadow:inset 3px 0 0 #00e2cf,0 0 34px rgba(0,226,207,.14)}
+.admin-body .nav-item.active:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.13),transparent 70%);transform:translateX(-130%);animation:apShine 4.5s infinite;pointer-events:none}
+@keyframes apShine{55%,100%{transform:translateX(130%)}}
+.admin-body .nav-count{box-shadow:0 0 14px rgba(0,226,207,.35)}
+.sidebar-status{box-shadow:inset 0 0 22px rgba(87,230,173,.06)}
+.status-pulse{animation:apPulse 2s infinite}
+@keyframes apPulse{0%{box-shadow:0 0 0 0 rgba(87,230,173,.7)}100%{box-shadow:0 0 0 12px rgba(87,230,173,0)}}
+
+/* ===== topbar ===== */
+.admin-body .admin-topbar{position:sticky;top:0;z-index:30;background:rgba(4,11,13,.62)!important;backdrop-filter:blur(20px) saturate(1.4);border-bottom:1px solid rgba(0,226,207,.1)}
+.cmdk-pill{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 10px 0 14px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.04);color:#89a5a3;font:600 12.5px Inter,sans-serif;cursor:pointer;transition:.25s}
+.cmdk-pill:hover{border-color:#00e2cf;color:#fff;box-shadow:0 0 28px rgba(0,226,207,.18)}
+.cmdk-pill b{font-size:17px;color:#00e2cf;line-height:1}
+.cmdk-pill kbd,.cmdk-foot kbd{font:700 10.5px ui-monospace,Menlo,monospace;padding:4px 7px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.35);color:#9fe9e0}
+.admin-body .profile-chip{transition:.25s}.admin-body .profile-chip:hover{box-shadow:0 0 30px rgba(0,226,207,.2);transform:translateY(-1px)}
+.profile-avatar,.identity-avatar{box-shadow:0 0 0 2px rgba(0,226,207,.35),0 0 24px rgba(0,226,207,.35)}
+.topbar-secure i{animation:apPulse 2s infinite}
+
+/* ===== schimbare secțiuni: 3D ===== */
+.view-section{animation:none}
+.view-section.active{transform-origin:50% 0;animation:apView .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes apView{from{opacity:0;transform:perspective(1400px) rotateX(6deg) translateY(34px) scale(.985);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+.view-section.active>*{animation:apItem .75s cubic-bezier(.2,.8,.2,1) both}
+.view-section.active>*:nth-child(1){animation-delay:.04s}.view-section.active>*:nth-child(2){animation-delay:.1s}.view-section.active>*:nth-child(3){animation-delay:.16s}
+.view-section.active>*:nth-child(4){animation-delay:.22s}.view-section.active>*:nth-child(5){animation-delay:.28s}.view-section.active>*:nth-child(6){animation-delay:.34s}.view-section.active>*:nth-child(n+7){animation-delay:.4s}
+@keyframes apItem{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.page-heading h1 .heading-dot{animation:apDot 1.8s ease-in-out infinite}
+@keyframes apDot{50%{text-shadow:0 0 22px #00e2cf;transform:translateY(-3px)}}
+.page-heading h1{letter-spacing:-2.5px}
+.heading-date{backdrop-filter:blur(10px);box-shadow:0 0 30px rgba(0,226,207,.08)}
+
+/* ===== panou de bun venit ===== */
+.admin-body .welcome-panel{position:relative;overflow:hidden;border:1px solid transparent!important;
+  background:linear-gradient(115deg,rgba(10,36,39,.93),rgba(4,12,14,.96)) padding-box,conic-gradient(from var(--wa),rgba(0,226,207,.12),#00e2cf,rgba(42,107,255,.7),rgba(0,226,207,.12) 55%,#00e2cf) border-box!important;
+  animation:apWrot 8s linear infinite;box-shadow:0 30px 90px rgba(0,226,207,.12)}
+@keyframes apWrot{to{--wa:360deg}}
+.welcome-panel:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(0,226,207,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,226,207,.05) 1px,transparent 1px);background-size:34px 34px;-webkit-mask-image:radial-gradient(ellipse at 85% 50%,#000,transparent 70%);mask-image:radial-gradient(ellipse at 85% 50%,#000,transparent 70%)}
+.welcome-copy,.welcome-art{position:relative;z-index:1}
+.welcome-copy h2 em{animation:fxEm 3.5s ease-in-out infinite alternate}
+.welcome-art.fx3d{width:300px;height:230px}
+.welcome-art.fx3d .art-ring,.welcome-art.fx3d .art-core{display:none}
+.welcome-art canvas{position:absolute;left:50%;top:50%;width:380px;height:320px;transform:translate(-50%,-50%);pointer-events:none}
+.welcome-art .art-tag{position:absolute;bottom:-4px;z-index:2}
+
+/* ===== carduri ===== */
+.admin-body .stat-card{background:linear-gradient(150deg,rgba(15,33,37,.82),rgba(6,14,17,.92));backdrop-filter:blur(12px);border-color:rgba(0,226,207,.15);transition:border-color .3s,box-shadow .35s}
+.admin-body .stat-card:hover{border-color:rgba(0,226,207,.55);box-shadow:0 24px 60px rgba(0,226,207,.16),inset 0 0 44px rgba(0,226,207,.05)}
+.admin-body .stat-card b{background:linear-gradient(180deg,#fff 25%,#86f7ec);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums;filter:drop-shadow(0 0 16px rgba(0,226,207,.35))}
+.stat-icon{animation:apFloat 4.5s ease-in-out infinite}
+@keyframes apFloat{50%{translate:0 -5px}}
+.admin-body .surface-card{background:linear-gradient(150deg,rgba(13,28,32,.8),rgba(6,13,16,.9));backdrop-filter:blur(14px);border-color:rgba(0,226,207,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 20px 60px #0004;transition:border-color .3s,box-shadow .35s}
+.admin-body .surface-card:hover{border-color:rgba(0,226,207,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 26px 70px rgba(0,226,207,.08)}
+.admin-body .sync-banner{backdrop-filter:blur(12px);border-color:rgba(0,226,207,.22);background-image:linear-gradient(100deg,rgba(0,226,207,.08),transparent 60%)}
+.sync-symbol{animation:apFloat 3.6s ease-in-out infinite}
+.sync-state,.live-tag,.audit-lock,.role-pill{box-shadow:0 0 18px -4px rgba(0,226,207,.5)}
+.live-tag i{animation:apPulse 2s infinite}
+.admin-body .quick-action{transition:transform .3s cubic-bezier(.2,.8,.2,1),background .3s,border-color .3s}
+.admin-body .quick-action:hover{transform:translateX(8px);background:linear-gradient(90deg,rgba(0,226,207,.1),transparent)}
+.admin-body .quick-action i{transition:transform .3s}.admin-body .quick-action:hover i{transform:translateX(6px)}
+.admin-body .quick-action>span:first-child{transition:transform .4s cubic-bezier(.2,1.5,.4,1)}.admin-body .quick-action:hover>span:first-child{transform:scale(1.15) rotate(-6deg)}
+
+/* ===== activitate (cronologie) ===== */
+.admin-body .activity-entry{transition:transform .28s,background .28s;border-radius:12px;animation:apItem .6s cubic-bezier(.2,.8,.2,1) both}
+.admin-body .activity-entry:hover{transform:translateX(7px);background:linear-gradient(90deg,rgba(0,226,207,.08),transparent)}
+.admin-body .activity-dot{animation:apDotP 2.6s ease-in-out infinite}
+@keyframes apDotP{50%{box-shadow:0 0 0 8px rgba(0,226,207,0),0 0 20px rgba(0,226,207,.75)}}
+
+/* ===== tabele ===== */
+.admin-body .staff-table thead th{position:sticky;top:0;z-index:2;background:rgba(7,17,19,.93);backdrop-filter:blur(10px)}
+.admin-body .staff-table tbody tr{transition:background .28s,box-shadow .28s}
+.admin-body .staff-table tbody tr:hover{background:linear-gradient(90deg,rgba(0,226,207,.09),transparent 80%);box-shadow:inset 3px 0 0 #00e2cf}
+.admin-body .member-mini,.admin-body .application-avatar,.admin-body .docs-member-avatar{box-shadow:0 0 0 2px rgba(0,226,207,.25),0 0 18px rgba(0,226,207,.22);transition:transform .3s}
+.admin-body tr:hover .member-mini,.admin-body .application-entry:hover .application-avatar,.admin-body .docs-member-record:hover .docs-member-avatar{transform:scale(1.12) rotate(-4deg)}
+.admin-body .table-role,.admin-body .application-status-badge,.admin-body .application-type-badge,.admin-body .docs-rank-pill{box-shadow:0 0 16px -4px currentColor}
+
+/* ===== liste dinamice ===== */
+.admin-body .application-entry,.admin-body .docs-member-record,.admin-body .admin-event-entry,.admin-body .application-control-item{backdrop-filter:blur(8px);transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .35s;animation:apItem .6s cubic-bezier(.2,.8,.2,1) both}
+.admin-body .application-entry:hover,.admin-body .docs-member-record:hover,.admin-body .admin-event-entry:hover,.admin-body .application-control-item:hover{transform:translateY(-3px);border-color:rgba(0,226,207,.4);box-shadow:0 22px 50px rgba(0,226,207,.1)}
+.admin-body .docs-rank-group-heading{backdrop-filter:blur(10px)}
+
+/* ===== formulare și butoane ===== */
+.admin-body input,.admin-body select,.admin-body textarea{transition:border-color .25s,box-shadow .25s,background .25s}
+.admin-body input:focus,.admin-body select:focus,.admin-body textarea:focus{outline:none;border-color:#00e2cf!important;box-shadow:0 0 0 4px rgba(0,226,207,.14),0 0 26px rgba(0,226,207,.2)!important}
+.admin-body .search-box{transition:.25s}.admin-body .search-box:focus-within{border-color:#00e2cf;box-shadow:0 0 0 4px rgba(0,226,207,.12),0 0 28px rgba(0,226,207,.15)}
+.admin-body .primary-button{position:relative;overflow:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s,filter .28s;box-shadow:0 0 30px rgba(0,226,207,.3),0 12px 26px #0006}
+.admin-body .primary-button:hover:not(:disabled){transform:translateY(-3px);filter:brightness(1.1);box-shadow:0 0 50px rgba(0,226,207,.55),0 16px 34px #0007}
+.admin-body .secondary-button{transition:.28s;backdrop-filter:blur(8px)}.admin-body .secondary-button:hover:not(:disabled){transform:translateY(-2px);border-color:#00e2cf;box-shadow:0 0 30px rgba(0,226,207,.2)}
+.admin-body .nav-count,.admin-body .stat-card small{letter-spacing:1.2px}
+
+/* ===== ecrane de acces ===== */
+.admin-body .gate-screen{background:radial-gradient(ellipse at center,rgba(0,226,207,.1),transparent 60%)}
+.gate-screen .gate-logo{animation:apEmb 3s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(0,226,207,.7))}
+.gate-spinner{box-shadow:0 0 40px rgba(0,226,207,.35)}
+.admin-body .gate-card{border:1px solid transparent;background:linear-gradient(150deg,rgba(13,29,32,.95),rgba(4,10,12,.98)) padding-box,conic-gradient(from var(--wa),rgba(0,226,207,.1),#00e2cf,rgba(42,107,255,.6),rgba(0,226,207,.1) 55%,#00e2cf) border-box;animation:apGate .9s cubic-bezier(.2,.8,.2,1) both,apWrot 8s linear infinite;box-shadow:0 40px 120px #000a,0 0 90px rgba(0,226,207,.14);will-change:transform}
+@keyframes apGate{from{opacity:0;transform:perspective(1000px) rotateX(14deg) translateY(50px) scale(.95)}}
+.gate-icon{animation:apFloat 4s ease-in-out infinite;box-shadow:0 0 50px rgba(0,226,207,.4)}
+.denied-mark{animation:apPulse 2s infinite}
+
+/* ===== paletă de comenzi (Ctrl+K) ===== */
+.cmdk{position:fixed;inset:0;z-index:9600;display:grid;place-items:start center;padding-top:14vh;background:rgba(2,6,8,.62);backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .22s}
+.cmdk.open{opacity:1;pointer-events:all}
+.cmdk-box{width:min(600px,calc(100% - 28px));border:1px solid rgba(0,226,207,.3);border-radius:8px 22px 8px 22px;background:linear-gradient(150deg,rgba(12,28,31,.97),rgba(4,10,12,.98));box-shadow:0 40px 120px #000b,0 0 80px rgba(0,226,207,.15);overflow:hidden;transform:perspective(900px) rotateX(10deg) translateY(-20px) scale(.96);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.cmdk.open .cmdk-box{transform:none}
+.cmdk-in{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid rgba(255,255,255,.08);color:#00e2cf;font-size:18px}
+.cmdk-in input{flex:1;height:62px;background:none!important;border:0!important;box-shadow:none!important;outline:0;color:#fff;font:600 16px Inter,sans-serif}
+.cmdk-list{max-height:min(46vh,380px);overflow:auto;padding:10px}
+.cmdk-item{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;border:0;border-radius:12px;background:none;color:#cfe0df;font:650 14px Inter,sans-serif;text-align:left;cursor:pointer}
+.cmdk-item span:first-child{flex:0 0 34px;height:34px;display:grid;place-items:center;border:1px solid rgba(0,226,207,.35);border-radius:10px;background:rgba(0,226,207,.08);color:#00e2cf}
+.cmdk-item small{margin-left:auto;color:#587170;font-size:11px;letter-spacing:1px}
+.cmdk-item.on{background:linear-gradient(90deg,rgba(0,226,207,.2),rgba(0,226,207,.03));color:#fff;box-shadow:inset 3px 0 0 #00e2cf}
+.cmdk-empty{padding:30px;text-align:center;color:#587170;font-size:13px}
+.cmdk-foot{display:flex;gap:16px;padding:12px 20px;border-top:1px solid rgba(255,255,255,.08);color:#587170;font-size:11px}
+@media(max-width:760px){.cmdk-pill span,.cmdk-pill kbd{display:none}.cmdk-pill{padding:0 13px;height:43px}}
+@media(prefers-reduced-motion:reduce){.admin-backdrop:before,.view-section.active,.view-section.active>*{animation:none!important}}
