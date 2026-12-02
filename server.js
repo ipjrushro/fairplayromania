@@ -1648,12 +1648,127 @@ function parseMediaChannelUrl(raw) {
   throw new Error('Linkul canalului trebuie să fie un canal YouTube, Twitch, TikTok sau Kick.');
 }
 
-function parseMediaVideoUrl(raw) {
+const TIKTOK_VIDEO_HOSTS = new Set(['tiktok.com', 'www.tiktok.com', 'm.tiktok.com']);
+const TIKTOK_SHORT_HOSTS = new Set(['vm.tiktok.com', 'vt.tiktok.com']);
+
+function parseTikTokCanonicalVideo(candidate) {
+  let url;
+  try { url = new URL(candidate); } catch { return null; }
+  const host = url.hostname.toLowerCase();
+  if (url.protocol !== 'https:' || !TIKTOK_VIDEO_HOSTS.has(host)) return null;
+  const match = url.pathname.match(/^\/@[a-zA-Z0-9._-]+\/video\/(\d+)/);
+  if (!match) return null;
+  return {
+    platform: 'tiktok', embedType: 'tiktok', embedId: match[1],
+    canonicalUrl: `https://www.tiktok.com${url.pathname}`, thumbnailUrl: null
+  };
+}
+
+function readLimitedResponseText(response, maxBytes = 256 * 1024) {
+  return new Promise(async resolve => {
+    const reader = response.body?.getReader?.();
+    if (!reader) return resolve('');
+    const chunks = [];
+    let size = 0;
+    try {
+      while (size < maxBytes) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const remaining = maxBytes - size;
+        const chunk = value.subarray(0, remaining);
+        chunks.push(chunk);
+        size += chunk.byteLength;
+        if (value.byteLength > remaining) break;
+      }
+    } catch { /* TikTok poate închide stream-ul după redirect sau după limita citită. */ }
+    try { await reader.cancel(); } catch {}
+    const merged = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.byteLength; }
+    resolve(new TextDecoder().decode(merged));
+  });
+}
+
+function extractTikTokCanonicalFromHtml(html) {
+  const tags = String(html || '').match(/<(?:link|meta)\b[^>]*>/gi) || [];
+  for (const tag of tags) {
+    const lower = tag.toLowerCase();
+    const isCanonicalLink = lower.startsWith('<link') && /\brel\s*=\s*[\"']canonical[\"']/i.test(tag);
+    const isOpenGraphUrl = lower.startsWith('<meta') && /\b(?:property|name)\s*=\s*[\"'](?:og:url|twitter:url)[\"']/i.test(tag);
+    if (!isCanonicalLink && !isOpenGraphUrl) continue;
+    const attribute = isCanonicalLink ? 'href' : 'content';
+    const match = tag.match(new RegExp(`\\b${attribute}\\s*=\\s*[\"']([^\"']+)`, 'i'));
+    if (match?.[1]) {
+      const value = match[1].replace(/&amp;/g, '&').replace(/\\\//g, '/');
+      const parsed = parseTikTokCanonicalVideo(value);
+      if (parsed) return parsed;
+    }
+  }
+  return null;
+}
+
+async function resolveTikTokShortUrl(shortUrl) {
+  let current = new URL(shortUrl.toString());
+  for (let hop = 0; hop <= 6; hop++) {
+    if (current.protocol !== 'https:' || !TIKTOK_SHORT_HOSTS.has(current.hostname.toLowerCase()) && !TIKTOK_VIDEO_HOSTS.has(current.hostname.toLowerCase())) {
+      throw new Error('Linkul scurt TikTok a redirecționat către o adresă nepermisă. Folosește linkul direct al videoclipului.');
+    }
+
+    const direct = parseTikTokCanonicalVideo(current.href);
+    if (direct) return direct;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 9000);
+    let response;
+    try {
+      response = await fetch(current.href, {
+        method: 'GET', redirect: 'manual', signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; FairPlayMediaBot/1.0)',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Range': 'bytes=0-262143'
+        }
+      });
+    } catch (error) {
+      if (error.name === 'AbortError') throw new Error('TikTok nu a răspuns în timp util. Încearcă linkul direct al videoclipului.');
+      throw new Error('Nu am putut deschide linkul scurt TikTok. Încearcă să copiezi linkul direct al videoclipului.');
+    } finally { clearTimeout(timeout); }
+
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get('location');
+      try { await response.body?.cancel(); } catch {}
+      if (!location) throw new Error('TikTok a trimis o redirecționare fără destinație.');
+      let next;
+      try { next = new URL(location, current); } catch { throw new Error('TikTok a returnat un link de redirecționare invalid.'); }
+      const nextHost = next.hostname.toLowerCase();
+      if (next.protocol !== 'https:' || (!TIKTOK_SHORT_HOSTS.has(nextHost) && !TIKTOK_VIDEO_HOSTS.has(nextHost))) {
+        throw new Error('Linkul TikTok redirecționează în afara domeniilor TikTok. Folosește linkul direct al videoclipului.');
+      }
+      current = next;
+      continue;
+    }
+
+    if (!response.ok) {
+      try { await response.body?.cancel(); } catch {}
+      throw new Error(`TikTok nu a putut deschide linkul scurt (HTTP ${response.status}). Încearcă linkul direct al videoclipului.`);
+    }
+
+    const html = await readLimitedResponseText(response);
+    const canonical = extractTikTokCanonicalFromHtml(html);
+    if (canonical) return canonical;
+    const finalUrl = parseTikTokCanonicalVideo(current.href);
+    if (finalUrl) return finalUrl;
+    throw new Error('Am recunoscut TikTok, dar nu am putut identifica videoclipul din linkul scurt. Deschide clipul în TikTok și folosește Distribuie → Copiază linkul.');
+  }
+  throw new Error('Linkul scurt TikTok are prea multe redirecționări. Folosește linkul direct al videoclipului.');
+}
+
+async function parseMediaVideoUrl(raw) {
   const value = String(raw || '').trim();
   let url;
   try { url = new URL(value); } catch { throw new Error('Introdu un link complet către videoclip sau clip.'); }
   if (url.protocol !== 'https:') throw new Error('Linkul videoclipului trebuie să folosească HTTPS.');
-  const host = url.hostname.toLowerCase().replace(/^www\./, '');
+  let host = url.hostname.toLowerCase().replace(/^www\./, '');
   const path = url.pathname;
   let match;
 
@@ -1673,10 +1788,11 @@ function parseMediaVideoUrl(raw) {
     throw new Error('Pentru Twitch adaugă linkul unui clip sau VOD, nu doar linkul canalului.');
   }
 
-  if (host === 'tiktok.com') {
-    match = path.match(/^\/@[a-zA-Z0-9._-]+\/video\/(\d+)/);
-    if (!match) throw new Error('Pentru TikTok adaugă linkul direct al unui videoclip, nu linkul profilului.');
-    return { platform: 'tiktok', embedType: 'tiktok', embedId: match[1], canonicalUrl: `https://www.tiktok.com${path}`, thumbnailUrl: null };
+  if (TIKTOK_SHORT_HOSTS.has(host)) return await resolveTikTokShortUrl(url);
+  if (TIKTOK_VIDEO_HOSTS.has(host)) {
+    const tiktok = parseTikTokCanonicalVideo(url.href);
+    if (tiktok) return tiktok;
+    throw new Error('Pentru TikTok adaugă linkul direct al unui videoclip, nu linkul profilului.');
   }
 
   if (host === 'kick.com') {
@@ -1737,7 +1853,7 @@ async function handleMediaApi(req, res, pathname) {
 
     if (req.method === 'POST' && pathname === '/api/media/posts') {
       const body = await readJsonBody(req, 10_000);
-      const parsed = parseMediaVideoUrl(body.videoUrl);
+      const parsed = await parseMediaVideoUrl(body.videoUrl);
       const title = String(body.title || '').trim().slice(0, 120) || `${context.displayName} · ${parsed.platform.toUpperCase()}`;
       const description = String(body.description || '').trim().slice(0, 700);
       let creator = null;
