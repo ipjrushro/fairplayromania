@@ -1,0 +1,44 @@
+FAIRPLAY MEDIA HUB — INSTALARE
+
+1. În Supabase → SQL Editor, rulează tot conținutul din FAIRPLAY_MEDIA_HUB_SETUP.sql.
+
+2. Înlocuiește în proiectul GitHub fișierele din patch:
+   - server.js
+   - index.html
+   - evenimente.html
+   - aplica.html
+   - cum-intri.html
+   - regulament.html
+
+3. Adaugă fișierele noi:
+   - media.html
+   - media.css
+   - media.js
+
+4. Verifică în Render Environment că există deja:
+   - SUPABASE_URL
+   - SUPABASE_ANON_KEY
+   - SUPABASE_SERVICE_ROLE_KEY
+   - DISCORD_BOT_TOKEN
+   - DISCORD_GUILD_ID (serverul FairPlay: 1292570139547406356)
+
+5. Botul trebuie să fie pe serverul FairPlay și să poată citi datele membrului prin Discord API. Rolul verificat în server este Media Team: 1292570139568509072.
+   Nu este nevoie de un scope OAuth Discord nou; site-ul verifică rolul prin bot, server-side, după login-ul Discord existent.
+
+6. Fă commit + push pe GitHub și așteaptă redeploy-ul Render. Pagina va fi disponibilă la /media.
+
+CUM FOLOSEȘTE ECHIPA MEDIA
+- Membrul Media Team se autentifică în site cu același cont Discord care deține rolul Media Team.
+- Apasă „Portal Media Team”.
+- Poate salva linkul canalului/profilului său (YouTube, Twitch, TikTok sau Kick).
+- Adaugă linkul direct către videoclip/clip, titlul și descrierea.
+- Site-ul detectează platforma și încorporează automat videoclipul unde platforma permite; pentru unele linkuri Kick folosește card extern.
+- Membrul poate elimina propriile postări.
+
+IMPORTANT DESPRE IMPORTUL AUTOMAT AL UNUI CANAL
+Această versiune publică automat pe site fiecare link de videoclip trimis prin Portal Media Team și afișează canalul creatorului. Nu importă automat toate uploadurile noi doar dintr-un URL de canal: pentru feed automat complet sunt necesare API-uri/permisiuni separate pe fiecare platformă (de exemplu YouTube Data API/RSS; Twitch API; TikTok și Kick au mecanisme diferite). Nu am pretins că o simplă adresă de canal poate livra automat toate clipurile de pe toate platformele.
+
+SECURITATE
+- Tokenul botului și cheia service-role rămân exclusiv în Render.
+- Rolul Media Team este verificat pe server la fiecare operație de scriere/ștergere. Ascunderea butonului în browser nu reprezintă protecție.
+- Baza de date are RLS activ și nu oferă acces direct anon/authenticated; endpoint-urile serverului folosesc cheia privată.

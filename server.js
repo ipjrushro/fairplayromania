@@ -2,7 +2,6 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { Client, GatewayIntentBits, Partials } = require('discord.js');
 
 const root = __dirname;
 const types = {
@@ -43,6 +42,7 @@ const APPLICATION_TYPE_BY_KEY = new Map(STAFF_APPLICATION_TYPES.map(item => [ite
 const STAFF_APPLICATION_LOG_CHANNEL_ID = '1576714337865834736';
 const STAFF_TESTER_CHAT_CHANNEL_ID = '1576714041030615040';
 const FAIRPLAY_DISCORD_GUILD_ID = '1292570139547406356';
+const MEDIA_TEAM_ROLE_ID = '1292570139568509072';
 const ROLE_RANK = { none: 0, staff: 1, conducere: 2, owner: 3 };
 // ID-urile de bootstrap acordă acces de recuperare la nivelul Coordonator Staff,
 // fără să afișeze artificial gradul Fondator Comunitate.
@@ -825,452 +825,6 @@ async function saveDiscordStaffDirectory(staffMembers, generation) {
     method: 'PATCH', prefer: 'return=minimal',
     body: { in_guild: false, is_staff: false, synced_at: now }
   });
-}
-
-
-// Magazin FairPlay: sincronizare completă Discord -> Supabase -> site.
-// IDs furnizate de Conducere; fiecare canal reprezintă o categorie publică din magazin.
-const FAIRPLAY_SHOP_CHANNELS = [
-  { key: 'oferte_speciale', label: 'Oferte Speciale', channelId: '1576743521187135578', icon: '✦' },
-  { key: 'diverse', label: 'Diverse', channelId: '1576743581904015510', icon: '◇' },
-  { key: 'grade_staff', label: 'Grade Staff', channelId: '1576743652158607581', icon: '♛' },
-  { key: 'id_uri', label: 'ID-uri', channelId: '1576743740955955330', icon: '▣' },
-  { key: 'pachete_op', label: 'Pachete OP', channelId: '1577529920530419796', icon: '⬡' }
-];
-const SHOP_CHANNEL_BY_ID = new Map(FAIRPLAY_SHOP_CHANNELS.map(item => [item.channelId, item]));
-const SHOP_GUILD_ID = '1292570139547406356';
-const SHOP_MEDIA_BUCKET = 'fairplay-shop-media';
-let shopDiscordClient = null;
-let shopGatewayReady = false;
-let shopFullSyncPromise = null;
-let shopReconnectSyncNeeded = false;
-const shopStreamClients = new Set();
-const shopDeletedDuringSync = new Set();
-const shopRuntimeStatus = {
-  connected: false,
-  readyAt: null,
-  lastError: null,
-  lastFullSyncAt: null,
-  channels: Object.fromEntries(FAIRPLAY_SHOP_CHANNELS.map(channel => [channel.key, { lastSyncedAt: null, messageCount: 0, lastError: null }]))
-};
-
-// Browser-urile conectate primesc notificări push; nu mai fac polling periodic către API.
-function broadcastShopUpdate(details = {}) {
-  const payload = JSON.stringify({ ...details, at: new Date().toISOString() });
-  const frame = `event: shop-update\ndata: ${payload}\n\n`;
-  for (const client of shopStreamClients) {
-    try { client.write(frame); }
-    catch { shopStreamClients.delete(client); }
-  }
-}
-
-function attachShopEventStream(req, res) {
-  res.writeHead(200, {
-    'Content-Type': 'text/event-stream; charset=utf-8',
-    'Cache-Control': 'no-cache, no-transform',
-    'Connection': 'keep-alive',
-    'X-Accel-Buffering': 'no',
-    'X-Content-Type-Options': 'nosniff'
-  });
-  res.flushHeaders?.();
-  res.write(`event: connected\ndata: ${JSON.stringify({ connected: shopRuntimeStatus.connected })}\n\n`);
-  shopStreamClients.add(res);
-  const cleanup = () => shopStreamClients.delete(res);
-  // `IncomingMessage.close` poate apărea imediat după citirea unui GET;
-  // conexiunea SSE rămâne activă până când răspunsul/sochetul se închide.
-  req.on('aborted', cleanup);
-  res.on('close', cleanup);
-}
-
-function shopSafeUrl(value) {
-  const text = String(value || '').trim();
-  try {
-    const parsed = new URL(text);
-    return parsed.protocol === 'https:' ? text : null;
-  } catch { return null; }
-}
-
-function shopMimeExtension(contentType, filename = '') {
-  const mime = String(contentType || '').split(';')[0].trim().toLowerCase();
-  const map = {
-    'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
-    'application/pdf': 'pdf', 'video/mp4': 'mp4', 'audio/mpeg': 'mp3', 'text/plain': 'txt',
-    'application/zip': 'zip', 'application/x-zip-compressed': 'zip',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
-    'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx'
-  };
-  if (map[mime]) return { mime, ext: map[mime] };
-  const ext = String(filename).split('.').pop().toLowerCase();
-  const byExt = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', pdf: 'application/pdf', mp4: 'video/mp4', mp3: 'audio/mpeg', txt: 'text/plain', zip: 'application/zip', docx: map['application/vnd.openxmlformats-officedocument.wordprocessingml.document'], xlsx: map['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'], pptx: map['application/vnd.openxmlformats-officedocument.presentationml.presentation'] };
-  return byExt[ext] ? { mime: byExt[ext], ext } : null;
-}
-
-async function persistDiscordShopAsset(sourceUrl, messageId, assetKey, filename = '', previous = null) {
-  const source = shopSafeUrl(sourceUrl);
-  if (!source) return { url: null, sourceUrl: null, storagePath: null };
-  if (previous?.sourceUrl === source && previous?.storagePath && String(previous?.url || '').includes(`/object/public/${SHOP_MEDIA_BUCKET}/`)) {
-    return { url: previous.url, sourceUrl: source, storagePath: previous.storagePath };
-  }
-  let parsed;
-  try { parsed = new URL(source); } catch { return { url: source, sourceUrl: source, storagePath: null }; }
-  const allowedHosts = new Set(['cdn.discordapp.com', 'media.discordapp.net', 'images-ext-1.discordapp.net', 'images-ext-2.discordapp.net']);
-  // Nu descărcăm URL-uri externe arbitrare; fișierele Discord sunt arhivate în Storage.
-  if (!allowedHosts.has(parsed.hostname.toLowerCase())) return { url: source, sourceUrl: source, storagePath: null };
-  const cfg = getConfig();
-  try {
-    const response = await fetch(source, { redirect: 'error' });
-    if (!response.ok) return { url: source, sourceUrl: source, storagePath: null };
-    const declaredLength = Number(response.headers.get('content-length') || 0);
-    if (declaredLength > 20 * 1024 * 1024) return { url: source, sourceUrl: source, storagePath: null };
-    const contentType = String(response.headers.get('content-type') || '').split(';')[0].toLowerCase();
-    const fileType = shopMimeExtension(contentType, filename);
-    if (!fileType) return { url: source, sourceUrl: source, storagePath: null };
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (!bytes.length || bytes.length > 20 * 1024 * 1024) return { url: source, sourceUrl: source, storagePath: null };
-    const hash = crypto.createHash('sha256').update(`${messageId}:${assetKey}:${source}`).digest('hex').slice(0, 32);
-    const storagePath = `${hash}.${fileType.ext}`;
-    const upload = await fetch(`${cfg.supabaseUrl}/storage/v1/object/${SHOP_MEDIA_BUCKET}/${storagePath}`, {
-      method: 'POST',
-      headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}`, 'Content-Type': fileType.mime, 'x-upsert': 'true' },
-      body: bytes
-    });
-    if (!upload.ok) {
-      const details = await upload.text().catch(() => '');
-      console.warn('Nu am putut arhiva fișierul magazinului în Supabase Storage:', details.slice(0, 180));
-      return { url: source, sourceUrl: source, storagePath: null };
-    }
-    return { url: `${cfg.supabaseUrl}/storage/v1/object/public/${SHOP_MEDIA_BUCKET}/${storagePath}`, sourceUrl: source, storagePath };
-  } catch (error) {
-    console.warn('Fișierul magazinului nu a putut fi arhivat:', error.message);
-    return { url: source, sourceUrl: source, storagePath: null };
-  }
-}
-
-function collectShopStoragePaths(row) {
-  const paths = [];
-  for (const attachment of Array.isArray(row?.attachments) ? row.attachments : []) {
-    if (attachment?.storagePath) paths.push(attachment.storagePath);
-  }
-  for (const embed of Array.isArray(row?.embeds) ? row.embeds : []) {
-    if (embed?.image?.storagePath) paths.push(embed.image.storagePath);
-    if (embed?.thumbnail?.storagePath) paths.push(embed.thumbnail.storagePath);
-  }
-  return [...new Set(paths.filter(Boolean))];
-}
-
-async function removeShopStoragePaths(paths) {
-  const unique = [...new Set((paths || []).filter(Boolean))];
-  if (!unique.length) return;
-  const cfg = getConfig();
-  const response = await fetch(`${cfg.supabaseUrl}/storage/v1/object/${SHOP_MEDIA_BUCKET}`, {
-    method: 'DELETE',
-    headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prefixes: unique })
-  }).catch(() => null);
-  if (response && !response.ok) console.warn('Nu am putut curăța fișierele vechi ale magazinului:', (await response.text().catch(() => '')).slice(0, 160));
-}
-
-function shopEmbedToJson(embed) {
-  if (!embed) return {};
-  if (typeof embed.toJSON === 'function') return embed.toJSON();
-  return JSON.parse(JSON.stringify(embed));
-}
-
-async function prepareDiscordShopRecord(message, category, previous = null, syncedAt = new Date().toISOString()) {
-  const content = String(message.content || '').slice(0, 60000);
-  const previousAttachments = Array.isArray(previous?.attachments) ? previous.attachments : [];
-  const previousEmbeds = Array.isArray(previous?.embeds) ? previous.embeds : [];
-  const rawAttachments = message.attachments?.values ? [...message.attachments.values()] : Array.isArray(message.attachments) ? message.attachments : [];
-  const attachments = [];
-  for (const item of rawAttachments) {
-    const sourceUrl = shopSafeUrl(item.url || item.proxyURL || item.proxy_url);
-    if (!sourceUrl) continue;
-    const old = previousAttachments.find(candidate => String(candidate.id || '') === String(item.id || '') || (candidate.name === item.name && candidate.sourceUrl === sourceUrl));
-    const saved = await persistDiscordShopAsset(sourceUrl, String(message.id), `attachment-${item.id || item.name || attachments.length}`, item.name || '', old);
-    attachments.push({
-      id: String(item.id || ''), name: String(item.name || 'Fișier atașat').slice(0, 255),
-      description: String(item.description || '').slice(0, 1000), url: saved.url, sourceUrl: saved.sourceUrl,
-      storagePath: saved.storagePath, contentType: String(item.contentType || item.content_type || ''),
-      size: Number(item.size || 0), width: item.width || null, height: item.height || null,
-      isImage: /^image\//i.test(String(item.contentType || item.content_type || '')) || /\.(png|jpe?g|gif|webp)(?:\?|$)/i.test(`${item.name || ''} ${sourceUrl}`)
-    });
-  }
-
-  const embeds = [];
-  const rawEmbeds = Array.isArray(message.embeds) ? message.embeds : [];
-  for (let index = 0; index < rawEmbeds.length; index++) {
-    const embed = shopEmbedToJson(rawEmbeds[index]);
-    for (const kind of ['image', 'thumbnail']) {
-      const sourceUrl = shopSafeUrl(embed?.[kind]?.url || embed?.[kind]?.proxy_url || embed?.[kind]?.proxyURL);
-      if (!sourceUrl) continue;
-      const old = previousEmbeds[index]?.[kind];
-      const saved = await persistDiscordShopAsset(sourceUrl, String(message.id), `embed-${index}-${kind}`, '', old ? { url: old.url, sourceUrl: old.sourceUrl, storagePath: old.storagePath } : null);
-      embed[kind] = { ...embed[kind], url: saved.url, proxy_url: saved.url, sourceUrl: saved.sourceUrl, storagePath: saved.storagePath };
-    }
-    embeds.push(embed);
-  }
-
-  const author = message.author || {};
-  const createdAt = message.createdAt instanceof Date ? message.createdAt.toISOString() : new Date(message.createdTimestamp || Date.now()).toISOString();
-  const editedAt = message.editedAt instanceof Date ? message.editedAt.toISOString() : null;
-  return {
-    discord_message_id: String(message.id),
-    discord_channel_id: String(message.channelId || message.channel?.id || ''),
-    category_key: category.key,
-    category_label: category.label,
-    channel_name: String(message.channel?.name || category.label).slice(0, 100),
-    content,
-    embeds,
-    attachments,
-    author_id: String(author.id || ''),
-    author_username: String(author.globalName || author.username || 'Membru Discord').slice(0, 100),
-    author_avatar_url: typeof author.displayAvatarURL === 'function' ? author.displayAvatarURL({ extension: 'png', size: 128 }) : null,
-    message_url: `https://discord.com/channels/${SHOP_GUILD_ID}/${category.channelId}/${message.id}`,
-    discord_created_at: createdAt,
-    discord_edited_at: editedAt,
-    is_pinned: Boolean(message.pinned),
-    last_synced_at: syncedAt
-  };
-}
-
-async function mapShopWithLimit(items, limit, mapper) {
-  const results = new Array(items.length);
-  let cursor = 0;
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (true) {
-      const index = cursor++;
-      if (index >= items.length) return;
-      results[index] = await mapper(items[index], index);
-    }
-  });
-  await Promise.all(workers);
-  return results;
-}
-
-async function updateShopSyncStatus(categoryKey, details = {}) {
-  const current = shopRuntimeStatus.channels[categoryKey] || { lastSyncedAt: null, messageCount: 0, lastError: null };
-  Object.assign(current, details);
-  shopRuntimeStatus.channels[categoryKey] = current;
-  try {
-    await supabaseRest('fairplay_shop_sync_state', 'on_conflict=category_key', {
-      method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
-      body: {
-        category_key: categoryKey,
-        last_synced_at: details.lastSyncedAt || new Date().toISOString(),
-        ...(details.messageCount !== undefined ? { message_count: details.messageCount } : {}),
-        last_error: details.lastError === undefined ? null : details.lastError,
-        updated_at: new Date().toISOString()
-      }
-    });
-  } catch (error) {
-    console.warn(`Nu am putut salva starea sincronizării pentru ${categoryKey}:`, error.message);
-  }
-}
-
-async function upsertDiscordShopMessages(messages, category, syncedAt = new Date().toISOString()) {
-  const relevant = (messages || []).filter(message => message && String(message.channelId || message.channel?.id || '') === category.channelId && !shopDeletedDuringSync.has(String(message.id)));
-  if (!relevant.length) return 0;
-  const ids = relevant.map(message => String(message.id)).filter(id => /^\d{15,25}$/.test(id));
-  if (!ids.length) return 0;
-  const previousRows = await supabaseRest('fairplay_shop_messages', `select=discord_message_id,attachments,embeds,discord_edited_at,last_synced_at&discord_message_id=in.(${ids.join(',')})&limit=100`).catch(() => []);
-  const previousById = new Map((previousRows || []).map(row => [String(row.discord_message_id), row]));
-  const prepared = await mapShopWithLimit(relevant, 4, async message => {
-    const previous = previousById.get(String(message.id)) || null;
-    const previousSynced = new Date(previous?.last_synced_at || 0).getTime();
-    const incomingEdited = new Date(message.editedAt || message.createdAt || message.createdTimestamp || 0).getTime();
-    const previousEdited = new Date(previous?.discord_edited_at || previous?.discord_created_at || 0).getTime();
-    if (previous && previousSynced > new Date(syncedAt).getTime() && previousEdited >= incomingEdited) {
-      return { ...previous, last_synced_at: previous.last_synced_at };
-    }
-    return prepareDiscordShopRecord(message, category, previous, syncedAt);
-  });
-  const rows = prepared.filter(Boolean);
-  for (let index = 0; index < rows.length; index += 100) {
-    await supabaseRest('fairplay_shop_messages', 'on_conflict=discord_message_id', {
-      method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: rows.slice(index, index + 100)
-    });
-  }
-  for (let index = 0; index < rows.length; index++) {
-    const previous = previousById.get(String(rows[index].discord_message_id));
-    if (!previous) continue;
-    const oldPaths = collectShopStoragePaths(previous);
-    const newPaths = new Set(collectShopStoragePaths(rows[index]));
-    await removeShopStoragePaths(oldPaths.filter(path => !newPaths.has(path)));
-  }
-  return rows.length;
-}
-
-async function deleteDiscordShopMessages(channelId, ids) {
-  const category = SHOP_CHANNEL_BY_ID.get(String(channelId || ''));
-  const uniqueIds = [...new Set((ids || []).map(String).filter(id => /^\d{15,25}$/.test(id)))];
-  if (!category || !uniqueIds.length) return 0;
-  if (shopFullSyncPromise) for (const id of uniqueIds) shopDeletedDuringSync.add(id);
-  const oldRows = await supabaseRest('fairplay_shop_messages', `select=discord_message_id,attachments,embeds&discord_channel_id=eq.${category.channelId}&discord_message_id=in.(${uniqueIds.join(',')})&limit=100`).catch(() => []);
-  await supabaseRest('fairplay_shop_messages', `discord_channel_id=eq.${category.channelId}&discord_message_id=in.(${uniqueIds.join(',')})`, { method: 'DELETE', prefer: 'return=minimal' });
-  const oldPaths = (oldRows || []).flatMap(collectShopStoragePaths);
-  await removeShopStoragePaths(oldPaths);
-  await updateShopSyncStatus(category.key, { lastSyncedAt: new Date().toISOString(), lastError: null });
-  broadcastShopUpdate({ action: 'deleted', category: category.key, messageIds: uniqueIds });
-  return uniqueIds.length;
-}
-
-async function syncDiscordShopHistory() {
-  if (shopFullSyncPromise) return shopFullSyncPromise;
-  shopFullSyncPromise = (async () => {
-    if (!shopDiscordClient || !shopGatewayReady) throw new Error('Conexiunea Discord pentru Magazin nu este gata.');
-    const syncMarker = new Date().toISOString();
-    shopDeletedDuringSync.clear();
-    const results = [];
-    for (const category of FAIRPLAY_SHOP_CHANNELS) {
-      try {
-        const channel = await shopDiscordClient.channels.fetch(category.channelId);
-        if (!channel || String(channel.guildId || '') !== SHOP_GUILD_ID || !channel.messages?.fetch) {
-          throw new Error('Canalul nu există, nu aparține serverului FairPlay sau botul nu îl poate citi.');
-        }
-        let before;
-        let scanned = 0;
-        while (true) {
-          const batch = await channel.messages.fetch({ limit: 100, ...(before ? { before } : {}) });
-          if (!batch?.size) break;
-          const messages = [...batch.values()];
-          await upsertDiscordShopMessages(messages, category, syncMarker);
-          scanned += messages.length;
-          const oldest = messages.reduce((min, item) => BigInt(item.id) < BigInt(min.id) ? item : min, messages[0]);
-          if (!oldest?.id || String(oldest.id) === String(before || '')) throw new Error('Paginarea istoricului Discord s-a oprit în mod neașteptat.');
-          before = String(oldest.id);
-          if (messages.length < 100) break;
-        }
-        // Eliminăm din site mesajele șterse din Discord numai după o scanare completă a canalului.
-        const staleRows = await supabaseRest('fairplay_shop_messages', `select=discord_message_id,attachments,embeds&discord_channel_id=eq.${category.channelId}&last_synced_at=lt.${encodeURIComponent(syncMarker)}&limit=10000`);
-        if (staleRows?.length) {
-          await supabaseRest('fairplay_shop_messages', `discord_channel_id=eq.${category.channelId}&last_synced_at=lt.${encodeURIComponent(syncMarker)}`, { method: 'DELETE', prefer: 'return=minimal' });
-          await removeShopStoragePaths(staleRows.flatMap(collectShopStoragePaths));
-        }
-        await updateShopSyncStatus(category.key, { lastSyncedAt: new Date().toISOString(), messageCount: scanned, lastError: null });
-        results.push({ category: category.key, scanned, ok: true });
-        console.log(`[FairPlay Magazin] ${category.label}: ${scanned} mesaje sincronizate.`);
-      } catch (error) {
-        await updateShopSyncStatus(category.key, { lastError: error.message });
-        results.push({ category: category.key, scanned: 0, ok: false, error: error.message });
-        console.error(`[FairPlay Magazin] Eroare la ${category.label}:`, error.message);
-      }
-    }
-    shopRuntimeStatus.lastFullSyncAt = new Date().toISOString();
-    const failures = results.filter(result => !result.ok);
-    shopRuntimeStatus.lastError = failures.length ? failures.map(item => `${item.category}: ${item.error}`).join(' | ') : null;
-    if (results.some(result => result.ok)) {
-      broadcastShopUpdate({ action: 'history-sync', categories: results.filter(result => result.ok).map(result => result.category) });
-    }
-    return { ok: failures.length === 0, results, lastFullSyncAt: shopRuntimeStatus.lastFullSyncAt };
-  })();
-  try { return await shopFullSyncPromise; }
-  finally { shopFullSyncPromise = null; shopDeletedDuringSync.clear(); }
-}
-
-function isFairPlayShopMessage(message) {
-  const channelId = String(message?.channelId || message?.channel?.id || '');
-  const guildId = String(message?.guildId || message?.guild?.id || '');
-  return SHOP_CHANNEL_BY_ID.has(channelId) && (!guildId || guildId === SHOP_GUILD_ID);
-}
-
-async function handleShopDiscordMessage(message, action = 'updated') {
-  if (!isFairPlayShopMessage(message)) return;
-  const category = SHOP_CHANNEL_BY_ID.get(String(message.channelId || message.channel?.id));
-  try {
-    if (message.partial && typeof message.fetch === 'function') message = await message.fetch();
-    const synced = await upsertDiscordShopMessages([message], category, new Date().toISOString());
-    await updateShopSyncStatus(category.key, { lastSyncedAt: new Date().toISOString(), lastError: null });
-    if (synced > 0) broadcastShopUpdate({ action, category: category.key, messageId: String(message.id) });
-  } catch (error) {
-    await updateShopSyncStatus(category.key, { lastError: error.message });
-    console.error(`[FairPlay Magazin] Nu am putut actualiza mesajul ${message.id}:`, error.message);
-  }
-}
-
-function startShopDiscordGateway() {
-  const cfg = getConfig();
-  if (!cfg.discordBotToken) {
-    shopRuntimeStatus.lastError = 'Lipsește DISCORD_BOT_TOKEN în Render.';
-    console.warn('[FairPlay Magazin] Botul nu este configurat; sincronizarea magazinului nu a pornit.');
-    return;
-  }
-  if (shopDiscordClient) return;
-  shopDiscordClient = new Client({
-    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
-    partials: [Partials.Channel, Partials.Message]
-  });
-  shopDiscordClient.once('ready', () => {
-    shopGatewayReady = true;
-    shopRuntimeStatus.connected = true;
-    shopRuntimeStatus.readyAt = new Date().toISOString();
-    shopRuntimeStatus.lastError = null;
-    console.log(`[FairPlay Magazin] Gateway conectat ca ${shopDiscordClient.user?.tag || 'bot Discord'}.`);
-    syncDiscordShopHistory().catch(error => {
-      shopRuntimeStatus.lastError = error.message;
-      console.error('[FairPlay Magazin] Importul inițial a eșuat:', error.message);
-    });
-  });
-  shopDiscordClient.on('messageCreate', message => handleShopDiscordMessage(message, 'created'));
-  shopDiscordClient.on('messageUpdate', async (_oldMessage, newMessage) => handleShopDiscordMessage(newMessage, 'updated'));
-  shopDiscordClient.on('messageDelete', message => {
-    const channelId = String(message?.channelId || message?.channel?.id || '');
-    if (SHOP_CHANNEL_BY_ID.has(channelId)) deleteDiscordShopMessages(channelId, [message.id]).catch(error => console.error('[FairPlay Magazin] Ștergere mesaj:', error.message));
-  });
-  shopDiscordClient.on('messageDeleteBulk', messages => {
-    const grouped = new Map();
-    for (const message of messages.values()) {
-      const channelId = String(message?.channelId || message?.channel?.id || '');
-      if (!SHOP_CHANNEL_BY_ID.has(channelId)) continue;
-      if (!grouped.has(channelId)) grouped.set(channelId, []);
-      grouped.get(channelId).push(message.id);
-    }
-    for (const [channelId, ids] of grouped) deleteDiscordShopMessages(channelId, ids).catch(error => console.error('[FairPlay Magazin] Ștergere în bloc:', error.message));
-  });
-  shopDiscordClient.on('shardDisconnect', () => {
-    if (shopGatewayReady) shopReconnectSyncNeeded = true;
-    shopGatewayReady = false;
-    shopRuntimeStatus.connected = false;
-  });
-  shopDiscordClient.on('shardReady', () => {
-    shopGatewayReady = true;
-    shopRuntimeStatus.connected = true;
-    if (shopReconnectSyncNeeded) {
-      shopReconnectSyncNeeded = false;
-      console.warn('[FairPlay Magazin] Gateway reconectat; recuperez mesajele care s-ar fi putut modifica în timpul deconectării.');
-      syncDiscordShopHistory().catch(error => {
-        shopRuntimeStatus.lastError = error.message;
-        console.error('[FairPlay Magazin] Resincronizarea după reconectare a eșuat:', error.message);
-      });
-    }
-  });
-  shopDiscordClient.on('error', error => {
-    shopRuntimeStatus.lastError = error.message;
-    console.error('[FairPlay Magazin] Discord Gateway:', error.message);
-  });
-  shopDiscordClient.login(cfg.discordBotToken).catch(error => {
-    shopRuntimeStatus.connected = false;
-    shopRuntimeStatus.lastError = error.message;
-    console.error('[FairPlay Magazin] Botul nu s-a putut conecta la Gateway:', error.message);
-  });
-}
-
-async function getPublicShopPayload() {
-  const messages = [];
-  const pageSize = 200;
-  for (let offset = 0, page = 0; page < 100; offset += pageSize, page++) {
-    const batch = await supabaseRest('fairplay_shop_messages', `select=discord_message_id,discord_channel_id,category_key,category_label,channel_name,content,embeds,attachments,author_id,author_username,author_avatar_url,message_url,discord_created_at,discord_edited_at,is_pinned&order=discord_created_at.desc&limit=${pageSize}&offset=${offset}`);
-    messages.push(...(batch || []));
-    if (!batch || batch.length < pageSize) break;
-  }
-  const statusRows = await supabaseRest('fairplay_shop_sync_state', 'select=category_key,last_synced_at,message_count,last_error&limit=20').catch(() => []);
-  const statusByKey = new Map((statusRows || []).map(row => [row.category_key, row]));
-  return {
-    ok: true,
-    messages,
-    categories: FAIRPLAY_SHOP_CHANNELS.map(category => ({ ...category, status: statusByKey.get(category.key) || shopRuntimeStatus.channels[category.key] || null })),
-    sync: { connected: shopRuntimeStatus.connected, readyAt: shopRuntimeStatus.readyAt, lastFullSyncAt: shopRuntimeStatus.lastFullSyncAt, lastError: shopRuntimeStatus.lastError }
-  };
 }
 
 async function resolveAccess(user, options = {}) {
@@ -2069,23 +1623,222 @@ async function handleStaffApi(req, res, pathname) {
   }
 }
 
+
+// FAIRPLAY MEDIA TEAM — accesul este verificat server-side folosind rolul Discord dedicat.
+function parseMediaChannelUrl(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return null;
+  let url;
+  try { url = new URL(value); } catch { throw new Error('Linkul canalului nu este valid. Folosește un URL complet, cu https://.'); }
+  if (url.protocol !== 'https:') throw new Error('Linkurile trebuie să folosească HTTPS.');
+  const host = url.hostname.toLowerCase().replace(/^www\./, '');
+  const path = url.pathname.replace(/\/+$/, '');
+  if (['youtube.com', 'm.youtube.com'].includes(host) && (/^\/@[a-z0-9._-]+$/i.test(path) || /^\/channel\/UC[a-zA-Z0-9_-]{10,}$/.test(path) || /^\/(c|user)\/[a-z0-9._-]+$/i.test(path))) {
+    return { platform: 'youtube', url: `https://www.youtube.com${path}` };
+  }
+  if (host === 'twitch.tv' && /^\/[a-z0-9_]{2,25}$/i.test(path)) {
+    return { platform: 'twitch', url: `https://www.twitch.tv${path.toLowerCase()}` };
+  }
+  if (host === 'tiktok.com' && /^\/@[a-z0-9._-]+$/i.test(path)) {
+    return { platform: 'tiktok', url: `https://www.tiktok.com${path}` };
+  }
+  if (host === 'kick.com' && /^\/[a-z0-9_-]{2,30}$/i.test(path)) {
+    return { platform: 'kick', url: `https://kick.com${path.toLowerCase()}` };
+  }
+  throw new Error('Linkul canalului trebuie să fie un canal YouTube, Twitch, TikTok sau Kick.');
+}
+
+function parseMediaVideoUrl(raw) {
+  const value = String(raw || '').trim();
+  let url;
+  try { url = new URL(value); } catch { throw new Error('Introdu un link complet către videoclip sau clip.'); }
+  if (url.protocol !== 'https:') throw new Error('Linkul videoclipului trebuie să folosească HTTPS.');
+  const host = url.hostname.toLowerCase().replace(/^www\./, '');
+  const path = url.pathname;
+  let match;
+
+  if (['youtube.com', 'm.youtube.com', 'youtu.be'].includes(host)) {
+    let id = '';
+    if (host === 'youtu.be') id = path.split('/').filter(Boolean)[0] || '';
+    else id = url.searchParams.get('v') || (path.match(/^\/(?:shorts|embed|live)\/([a-zA-Z0-9_-]{11})/) || [])[1] || '';
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(id)) throw new Error('Nu am recunoscut videoclipul YouTube. Folosește linkul direct al videoclipului sau Short-ului.');
+    return { platform: 'youtube', embedType: 'youtube', embedId: id, canonicalUrl: `https://www.youtube.com/watch?v=${id}`, thumbnailUrl: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };
+  }
+
+  if (host === 'clips.twitch.tv' || host === 'twitch.tv') {
+    match = host === 'clips.twitch.tv' ? path.match(/^\/([a-zA-Z0-9_-]+)/) : path.match(/^\/(?:[a-zA-Z0-9_]+\/clip\/|clip\/)([a-zA-Z0-9_-]+)/);
+    if (match) return { platform: 'twitch', embedType: 'twitch_clip', embedId: match[1], canonicalUrl: `https://clips.twitch.tv/${match[1]}`, thumbnailUrl: null };
+    match = host === 'twitch.tv' ? path.match(/^\/videos\/(\d+)/) : null;
+    if (match) return { platform: 'twitch', embedType: 'twitch_video', embedId: match[1], canonicalUrl: `https://www.twitch.tv/videos/${match[1]}`, thumbnailUrl: null };
+    throw new Error('Pentru Twitch adaugă linkul unui clip sau VOD, nu doar linkul canalului.');
+  }
+
+  if (host === 'tiktok.com') {
+    match = path.match(/^\/@[a-zA-Z0-9._-]+\/video\/(\d+)/);
+    if (!match) throw new Error('Pentru TikTok adaugă linkul direct al unui videoclip, nu linkul profilului.');
+    return { platform: 'tiktok', embedType: 'tiktok', embedId: match[1], canonicalUrl: `https://www.tiktok.com${path}`, thumbnailUrl: null };
+  }
+
+  if (host === 'kick.com') {
+    match = path.match(/^\/([a-zA-Z0-9_-]+)\/videos\/([a-zA-Z0-9_-]+)/i);
+    if (match) return { platform: 'kick', embedType: 'external', embedId: match[2], canonicalUrl: `https://kick.com/${match[1]}/videos/${match[2]}`, thumbnailUrl: null };
+    throw new Error('Pentru Kick adaugă linkul direct al unui VOD/clip. Linkul canalului poate fi salvat separat la profil.');
+  }
+
+  throw new Error('Platformă neacceptată. Sunt acceptate YouTube, Twitch, TikTok și Kick.');
+}
+
+async function getMediaTeamContext(req) {
+  const verified = await verifyUser(req);
+  if (verified.error) return verified;
+  const profile = await getProfile(verified.user.id).catch(() => null);
+  const discordId = getDiscordId(verified.user, profile);
+  if (!discordId) return { error: 'Nu am putut identifica ID-ul Discord al contului. Reconectează-te cu Discord.', status: 401 };
+  const member = await fetchDiscordMember(discordId, defaultGradeRoleMap());
+  if (!member.configured) return { error: 'Conectarea botului Discord nu este configurată pe server.', status: 503 };
+  if (member.error) return { error: member.error, status: 503 };
+  if (!member.inGuild) return { error: 'Contul tău nu este membru al serverului Discord FairPlay.', status: 403 };
+  if (!member.roles.includes(MEDIA_TEAM_ROLE_ID)) return { error: 'Portalul este disponibil doar membrilor cu rolul Media Team.', status: 403 };
+  const meta = verified.user.user_metadata || {};
+  return {
+    user: verified.user,
+    token: verified.token,
+    discordId,
+    displayName: String(profile?.username || meta.global_name || meta.full_name || meta.name || 'Creator FairPlay').slice(0, 80),
+    avatarUrl: (() => { const candidate = String(profile?.avatar_url || meta.avatar_url || '').slice(0, 500); return /^https:\/\//i.test(candidate) ? candidate : ''; })(),
+    profile
+  };
+}
+
+async function handleMediaApi(req, res, pathname) {
+  try {
+    const context = await getMediaTeamContext(req);
+    if (context.error) return sendJson(res, context.status || 401, { error: context.error });
+
+    if (req.method === 'GET' && pathname === '/api/media/me') {
+      const creators = await supabaseRest('fairplay_media_creators', `select=platform,channel_url,updated_at&user_id=eq.${encodeURIComponent(context.user.id)}&limit=1`).catch(() => []);
+      const posts = await supabaseRest('fairplay_media_posts', `select=id,platform,title,description,video_url,embed_type,embed_id,created_at&user_id=eq.${encodeURIComponent(context.user.id)}&order=created_at.desc&limit=30`).catch(() => []);
+      return sendJson(res, 200, { ok: true, user: { discordId: context.discordId, displayName: context.displayName, avatarUrl: context.avatarUrl }, creator: creators?.[0] || null, posts: posts || [] });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/media/profile') {
+      const body = await readJsonBody(req, 5000);
+      const parsed = parseMediaChannelUrl(body.channelUrl);
+      await supabaseRest('fairplay_media_creators', 'on_conflict=user_id', {
+        method: 'POST', prefer: 'resolution=merge-duplicates,return=representation',
+        body: {
+          user_id: context.user.id, discord_id: context.discordId,
+          display_name: context.displayName, avatar_url: context.avatarUrl || null,
+          platform: parsed.platform, channel_url: parsed.url, updated_at: new Date().toISOString()
+        }
+      });
+      return sendJson(res, 200, { ok: true, message: 'Canalul a fost conectat la profilul tău Media Team.', platform: parsed.platform, channelUrl: parsed.url });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/media/posts') {
+      const body = await readJsonBody(req, 10_000);
+      const parsed = parseMediaVideoUrl(body.videoUrl);
+      const title = String(body.title || '').trim().slice(0, 120) || `${context.displayName} · ${parsed.platform.toUpperCase()}`;
+      const description = String(body.description || '').trim().slice(0, 700);
+      let creator = null;
+      if (String(body.channelUrl || '').trim()) creator = parseMediaChannelUrl(body.channelUrl);
+      if (creator) {
+        await supabaseRest('fairplay_media_creators', 'on_conflict=user_id', {
+          method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+          body: {
+            user_id: context.user.id, discord_id: context.discordId,
+            display_name: context.displayName, avatar_url: context.avatarUrl || null,
+            platform: creator.platform, channel_url: creator.url, updated_at: new Date().toISOString()
+          }
+        });
+      } else {
+        await supabaseRest('fairplay_media_creators', 'on_conflict=user_id', {
+          method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+          body: {
+            user_id: context.user.id, discord_id: context.discordId,
+            display_name: context.displayName, avatar_url: context.avatarUrl || null,
+            updated_at: new Date().toISOString()
+          }
+        });
+      }
+      const rows = await supabaseRest('fairplay_media_posts', '', {
+        method: 'POST', prefer: 'return=representation',
+        body: [{
+          user_id: context.user.id, discord_id: context.discordId,
+          display_name: context.displayName, avatar_url: context.avatarUrl || null,
+          platform: parsed.platform, title, description,
+          video_url: parsed.canonicalUrl, embed_type: parsed.embedType,
+          embed_id: parsed.embedId, thumbnail_url: parsed.thumbnailUrl || null,
+          is_published: true
+        }]
+      });
+      return sendJson(res, 201, { ok: true, post: rows?.[0] || null, message: 'Clipul a fost publicat pe pagina Media FairPlay.' });
+    }
+
+    const deleteMatch = pathname.match(/^\/api\/media\/posts\/([0-9a-f-]{36})$/i);
+    if (req.method === 'DELETE' && deleteMatch) {
+      await supabaseRest('fairplay_media_posts', `id=eq.${encodeURIComponent(deleteMatch[1])}&user_id=eq.${encodeURIComponent(context.user.id)}`, { method: 'DELETE', prefer: 'return=minimal' });
+      return sendJson(res, 200, { ok: true, message: 'Clipul a fost eliminat din pagina Media.' });
+    }
+    return sendJson(res, 404, { error: 'Ruta Media nu există.' });
+  } catch (error) {
+    console.error('Media Team API:', error.message);
+    const status = error.status && error.status >= 400 && error.status < 600 ? error.status : 500;
+    return sendJson(res, status, { error: error.message || 'Nu am putut procesa solicitarea Media Team.' });
+  }
+}
+
+async function handlePublicMediaApi(res) {
+  try {
+    const [postRows, creatorRows] = await Promise.all([
+      supabaseRest('fairplay_media_posts', 'select=id,discord_id,display_name,avatar_url,platform,title,description,video_url,embed_type,embed_id,thumbnail_url,created_at&is_published=eq.true&order=created_at.desc&limit=100'),
+      supabaseRest('fairplay_media_creators', 'select=discord_id,display_name,avatar_url,platform,channel_url,updated_at&order=updated_at.desc&limit=300')
+    ]);
+    const creatorByDiscord = new Map((creatorRows || []).map(row => [String(row.discord_id), row]));
+    const posts = (postRows || []).map(row => ({
+      id: row.id, discordId: row.discord_id, displayName: row.display_name || 'Creator FairPlay',
+      avatarUrl: row.avatar_url || null, platform: row.platform, title: row.title,
+      description: row.description || '', videoUrl: row.video_url,
+      embedType: row.embed_type, embedId: row.embed_id, thumbnailUrl: row.thumbnail_url || null,
+      createdAt: row.created_at, channelUrl: creatorByDiscord.get(String(row.discord_id))?.channel_url || null
+    }));
+    const creatorsMap = new Map();
+    for (const creator of creatorRows || []) creatorsMap.set(String(creator.discord_id), creator);
+    for (const post of posts) {
+      if (!creatorsMap.has(post.discordId)) creatorsMap.set(post.discordId, {
+        discord_id: post.discordId, display_name: post.displayName, avatar_url: post.avatarUrl,
+        platform: post.platform, channel_url: null
+      });
+    }
+    const creators = [...creatorsMap.values()].map(row => ({
+      discordId: row.discord_id, displayName: row.display_name || 'Creator FairPlay',
+      avatarUrl: row.avatar_url || null, platform: row.platform || 'youtube', channelUrl: row.channel_url || null,
+      clips: posts.filter(post => post.discordId === String(row.discord_id)).length,
+      weeklyClips: posts.filter(post => post.discordId === String(row.discord_id) && Date.now() - new Date(post.createdAt).getTime() <= 7 * 86400000).length
+    })).sort((a, b) => b.weeklyClips - a.weeklyClips || b.clips - a.clips || a.displayName.localeCompare(b.displayName, 'ro'));
+    const weekStart = Date.now() - 7 * 86400000;
+    return sendJson(res, 200, {
+      ok: true, posts, creators,
+      stats: {
+        clips: posts.length,
+        clipsThisWeek: posts.filter(post => new Date(post.createdAt).getTime() >= weekStart).length,
+        creators: creators.length,
+        platforms: new Set(posts.map(post => post.platform)).size
+      }
+    });
+  } catch (error) {
+    console.error('Public Media feed:', error.message);
+    return sendJson(res, 200, { ok: true, posts: [], creators: [], stats: { clips: 0, clipsThisWeek: 0, creators: 0, platforms: 0 }, warning: 'Pagina Media nu este configurată încă. Rulează migrarea SQL.' });
+  }
+}
+
 async function handleRequest(req, res) {
   const pathname = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (req.method === 'GET' && pathname === '/api/public/media') return handlePublicMediaApi(res);
+  if (pathname.startsWith('/api/media/')) return handleMediaApi(req, res, pathname);
   if (req.method === 'GET' && pathname === '/api/public/staff-application-settings') {
     const data = await getStaffApplicationSettings();
     return sendJson(res, 200, { ok: true, ...publicStaffApplicationSettings(data) });
-  }
-  if (req.method === 'GET' && pathname === '/api/public/shop/stream') {
-    return attachShopEventStream(req, res);
-  }
-  if (req.method === 'GET' && pathname === '/api/public/shop') {
-    try {
-      const data = await getPublicShopPayload();
-      return sendJson(res, 200, data);
-    } catch (error) {
-      console.error('Nu am putut încărca Magazinul FairPlay:', error.message);
-      return sendJson(res, 503, { ok: false, error: 'Magazinul se configurează. Verifică migrarea SQL și încearcă din nou.' });
-    }
   }
   if (req.method === 'GET' && pathname === '/api/public/events') {
     // Sincronizarea este throttled: automat la cel mult un minut, fără a încetini fiecare vizită.
@@ -2130,7 +1883,7 @@ async function handleRequest(req, res) {
     return res.end(`window.FAIRPLAY_CONFIG = ${JSON.stringify({ supabaseUrl: cfg.supabaseUrl, supabaseAnonKey: cfg.anonKey })};`);
   }
 
-  const routeAliases = { '/aplica': '/aplica.html', '/evenimente': '/evenimente.html', '/magazin': '/magazin.html' };
+  const routeAliases = { '/aplica': '/aplica.html', '/evenimente': '/evenimente.html', '/media': '/media.html' };
   const requested = pathname === '/' ? '/index.html' : (routeAliases[pathname] || pathname);
   const file = path.resolve(root, '.' + requested);
   if (!file.startsWith(root + path.sep) && file !== path.join(root, 'index.html')) {
@@ -2160,7 +1913,6 @@ http.createServer((req, res) => {
 }).listen(process.env.PORT || 3000, '0.0.0.0', () => {
   console.log('FairPlay site running');
   setTimeout(() => syncDiscordEvents(false).catch(error => console.error('Evenimente Discord:', error.message)), 12_000).unref?.();
-  setTimeout(() => startShopDiscordGateway(), 8_000).unref?.();
   const eventsTimer = setInterval(() => syncDiscordEvents(false).catch(error => console.error('Evenimente Discord:', error.message)), EVENTS_SYNC_INTERVAL_MS);
   eventsTimer.unref?.();
 });
