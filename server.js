@@ -840,11 +840,11 @@ const FAIRPLAY_SHOP_CHANNELS = [
 const SHOP_CHANNEL_BY_ID = new Map(FAIRPLAY_SHOP_CHANNELS.map(item => [item.channelId, item]));
 const SHOP_GUILD_ID = '1292570139547406356';
 const SHOP_MEDIA_BUCKET = 'fairplay-shop-media';
-const SHOP_RECONCILE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 let shopDiscordClient = null;
 let shopGatewayReady = false;
 let shopFullSyncPromise = null;
-let shopReconcileTimer = null;
+let shopReconnectSyncNeeded = false;
+const shopStreamClients = new Set();
 const shopDeletedDuringSync = new Set();
 const shopRuntimeStatus = {
   connected: false,
@@ -853,6 +853,34 @@ const shopRuntimeStatus = {
   lastFullSyncAt: null,
   channels: Object.fromEntries(FAIRPLAY_SHOP_CHANNELS.map(channel => [channel.key, { lastSyncedAt: null, messageCount: 0, lastError: null }]))
 };
+
+// Browser-urile conectate primesc notificări push; nu mai fac polling periodic către API.
+function broadcastShopUpdate(details = {}) {
+  const payload = JSON.stringify({ ...details, at: new Date().toISOString() });
+  const frame = `event: shop-update\ndata: ${payload}\n\n`;
+  for (const client of shopStreamClients) {
+    try { client.write(frame); }
+    catch { shopStreamClients.delete(client); }
+  }
+}
+
+function attachShopEventStream(req, res) {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    'Connection': 'keep-alive',
+    'X-Accel-Buffering': 'no',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  res.flushHeaders?.();
+  res.write(`event: connected\ndata: ${JSON.stringify({ connected: shopRuntimeStatus.connected })}\n\n`);
+  shopStreamClients.add(res);
+  const cleanup = () => shopStreamClients.delete(res);
+  // `IncomingMessage.close` poate apărea imediat după citirea unui GET;
+  // conexiunea SSE rămâne activă până când răspunsul/sochetul se închide.
+  req.on('aborted', cleanup);
+  res.on('close', cleanup);
+}
 
 function shopSafeUrl(value) {
   const text = String(value || '').trim();
@@ -1083,6 +1111,7 @@ async function deleteDiscordShopMessages(channelId, ids) {
   const oldPaths = (oldRows || []).flatMap(collectShopStoragePaths);
   await removeShopStoragePaths(oldPaths);
   await updateShopSyncStatus(category.key, { lastSyncedAt: new Date().toISOString(), lastError: null });
+  broadcastShopUpdate({ action: 'deleted', category: category.key, messageIds: uniqueIds });
   return uniqueIds.length;
 }
 
@@ -1130,6 +1159,9 @@ async function syncDiscordShopHistory() {
     shopRuntimeStatus.lastFullSyncAt = new Date().toISOString();
     const failures = results.filter(result => !result.ok);
     shopRuntimeStatus.lastError = failures.length ? failures.map(item => `${item.category}: ${item.error}`).join(' | ') : null;
+    if (results.some(result => result.ok)) {
+      broadcastShopUpdate({ action: 'history-sync', categories: results.filter(result => result.ok).map(result => result.category) });
+    }
     return { ok: failures.length === 0, results, lastFullSyncAt: shopRuntimeStatus.lastFullSyncAt };
   })();
   try { return await shopFullSyncPromise; }
@@ -1142,13 +1174,14 @@ function isFairPlayShopMessage(message) {
   return SHOP_CHANNEL_BY_ID.has(channelId) && (!guildId || guildId === SHOP_GUILD_ID);
 }
 
-async function handleShopDiscordMessage(message) {
+async function handleShopDiscordMessage(message, action = 'updated') {
   if (!isFairPlayShopMessage(message)) return;
   const category = SHOP_CHANNEL_BY_ID.get(String(message.channelId || message.channel?.id));
   try {
     if (message.partial && typeof message.fetch === 'function') message = await message.fetch();
-    await upsertDiscordShopMessages([message], category, new Date().toISOString());
+    const synced = await upsertDiscordShopMessages([message], category, new Date().toISOString());
     await updateShopSyncStatus(category.key, { lastSyncedAt: new Date().toISOString(), lastError: null });
+    if (synced > 0) broadcastShopUpdate({ action, category: category.key, messageId: String(message.id) });
   } catch (error) {
     await updateShopSyncStatus(category.key, { lastError: error.message });
     console.error(`[FairPlay Magazin] Nu am putut actualiza mesajul ${message.id}:`, error.message);
@@ -1177,14 +1210,9 @@ function startShopDiscordGateway() {
       shopRuntimeStatus.lastError = error.message;
       console.error('[FairPlay Magazin] Importul inițial a eșuat:', error.message);
     });
-    if (shopReconcileTimer) clearInterval(shopReconcileTimer);
-    shopReconcileTimer = setInterval(() => {
-      syncDiscordShopHistory().catch(error => console.error('[FairPlay Magazin] Reconciliere periodică:', error.message));
-    }, SHOP_RECONCILE_INTERVAL_MS);
-    shopReconcileTimer.unref?.();
   });
-  shopDiscordClient.on('messageCreate', handleShopDiscordMessage);
-  shopDiscordClient.on('messageUpdate', async (_oldMessage, newMessage) => handleShopDiscordMessage(newMessage));
+  shopDiscordClient.on('messageCreate', message => handleShopDiscordMessage(message, 'created'));
+  shopDiscordClient.on('messageUpdate', async (_oldMessage, newMessage) => handleShopDiscordMessage(newMessage, 'updated'));
   shopDiscordClient.on('messageDelete', message => {
     const channelId = String(message?.channelId || message?.channel?.id || '');
     if (SHOP_CHANNEL_BY_ID.has(channelId)) deleteDiscordShopMessages(channelId, [message.id]).catch(error => console.error('[FairPlay Magazin] Ștergere mesaj:', error.message));
@@ -1199,8 +1227,23 @@ function startShopDiscordGateway() {
     }
     for (const [channelId, ids] of grouped) deleteDiscordShopMessages(channelId, ids).catch(error => console.error('[FairPlay Magazin] Ștergere în bloc:', error.message));
   });
-  shopDiscordClient.on('shardDisconnect', () => { shopGatewayReady = false; shopRuntimeStatus.connected = false; });
-  shopDiscordClient.on('shardReady', () => { shopGatewayReady = true; shopRuntimeStatus.connected = true; });
+  shopDiscordClient.on('shardDisconnect', () => {
+    if (shopGatewayReady) shopReconnectSyncNeeded = true;
+    shopGatewayReady = false;
+    shopRuntimeStatus.connected = false;
+  });
+  shopDiscordClient.on('shardReady', () => {
+    shopGatewayReady = true;
+    shopRuntimeStatus.connected = true;
+    if (shopReconnectSyncNeeded) {
+      shopReconnectSyncNeeded = false;
+      console.warn('[FairPlay Magazin] Gateway reconectat; recuperez mesajele care s-ar fi putut modifica în timpul deconectării.');
+      syncDiscordShopHistory().catch(error => {
+        shopRuntimeStatus.lastError = error.message;
+        console.error('[FairPlay Magazin] Resincronizarea după reconectare a eșuat:', error.message);
+      });
+    }
+  });
   shopDiscordClient.on('error', error => {
     shopRuntimeStatus.lastError = error.message;
     console.error('[FairPlay Magazin] Discord Gateway:', error.message);
@@ -2031,6 +2074,9 @@ async function handleRequest(req, res) {
   if (req.method === 'GET' && pathname === '/api/public/staff-application-settings') {
     const data = await getStaffApplicationSettings();
     return sendJson(res, 200, { ok: true, ...publicStaffApplicationSettings(data) });
+  }
+  if (req.method === 'GET' && pathname === '/api/public/shop/stream') {
+    return attachShopEventStream(req, res);
   }
   if (req.method === 'GET' && pathname === '/api/public/shop') {
     try {

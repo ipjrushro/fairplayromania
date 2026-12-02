@@ -8,7 +8,7 @@
     { key: 'id_uri', label: 'ID-uri', icon: '▣', countId: 'countIds' },
     { key: 'pachete_op', label: 'Pachete OP', icon: '⬡', countId: 'countPacks' }
   ];
-  const state = { messages: [], category: 'all', search: '', sort: 'newest', loading: false, lastPayload: null };
+  const state = { messages: [], category: 'all', search: '', sort: 'newest', loading: false, pendingReload: false, lastPayload: null };
   const $ = selector => document.querySelector(selector);
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const safeHttps = value => { try { const url = new URL(String(value || '')); return url.protocol === 'https:' ? url.href : null; } catch { return null; } };
@@ -127,7 +127,7 @@
     root.innerHTML = items.map(renderMessage).join('');
   }
   async function load({ quiet = false } = {}) {
-    if (state.loading) return;
+    if (state.loading) { state.pendingReload = true; return; }
     state.loading = true;
     try {
       const response = await fetch('/api/public/shop', { cache: 'no-store' });
@@ -139,8 +139,15 @@
     } catch (error) {
       console.warn('FairPlay shop:', error.message);
       if (!quiet) root.innerHTML = `<div class="shop-error"><span>!</span><b>Nu am putut încărca magazinul.</b><small>${escapeHtml(error.message)}</small></div>`;
-    } finally { state.loading = false; }
+    } finally {
+      state.loading = false;
+      if (state.pendingReload) {
+        state.pendingReload = false;
+        queueMicrotask(() => load({ quiet: true }));
+      }
+    }
   }
+  function requestShopReload() { load({ quiet: true }); }
   $('#shopCategories')?.addEventListener('click', event => {
     const button = event.target.closest('[data-category]');
     if (!button) return;
@@ -154,6 +161,18 @@
     if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) { event.preventDefault(); $('#shopSearch')?.focus(); }
   });
   load();
-  window.setInterval(() => load({ quiet: true }), 15_000);
-  window.addEventListener('focus', () => load({ quiet: true }));
+  // Server-Sent Events: pagina se reîncarcă numai când serverul confirmă o schimbare
+  // în unul dintre canalele Discord urmărite. EventSource se reconectează automat.
+  if ('EventSource' in window) {
+    const stream = new EventSource('/api/public/shop/stream');
+    let streamOpenedOnce = false;
+    stream.addEventListener('shop-update', requestShopReload);
+    stream.addEventListener('open', () => {
+      // La reconectare recuperăm orice mesaj schimbat cât timp fluxul a fost întrerupt.
+      if (streamOpenedOnce) requestShopReload();
+      streamOpenedOnce = true;
+    });
+    window.addEventListener('pagehide', () => stream.close(), { once: true });
+  }
+  // Nu folosim polling sau refresh la focus: actualizările vin numai prin evenimente SSE.
 })();
