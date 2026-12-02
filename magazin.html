@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050b0d">
+  <meta name="description" content="Magazinul oficial FairPlay România. Oferte, grade Staff, ID-uri și pachete, sincronizate automat din Discord.">
+  <title>Magazin — FairPlay România</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/fx.css">
+  <link rel="stylesheet" href="/account.css">
+  <link rel="stylesheet" href="/magazin.css?v=20261202-shop-live1">
+</head>
+<body class="shop-page">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="FairPlay acasă"><span class="brand-mark">FP</span><span>FAIRPLAY</span></a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Deschide meniul">☰</button>
+    <nav class="nav" id="nav">
+      <a href="/#acasa">Acasă</a>
+      <a href="/#departamente">Departamente</a>
+      <a href="/evenimente">Evenimente</a>
+      <a href="/#media">Media</a>
+      <a class="active" href="/magazin" aria-current="page">Magazin</a>
+      <a href="/regulament.html">Regulament</a>
+      <a href="/aplica">Staff</a>
+    </nav>
+    <div class="actions">
+      <a class="btn btn-primary" href="/#joaca">▷ <span>Joacă</span></a>
+      <button class="icon-btn" id="themeToggle" aria-label="Schimbă tema">☼</button>
+      <a class="btn btn-outline" href="#" id="discordLogin">◉ <span>Login cu Discord</span></a>
+    </div>
+  </header>
+
+  <main class="shop-main">
+    <section class="shop-hero">
+      <div class="shop-hero-grid" aria-hidden="true"></div>
+      <div class="shop-hero-glow shop-hero-glow-a" aria-hidden="true"></div>
+      <div class="shop-hero-copy">
+        <div class="shop-eyebrow"><i></i> FAIRPLAY ROMÂNIA / OFFICIAL STORE</div>
+        <h1>MAGAZINUL<br><em>FAIRPLAY.</em></h1>
+        <p>Oferte, beneficii și pachete disponibile în comunitate. Tot ce se publică în canalele oficiale Discord apare aici automat.</p>
+        <div class="shop-hero-meta"><span><b id="shopTotalCount">—</b> ANUNȚURI</span><span><i></i> SINCRONIZARE LIVE</span><span>5 CATEGORII OFICIALE</span></div>
+      </div>
+      <aside class="shop-hero-panel">
+        <div class="shop-panel-orbit"><span>FP</span></div>
+        <small>FAIRPLAY STORE</small>
+        <strong>OFFICIAL<br>COMMUNITY<br>OFFERS</strong>
+        <span class="shop-panel-line"></span>
+        <p>Publicat pe Discord.<br>Prezentat pe FairPlay.</p>
+      </aside>
+      <div class="shop-hero-foot"><span>01 — MAGAZIN</span><span>FAIRPLAY ROMANIA ROLEPLAY</span><span id="shopSyncLabel">SE CONECTEAZĂ LA DISCORD</span></div>
+    </section>
+
+    <section class="shop-catalog" id="catalog">
+      <div class="shop-heading-row">
+        <div><span class="shop-kicker">DESCOPERĂ CATEGORIILE</span><h2>OFERTE <em>OFICIALE.</em></h2><p>Mesajele sunt preluate integral din Discord și actualizate când sunt editate sau șterse.</p></div>
+        <div class="shop-channel-status"><span class="shop-status-led" id="shopStatusLed"></span><div><b id="shopStatusTitle">Se inițializează feed-ul</b><small id="shopStatusDetail">Așteptăm conexiunea Discord</small></div></div>
+      </div>
+
+      <div class="shop-category-grid" id="shopCategories" aria-label="Categorii magazin">
+        <button class="shop-category active" data-category="all" type="button"><span class="shop-category-icon">✦</span><span><b>Toate</b><small>Toate categoriile</small></span><i id="countAll">0</i></button>
+        <button class="shop-category" data-category="oferte_speciale" type="button"><span class="shop-category-icon">✧</span><span><b>Oferte Speciale</b><small>Promoții și reduceri</small></span><i id="countOferte">0</i></button>
+        <button class="shop-category" data-category="diverse" type="button"><span class="shop-category-icon">◇</span><span><b>Diverse</b><small>Oferte și anunțuri</small></span><i id="countDiverse">0</i></button>
+        <button class="shop-category" data-category="grade_staff" type="button"><span class="shop-category-icon">♛</span><span><b>Grade Staff</b><small>Beneficii și grade</small></span><i id="countGrades">0</i></button>
+        <button class="shop-category" data-category="id_uri" type="button"><span class="shop-category-icon">▣</span><span><b>ID-uri</b><small>ID-uri și personalizare</small></span><i id="countIds">0</i></button>
+        <button class="shop-category" data-category="pachete_op" type="button"><span class="shop-category-icon">⬡</span><span><b>Pachete OP</b><small>Pachete speciale</small></span><i id="countPacks">0</i></button>
+      </div>
+
+      <div class="shop-toolbar">
+        <div class="shop-toolbar-title"><span class="shop-kicker">PUBLICĂRI DIN DISCORD</span><b id="shopResultsLabel">Toate anunțurile</b></div>
+        <label class="shop-search"><span>⌕</span><input id="shopSearch" type="search" placeholder="Caută în magazin..." autocomplete="off"><kbd>/</kbd></label>
+        <select id="shopSort" aria-label="Sortează mesajele"><option value="newest">Cele mai noi</option><option value="oldest">Cele mai vechi</option></select>
+      </div>
+
+      <div class="shop-grid" id="shopGrid" aria-live="polite" aria-busy="true">
+        <div class="shop-loading"><span class="shop-spinner"></span><b>Se încarcă magazinul FairPlay...</b><small>Preluăm mesajele din cele cinci canale oficiale.</small></div>
+      </div>
+      <div class="shop-bottom"><span>FAIRPLAY / OFFICIAL STORE ARCHIVE</span><a href="/">ÎNAPOI ACASĂ <b>↗</b></a></div>
+    </section>
+  </main>
+
+  <footer class="site-footer shop-footer">
+    <div class="footer-brand"><a class="brand" href="/"><span class="brand-mark">FP</span><span>FAIRPLAY</span></a><p>Orașul e al tău. Scrie-ți povestea.</p><small>Comunitate românească FiveM Roleplay.</small></div>
+    <div class="footer-col"><b>PLATFORME</b><a href="/#departamente">Poliție & DIICOT</a><a href="/aplica">Staff</a><a href="/cum-intri.html">Cum intri pe server</a></div>
+    <div class="footer-col"><b>COMUNITATE</b><a href="/evenimente">Evenimente</a><a href="/magazin">Magazin</a><a href="/#media">Noutăți</a><a href="/#discordCta">Discord</a></div>
+    <div class="footer-col"><b>INFORMAȚII</b><a href="/regulament.html">Regulament</a><a href="/">Acasă</a></div>
+    <div class="footer-bottom"><span>© 2026 FAIRPLAY ROLEPLAY. TOATE DREPTURILE REZERVATE.</span><span>FĂCUT PENTRU COMUNITATE.</span></div>
+  </footer>
+
+  <script src="/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/script.js?v=20261202-shop-live1"></script>
+  <script src="/magazin.js?v=20261202-shop-live1"></script>
+</body>
+</html>

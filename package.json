@@ -1,9 +1,15 @@
 {
   "name": "fairplay-roleplay-site",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "FairPlay Roleplay landing page",
+  "description": "FairPlay Roleplay site, Control Center and Discord-synced shop",
   "scripts": {
     "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "discord.js": "14.28.1"
   }
 }

@@ -98,3 +98,31 @@ Un manager poate modifica doar membri cu grad inferior propriului grad și nu î
 - RLS este activ pe tabelele administrative, fără politici pentru `anon`/`authenticated`.
 - Maparea rolurilor poate fi editată numai de un cont cu grad de Conducere.
 - Schimbările de acces și mapare sunt înregistrate în jurnalul de audit.
+
+
+## 8. Magazin sincronizat automat din Discord
+
+Pagina publică `/magazin` afișează mesajele din cele cinci canale FairPlay:
+- Oferte Speciale: `1576743521187135578`
+- Diverse: `1576743581904015510`
+- Grade Staff: `1576743652158607581`
+- ID-uri: `1576743740955955330`
+- Pachete OP: `1577529920530419796`
+
+Sincronizarea folosește Discord Gateway prin `discord.js`:
+- Import inițial al întregului istoric din toate cele cinci canale.
+- Actualizare imediată la mesaj nou sau editat.
+- Eliminarea mesajului din site la ștergere în Discord.
+- Reconciliere completă la fiecare 6 ore pentru recuperarea evenimentelor ratate în timpul opririlor.
+- Atașamentele Discord acceptate sunt arhivate în bucket-ul public `fairplay-shop-media`, pentru a evita expirarea adreselor CDN semnate.
+
+### Migrare Supabase
+Rulează integral `supabase/fairplay_shop_setup.sql` în Supabase SQL Editor înainte de redeploy. Tabelele nu sunt accesibile direct din browser; citirea și scrierea sunt făcute de server prin `SUPABASE_SERVICE_ROLE_KEY`.
+
+### Discord Developer Portal
+În Bot > Privileged Gateway Intents, activează **Message Content Intent**. Discord cere acest intent pentru ca aplicația să primească `content`, `embeds`, `attachments` și alte câmpuri de mesaj. Referință: https://discord.com/developers/docs/events/gateway#message-content-intent.
+
+Botul trebuie să fie în serverul FairPlay și să aibă, în fiecare din cele cinci canale, permisiunile `View Channel` și `Read Message History`. Nu este necesară o variabilă nouă în Render: se reutilizează `DISCORD_BOT_TOKEN` și `DISCORD_GUILD_ID` existente.
+
+### Deploy
+Render instalează automat dependența `discord.js` din `package.json` la deploy. Versiunea `14.28.1` acceptă Node.js 18 sau mai nou. După instalarea SQL, fă commit + push și redeploy. Pagina este disponibilă la `/magazin`.
