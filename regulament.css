@@ -354,7 +354,7 @@
   background:
     radial-gradient(ellipse at 72% 5%, rgba(245, 185, 0, .115), transparent 38rem),
     radial-gradient(ellipse at 4% 45%, rgba(0, 126, 128, .085), transparent 34rem),
-    linear-gradient(180deg, #071114 0%, #050b0d 48%, #04090b 100%);
+    linear-gradient(180deg, #100d0e 0%, #050b0d 48%, #04090b 100%);
 }
 .rules-page::before {
   opacity: .19;

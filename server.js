@@ -12,22 +12,25 @@ const types = {
 };
 
 // Ierarhia GoldLegacy, în ordinea comunicată de conducere.
-// Primele 9 grade sunt Staff; Coordonator Staff și toate gradele deasupra sunt Conducere.
+// Staff Member până la Trial Admin sunt Staff; Administrator și toate gradele deasupra sunt Conducere.
 const STAFF_GRADES = [
-  { key: 'staff_member', label: 'Staff Member', group: 'staff', rank: 10, defaultRoleId: '1576607753361690754' },
-  { key: 'helper_in_teste', label: 'Helper în Teste', group: 'staff', rank: 20, defaultRoleId: '1292570139547406364' },
-  { key: 'helper_avansat', label: 'Helper Avansat', group: 'staff', rank: 30, defaultRoleId: '1575623118037196951' },
-  { key: 'moderator', label: 'Moderator', group: 'staff', rank: 40, defaultRoleId: '1292570139547406363' },
-  { key: 'administrator', label: 'Administrator', group: 'staff', rank: 50, defaultRoleId: '1576699537052016760' },
-  { key: 'head_of_staff', label: 'Head of Staff', group: 'staff', rank: 60, defaultRoleId: '1292570139547406362' },
-  { key: 'owner_staff', label: 'Owner', group: 'staff', rank: 70, defaultRoleId: '1576174783849046127' },
-  { key: 'manager_staff', label: 'Manager Staff', group: 'staff', rank: 80, defaultRoleId: '1576174951671664722' },
-  { key: 'technical_support', label: 'Technical Support', group: 'staff', rank: 90, defaultRoleId: '1576174427761156188' },
-  { key: 'coordonator_staff', label: 'Coordonator Staff', group: 'conducere', rank: 100, defaultRoleId: '1574540967145635861' },
-  { key: 'coordinator_server', label: 'Coordinator Server', group: 'conducere', rank: 110, defaultRoleId: '1292570139555922077' },
-  { key: 'co_fondator', label: 'Co-Fondator', group: 'conducere', rank: 120, defaultRoleId: '1292570139547406361' },
-  { key: 'fondator', label: 'Fondator', group: 'conducere', rank: 130, defaultRoleId: '1576698629589049384' },
-  { key: 'fondator_comunitate', label: 'Fondator Comunitate', group: 'conducere', rank: 140, defaultRoleId: '1292570139547406358' }
+  { key: 'staff_member', label: 'Staff Member', group: 'staff', rank: 10, defaultRoleId: '1399802374217928705' },
+  { key: 'helper', label: 'Helper', group: 'staff', rank: 20, defaultRoleId: '1384596980650610889' },
+  { key: 'moderator', label: 'Moderator', group: 'staff', rank: 30, defaultRoleId: '1384596978289217536' },
+  { key: 'senior_moderator', label: 'Senior Moderator', group: 'staff', rank: 40, defaultRoleId: '1569121373744533625' },
+  { key: 'head_of_moderator', label: 'Head of Moderator', group: 'staff', rank: 50, defaultRoleId: '1384596976401907845' },
+  { key: 'trial_admin', label: 'Trial Admin', group: 'staff', rank: 60, defaultRoleId: '1569121743656722432' },
+  { key: 'administrator', label: 'Administrator', group: 'conducere', rank: 70, defaultRoleId: '1384596975369851061' },
+  { key: 'supervisor', label: 'Supervisor', group: 'conducere', rank: 80, defaultRoleId: '1384596974044577965' },
+  { key: 'owner', label: 'Owner', group: 'conducere', rank: 90, defaultRoleId: '1569122284541841429' },
+  { key: 'community_manager', label: 'Community Manager', group: 'conducere', rank: 100, defaultRoleId: '1384596971288789122' },
+  { key: 'gold_team', label: 'Gold Team', group: 'conducere', rank: 110, defaultRoleId: '1569122500170883153' },
+  { key: 'inspect_staff', label: 'Inspect Staff', group: 'conducere', rank: 120, defaultRoleId: '1569122701229031564' },
+  { key: 'inspect_server', label: 'Inspect Server', group: 'conducere', rank: 130, defaultRoleId: '1569122842241531975' },
+  { key: 'co_fondator_comunitate', label: 'Co fondator Comunitate', group: 'conducere', rank: 140, defaultRoleId: '1569122993655914636' },
+  { key: 'co_fondator', label: 'Co Fondator', group: 'conducere', rank: 150, defaultRoleId: '1384596966654214174' },
+  { key: 'fondator_comunitate', label: 'Fondator Comunitate', group: 'conducere', rank: 160, defaultRoleId: '1569123135968780429' },
+  { key: 'fondator', label: 'Fondator', group: 'conducere', rank: 170, defaultRoleId: '1384596963290382406' }
 ];
 const GRADE_BY_KEY = new Map(STAFF_GRADES.map(grade => [grade.key, grade]));
 const DEFAULT_GRADE_ROLE_MAP = Object.fromEntries(STAFF_GRADES.map(grade => [grade.key, grade.defaultRoleId]));
@@ -46,7 +49,7 @@ const MEDIA_TEAM_ROLE_ID = '1292570139568509072';
 const ROLE_RANK = { none: 0, staff: 1, conducere: 2, owner: 3 };
 // ID-urile de bootstrap acordă acces de recuperare la nivelul Coordonator Staff,
 // fără să afișeze artificial gradul Fondator Comunitate.
-const BOOTSTRAP_GRADE = 'coordonator_staff';
+const BOOTSTRAP_GRADE = 'inspect_staff';
 const ACCESS_MODES = new Set(['discord', 'site', 'disabled']);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -114,7 +117,14 @@ function publicStaffApplicationSettings(data) {
 async function getAdminSettings() {
   try {
     const rows = await supabaseRest('GoldLegacy_admin_settings', 'select=id,discord_role_map,updated_at,updated_by&id=eq.1&limit=1');
-    if (rows?.[0]) return { roleMap: normalizeGradeRoleMap(rows[0].discord_role_map), updatedAt: rows[0].updated_at || null };
+    if (rows?.[0]) {
+      const storedRoleMap = normalizeGradeRoleMap(rows[0].discord_role_map);
+      const roleMap = defaultGradeRoleMap();
+      for (const [gradeKey, roleId] of Object.entries(storedRoleMap)) {
+        if (roleId) roleMap[gradeKey] = roleId;
+      }
+      return { roleMap, updatedAt: rows[0].updated_at || null };
+    }
   } catch (error) {
     console.error('Nu am putut citi setările GoldLegacy; folosesc maparea inițială:', error.message);
   }
@@ -127,7 +137,7 @@ function getGrade(key) {
 
 function gradeForLegacyRole(role) {
   if (role === 'staff') return 'staff_member';
-  if (role === 'conducere') return 'coordonator_staff';
+  if (role === 'conducere') return 'inspect_staff';
   if (role === 'owner') return 'fondator_comunitate';
   return null;
 }
@@ -849,7 +859,7 @@ async function resolveAccess(user, options = {}) {
   }
 
   // Contul de bootstrap este doar o cale de recuperare: îi oferă nivelul
-  // minim de Conducere (Coordonator Staff), nu Fondator Comunitate.
+  // minim de Conducere (Inspect Staff), nu Fondator Comunitate.
   if (discordId && cfg.bootstrapIds.includes(discordId)) {
     const grade = BOOTSTRAP_GRADE;
     return {

@@ -86,19 +86,22 @@
   // cel mai mare grad apare primul (Fondator Comunitate), iar Staff Member ultimul.
   // Lista este explicită și nu depinde de ordinea Discord sau Supabase.
   const STAFF_DOCUMENT_GRADE_ORDER = [
-    'fondator_comunitate',
     'fondator',
+    'fondator_comunitate',
     'co_fondator',
-    'coordinator_server',
-    'coordonator_staff',
-    'technical_support',
-    'manager_staff',
-    'owner_staff',
-    'head_of_staff',
+    'co_fondator_comunitate',
+    'inspect_server',
+    'inspect_staff',
+    'gold_team',
+    'community_manager',
+    'owner',
+    'supervisor',
     'administrator',
+    'trial_admin',
+    'head_of_moderator',
+    'senior_moderator',
     'moderator',
-    'helper_avansat',
-    'helper_in_teste',
+    'helper',
     'staff_member'
   ];
   const STAFF_DOCUMENT_GRADE_INDEX = new Map(STAFF_DOCUMENT_GRADE_ORDER.map((key, index) => [key, index]));
@@ -456,8 +459,8 @@
       <div class="docs-member-list">${group.map((row, index) => renderCard(row, offset + index)).join('')}</div>
     </section>` : '';
 
-    host.innerHTML = renderGroup(leadership, 'CONDUCERE', 'Ierarhia de conducere · de la Fondator Comunitate la Coordonator Staff', '✦', offsetLeadership)
-      + renderGroup(staff, 'STAFF', 'Echipa operațională · de la Technical Support la Staff Member', '◈', offsetStaff);
+    host.innerHTML = renderGroup(leadership, 'CONDUCERE', 'Ierarhia de conducere · de la Fondator la Inspect Staff', '✦', offsetLeadership)
+      + renderGroup(staff, 'STAFF', 'Echipa operațională · de la Trial Admin la Staff Member', '◈', offsetStaff);
 
     $$('[data-doc-since]', host).forEach(input => input.addEventListener('change', () => updateDocsDays(input.closest('.docs-member-record'))));
     $$('[data-doc-name]', host).forEach(input => input.addEventListener('input', () => {
@@ -588,8 +591,8 @@
       </div>`;
     };
 
-    const leadershipSubtitle = 'Ierarhie descrescătoare · de la Fondator Comunitate la Coordonator Staff';
-    const staffSubtitle = 'Ierarhie descrescătoare · de la Technical Support la Staff Member';
+    const leadershipSubtitle = 'Ierarhie descrescătoare · de la Fondator la Inspect Staff';
+    const staffSubtitle = 'Ierarhie descrescătoare · de la Trial Admin la Staff Member';
     const content = section('leadership', 'CONDUCERE', leadershipSubtitle, leadership, 0)
       + section('staff', 'STAFF', staffSubtitle, staff, leadership.length);
 
