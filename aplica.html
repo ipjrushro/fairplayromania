@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/fx.css">
   <link rel="stylesheet" href="/account.css">
-  <link rel="stylesheet" href="/aplica.css?v=20261201-2">
+  <link rel="stylesheet" href="/aplica.css?v=20261204-3">
 <link rel="stylesheet" href="/premium.css?v=20261202-1">
 <link rel="stylesheet" href="/gl-theme.css?v=20261204-1">
 </head>
@@ -166,10 +166,11 @@
       <form id="applicationForm" novalidate>
         <input type="hidden" id="applicationType" name="applicationType">
         <div id="helperFields" class="application-fields" hidden>
+          <label class="form-field"><span>Vârsta <i>*</i></span><input type="number" id="appAge" min="14" max="99" required placeholder="Ex: 18"></label>
           <label class="form-field"><span id="playedHoursLabel">Ore jucate pe GoldLegacy <i>*</i></span><input type="number" id="playedHours" min="20" max="10000" required placeholder="Minimum 20 ore"><small id="playedHoursHint">Condiția minimă pentru aplicația Helper este de 20 de ore pe server.</small></label>
-          <label class="form-field"><span>Ai mai avut experiență în Staff?</span><select id="staffExperience"><option value="Nu, este prima experiență">Nu, este prima experiență</option><option value="Da, pe GoldLegacy">Da, pe GoldLegacy</option><option value="Da, pe altă comunitate">Da, pe altă comunitate</option></select></label>
-          <label class="form-field"><span>De ce vrei să intri în echipa GoldLegacy? <i>*</i></span><textarea id="helperMotivation" rows="4" minlength="40" maxlength="1600" required placeholder="Spune-ne ce te motivează și cum ai putea ajuta comunitatea..."></textarea><small>Minimum 40 de caractere.</small></label>
-          <label class="form-field"><span>Cât timp poți dedica activității? <i>*</i></span><select id="availability"><option value="1–2 ore pe zi">1–2 ore pe zi</option><option value="2–4 ore pe zi">2–4 ore pe zi</option><option value="4+ ore pe zi">4+ ore pe zi</option><option value="Program variabil">Program variabil</option></select></label>
+          <label class="form-field" id="experienceField"><span>Experiență anterioară în Staff <i>*</i></span><select id="staffExperience"><option value="Nu, este prima experiență">Nu, este prima experiență</option><option value="Da, pe GoldLegacy">Da, pe GoldLegacy</option><option value="Da, pe altă comunitate">Da, pe altă comunitate</option></select></label>
+          <label class="form-field" id="availabilityField"><span>Cât timp poți dedica activității? <i>*</i></span><select id="availability"><option value="1–2 ore pe zi">1–2 ore pe zi</option><option value="2–4 ore pe zi">2–4 ore pe zi</option><option value="4+ ore pe zi">4+ ore pe zi</option><option value="Program variabil">Program variabil</option></select></label>
+          <div id="roleQuestions" class="application-question-list"></div>
         </div>
         <div id="reentryFields" class="application-fields" hidden>
           <label class="form-field"><span>Ultimul grad deținut în Staff <i>*</i></span><select id="previousGrade" required><option value="">Selectează gradul</option><option>Staff Member</option><option>Helper în Teste</option><option>Helper Avansat</option><option>Moderator</option><option>Administrator</option><option>Head of Staff</option><option>Owner</option><option>Manager Staff</option><option>Technical Support</option></select></label>
@@ -189,7 +190,7 @@
   <script src="/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/script.js"></script>
-  <script src="/aplica.js?v=20261201-2"></script>
+  <script src="/aplica.js?v=20261204-3"></script>
 <script src="/premium.js?v=20261202-1"></script>
 <script src="/gl-theme.js?v=20261204-1" defer></script>
 </body>

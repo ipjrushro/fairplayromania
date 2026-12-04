@@ -1589,19 +1589,26 @@ async function handleStaffApi(req, res, pathname) {
       if (applicationType !== 'reentry') {
         const rawHours = clean(payload.playedHours);
         const hours = rawHours === '' ? null : Number(rawHours);
-        const motivation = limited(payload.motivation, 1600);
+        const age = Number(payload.age);
+        const requiredAnswers = { helper: 8, helper_advanced: 12, moderator: 15 }[applicationType];
+        const answers = Array.isArray(payload.answers) ? payload.answers.slice(0, 20).map((entry, index) => ({
+          question: limited(entry?.question, 300), answer: limited(entry?.answer, 1800)
+        })) : [];
+        if (!Number.isInteger(age) || age < 14 || age > 99) return sendJson(res, 400, { error: 'Introdu o vârstă validă (minimum 14 ani).' });
         if (applicationType === 'helper' && (!Number.isInteger(hours) || hours < 20 || hours > 10000)) {
           return sendJson(res, 400, { error: 'Pentru aplicația Helper ai nevoie de minimum 20 de ore jucate pe server.' });
         }
         if (hours !== null && (!Number.isInteger(hours) || hours < 0 || hours > 10000)) {
           return sendJson(res, 400, { error: 'Numărul orelor jucate nu este valid.' });
         }
-        if (motivation.length < 40) return sendJson(res, 400, { error: 'Motivația trebuie să conțină cel puțin 40 de caractere.' });
+        if (answers.length !== requiredAnswers || answers.some(entry => entry.question.length < 8 || entry.answer.length < 20)) {
+          return sendJson(res, 400, { error: 'Completează toate întrebările aplicației. Fiecare răspuns trebuie să aibă minimum 20 de caractere.' });
+        }
         storedPayload = {
-          playedHours: hours,
+          age, playedHours: hours,
           experience: limited(payload.experience, 100),
-          motivation,
-          availability: limited(payload.availability, 80)
+          availability: limited(payload.availability, 80),
+          answers
         };
       } else {
         const previousGrade = clean(payload.previousGrade);

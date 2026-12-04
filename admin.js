@@ -183,13 +183,17 @@
   function renderApplicationPayload(item) {
     const payload = item.payload || {};
     if (item.applicationType !== 'reentry') {
+      const answers = Array.isArray(payload.answers) ? payload.answers : [];
+      const answersMarkup = answers.map((entry, index) => `
+        <div class="application-answer"><small>ÎNTREBAREA ${index + 1} · ${escapeHtml(entry.question || '')}</small><p>${escapeHtml(entry.answer || '—').replace(/\n/g, '<br>')}</p></div>`).join('');
       return `
         <div class="application-detail-grid">
+          <div><small>VÂRSTĂ</small><b>${escapeHtml(payload.age ?? '—')} ani</b></div>
           <div><small>ORE JUCATE</small><b>${escapeHtml(payload.playedHours ?? '—')} ore</b></div>
-          <div><small>EXPERIENȚĂ</small><b>${escapeHtml(payload.experience || '—')}</b></div>
+          <div><small>EXPERIENȚĂ</small><b>${escapeHtml(payload.experience || 'Detaliată în răspunsuri')}</b></div>
           <div><small>DISPONIBILITATE</small><b>${escapeHtml(payload.availability || '—')}</b></div>
         </div>
-        <div class="application-answer"><small>MOTIVAȚIE</small><p>${escapeHtml(payload.motivation || '—')}</p></div>`;
+        ${answersMarkup || `<div class="application-answer"><small>RĂSPUNSURI</small><p>Nu au fost găsite răspunsuri în această aplicație.</p></div>`}`;
     }
     const evidence = Array.isArray(payload.evidence) ? payload.evidence : [];
     const evidenceMarkup = evidence.length ? evidence.map((url, index) => {

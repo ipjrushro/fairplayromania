@@ -131,3 +131,11 @@ Render instalează automat dependența `discord.js` din `package.json` la deploy
 - `gl-theme.css` și `gl-theme.js` sunt încărcate ultimele pe TOATE paginile (site + admin) și conțin paleta și animațiile noi.
 - Culorile principale se schimbă din variabilele de la începutul `gl-theme.css` (`--gl-gold`, `--gl-red`, `--gl-grad`).
 - Animațiile se dezactivează automat pentru utilizatorii cu „Reduce motion”.
+
+## Aplicații Staff GoldLegacy și notificări Discord
+
+- Formularele Helper, Helper Avansat și Moderator au întrebări distincte; răspunsurile sunt salvate în `staff_applications.payload` și afișate integral în Control Center → Aplicații Staff.
+- Decizia Acceptă/Respinge trimite automat candidatului un mesaj privat Discord. Dacă DM-ul eșuează, Control Center afișează eroarea și permite `Retrimite DM`.
+- Rulează `supabase/GoldLegacy_staff_applications_notifications.sql` în Supabase SQL Editor pentru coloanele de verdict/notificare și setările recrutării.
+- În Render → Environment trebuie să existe `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` și `SUPABASE_SERVICE_ROLE_KEY`. Botul trebuie să fie membru în serverul Discord. Candidatul trebuie să permită mesajele private de la membrii serverului; dacă le blochează, notificarea va apărea ca eșuată și poate fi retrimisă după remediere.
+- Acceptarea aplicației nu acordă automat gradul Staff. Candidatul primește instrucțiunile de testare din mesajul privat.

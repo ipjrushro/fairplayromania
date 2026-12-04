@@ -25,6 +25,50 @@
     reentry: { label: 'Reintrare Staff', button: 'Solicită reintrarea', title: 'Reintrare <em>Staff.</em>', intro: 'Oferă detalii despre experiența anterioară și atașează 1–3 dovezi relevante.' }
   };
 
+  const roleQuestions = {
+    helper: [
+      'De ce dorești să intri în echipa Helper GoldLegacy și ce te motivează?',
+      'Ce înseamnă pentru tine un Helper bun și cum ar trebui să se comporte?',
+      'Doi jucători se ceartă pe chat și se acuză reciproc. Cum gestionezi situația?',
+      'Cum reacționezi dacă un jucător te jignește în timp ce îi oferi ajutor?',
+      'Ce faci dacă un prieten apropiat încalcă regulamentul serverului?',
+      'Cum procedezi când un jucător îți cere ajutorul, dar nu cunoști răspunsul?',
+      'Cum îți organizezi timpul pentru a rămâne activ și responsabil în Staff?',
+      'De ce ar trebui să te alegem pe tine pentru poziția de Helper?'
+    ],
+    helper_advanced: [
+      'De cât timp faci parte din echipa Staff și ce grad deții în prezent?',
+      'Ce responsabilități ai avut până acum și ce rezultate concrete ai obținut?',
+      'De ce consideri că ești pregătit pentru poziția de Helper Avansat?',
+      'Cum ai proceda dacă un Helper oferă informații greșite în mod repetat?',
+      'Cum ai gestiona un Helper care nu își îndeplinește atribuțiile?',
+      'Un membru Staff abuzează de grad. Ce pași urmezi și cui raportezi?',
+      'Cum ai instrui și integra un Helper nou în echipă?',
+      'Doi membri Staff au un conflict care afectează activitatea. Cum intervii?',
+      'Cum verifici dacă un Helper își desfășoară corect activitatea?',
+      'Ce schimbări ai propune pentru a îmbunătăți echipa Helper?',
+      'Cum reacționezi când nu ești de acord cu decizia unui superior?',
+      'De ce ar trebui Conducerea să îți acorde această responsabilitate?'
+    ],
+    moderator: [
+      'Descrie experiența ta anterioară în moderare și comunitățile în care ai activat.',
+      'Ce atribuții consideri că are un Moderator în GoldLegacy?',
+      'Mai mulți jucători se ceartă simultan, iar chatul devine imposibil de folosit. Cum intervii?',
+      'Un jucător încalcă regulamentul în mod repetat, deși a fost avertizat. Cum procedezi?',
+      'Un prieten îți cere să anulezi o sancțiune aplicată corect. Cum reacționezi?',
+      'Primești o reclamație împotriva unui membru Staff. Cum verifici situația?',
+      'Un membru Staff încalcă regulamentul în fața ta. Ce faci?',
+      'Cum te asiguri că sancțiunile sunt aplicate corect și imparțial?',
+      'Cum gestionezi un jucător care contestă agresiv o decizie de moderare?',
+      'Observi un posibil abuz de autoritate din partea unui coleg. Care sunt pașii tăi?',
+      'Ai o situație urgentă pe care nu o poți rezolva singur. Cum procedezi?',
+      'Cum păstrezi dovezile și cum documentezi o sancțiune importantă?',
+      'Cum reacționezi dacă un superior îți cere o acțiune care contrazice regulamentul?',
+      'Ce calități te recomandă pentru funcția de Moderator?',
+      'Ce îmbunătățiri ai aduce echipei de Moderare GoldLegacy?'
+    ]
+  };
+
   function notify(message, type = 'success') {
     const toast = $('#staffToast');
     toast.textContent = message;
@@ -168,11 +212,17 @@
     $('#applicationIntro').textContent = applicationMeta[type].intro;
     const hoursInput = $('#playedHours');
     const isBasicHelper = type === 'helper';
+    const isAdvanced = type === 'helper_advanced';
+    const isModerator = type === 'moderator';
     hoursInput.required = isBasicHelper;
     hoursInput.min = isBasicHelper ? '20' : '0';
-    hoursInput.placeholder = isBasicHelper ? 'Minimum 20 ore' : 'Completează dacă dorești';
+    hoursInput.placeholder = isBasicHelper ? 'Minimum 20 ore' : 'Completează numărul de ore';
     $('#playedHoursLabel').innerHTML = isBasicHelper ? 'Ore jucate pe GoldLegacy <i>*</i>' : 'Ore jucate pe GoldLegacy';
-    $('#playedHoursHint').textContent = isBasicHelper ? 'Condiția minimă pentru aplicația Helper este de 20 de ore pe server.' : 'Opțional pentru această poziție; experiența va fi evaluată din răspunsuri.';
+    $('#playedHoursHint').textContent = isBasicHelper ? 'Condiția minimă pentru aplicația Helper este de 20 de ore pe server.' : 'Completează estimativ numărul de ore pentru evaluarea experienței.';
+    $('#experienceField').hidden = !(isBasicHelper || isModerator);
+    $('#availabilityField').hidden = isAdvanced;
+    $('#roleQuestions').innerHTML = (roleQuestions[type] || []).map((question, index) => `<label class="form-field role-question"><span>${index + 1}. ${escapeHtml(question)} <i>*</i></span><textarea rows="3" maxlength="1800" minlength="20" required data-role-answer="${index}" placeholder="Scrie răspunsul tău aici... (minimum 20 de caractere)"></textarea></label>`).join('');
+    $('#appAge').required = true;
     updateAccount();
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
@@ -188,17 +238,22 @@
 
   function buildPayload() {
     if (activeType !== 'reentry') {
+      const age = Number($('#appAge').value);
+      if (!Number.isInteger(age) || age < 14 || age > 99) throw new Error('Introdu o vârstă validă (minimum 14 ani).');
       const rawHours = $('#playedHours').value.trim();
       const hours = rawHours === '' ? null : Number(rawHours);
       if (activeType === 'helper' && (!Number.isInteger(hours) || hours < 20)) throw new Error('Pentru aplicația Helper ai nevoie de minimum 20 de ore jucate pe server.');
       if (hours !== null && (!Number.isInteger(hours) || hours < 0 || hours > 10000)) throw new Error('Numărul orelor jucate nu este valid.');
-      const motivation = $('#helperMotivation').value.trim();
-      if (motivation.length < 40) throw new Error('Răspunsul despre motivație trebuie să aibă cel puțin 40 de caractere.');
+      const answers = (roleQuestions[activeType] || []).map((question, index) => {
+        const answer = $(`[data-role-answer="${index}"]`)?.value.trim() || '';
+        if (answer.length < 20) throw new Error(`Răspunde la întrebarea ${index + 1} cu minimum 20 de caractere.`);
+        return { question, answer };
+      });
       return {
-        type: activeType, playedHours: hours,
-        experience: $('#staffExperience').value,
-        motivation,
-        availability: $('#availability').value
+        type: activeType, age, playedHours: hours,
+        experience: $('#experienceField').hidden ? '' : $('#staffExperience').value,
+        availability: $('#availabilityField').hidden ? '' : $('#availability').value,
+        answers
       };
     }
 
