@@ -363,7 +363,7 @@ async function sendApplicationDecisionLog({ application, status, discordId, user
   const embed = {
     title: accepted ? 'Aplicație Staff acceptată' : 'Aplicație Staff respinsă',
     description: `**Candidat:** ${String(username || 'Membru GoldLegacy').slice(0, 100)}\n**Discord ID:** \`${String(discordId || 'indisponibil')}\`\n**Evaluator:** ${String(reviewerName || 'Conducere').slice(0, 100)}`,
-    color: accepted ? 0x11CDB8 : 0xE05264,
+    color: accepted ? 0xF5B900 : 0xFF394F,
     fields: [
       { name: 'Tip aplicație', value: String(label).slice(0, 100), inline: true },
       { name: 'Verdict', value: accepted ? 'ACCEPTATĂ' : 'RESPINSĂ', inline: true },

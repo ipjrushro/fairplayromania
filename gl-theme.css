@@ -1,0 +1,186 @@
+/* =====================================================================
+   GoldLegacy THEME — galben auriu + puțin roșu, animat peste tot
+   Se încarcă ULTIMUL pe fiecare pagină (site public + admin).
+   ===================================================================== */
+@property --gl-a{syntax:"<angle>";inherits:false;initial-value:0deg}
+
+:root{
+  --gl-gold:#ffc61a; --gl-gold-2:#f5b900; --gl-amber:#ff9d1c; --gl-orange:#ff6a1a;
+  --gl-red:#ff394f; --gl-crimson:#d81f3a;
+  --gl-ink:#090605; --gl-ink-2:#130c08; --gl-cream:#fff3d2;
+  --gl-grad:linear-gradient(110deg,#ffd84a 0%,#ffb800 30%,#ff7a1a 64%,#ff394f 100%);
+  --gl-grad-loop:linear-gradient(100deg,#ffd84a,#ffb800 22%,#ff7a1a 46%,#ff394f 60%,#ff7a1a 74%,#ffb800 88%,#ffd84a);
+
+  /* suprascriu variabilele vechi, ca TOATE paginile să folosească aceeași paletă */
+  --teal:#ffc61a; --teal2:#f5b900; --mint:#ffc61a; --gold:#ffd966;
+  --bg:#090605; --white:#fff6e0; --ink:#090605;
+  --muted:#c2b295; --dim:#968766;
+  --text:#fff3d6; --red:#ff4a60; --green:#ffd23f;
+  --line:rgba(255,198,26,.16); --line2:rgba(255,198,26,.3);
+  --panel:#120b08; --panel2:#18100b;
+  --staff-teal:#ffc61a; --staff-teal-soft:#ffd966; --staff-bg:#090605; --staff-muted:#c2b295;
+  --staff-line:rgba(255,198,26,.14);
+  --blue:#ff394f;
+}
+body:not(.light){background-color:#090605}
+::selection{background:#ffc61a;color:#1a0d05}
+
+/* ---------- fundal viu: aurore aurii + roșii ---------- */
+.gl-aurora{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.gl-aurora i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.34;will-change:transform}
+.gl-aurora i:nth-child(1){width:46vmax;height:46vmax;left:-14vmax;top:-16vmax;background:radial-gradient(circle,#ffb800,transparent 66%);animation:glDrift1 17s ease-in-out infinite alternate}
+.gl-aurora i:nth-child(2){width:40vmax;height:40vmax;right:-14vmax;top:12vh;background:radial-gradient(circle,#ff394f,transparent 66%);opacity:.26;animation:glDrift2 21s ease-in-out infinite alternate}
+.gl-aurora i:nth-child(3){width:34vmax;height:34vmax;left:28vw;bottom:-18vmax;background:radial-gradient(circle,#ff7a1a,transparent 66%);opacity:.22;animation:glDrift3 25s ease-in-out infinite alternate}
+@keyframes glDrift1{to{transform:translate(18vmax,12vmax) scale(1.2)}}
+@keyframes glDrift2{to{transform:translate(-16vmax,10vmax) scale(1.25)}}
+@keyframes glDrift3{to{transform:translate(-14vmax,-12vmax) scale(1.3)}}
+.gl-embers{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+
+/* ---------- topbar: linie vie sub meniu ---------- */
+.topbar,.rules-header,.staff-topbar{
+  background-image:linear-gradient(90deg,transparent,#ffc61a,#ff394f,#ffc61a,transparent)!important;
+  background-size:300% 2px!important;background-repeat:no-repeat!important;background-position:0 100%!important;
+  animation:glLine 7s linear infinite}
+@keyframes glLine{to{background-position:300% 100%}}
+.topbar{border-bottom-color:rgba(255,198,26,.14)!important}
+
+/* meniu: subliniere care se întinde */
+.nav a{position:relative}
+.nav a:after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;border-radius:2px;background:var(--gl-grad);transform:scaleX(0);transform-origin:0 50%;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.nav a:hover:after,.nav a.active:after{transform:scaleX(1)}
+.nav a:hover{color:#ffd966!important;text-shadow:0 0 16px rgba(255,198,26,.55)}
+
+/* logo */
+.brand-mark{background:var(--gl-grad-loop);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent!important;animation:glFlow 5s linear infinite,glLogo 3.2s ease-in-out infinite alternate}
+@keyframes glLogo{from{filter:drop-shadow(0 0 5px rgba(255,198,26,.45))}to{filter:drop-shadow(0 0 16px rgba(255,57,79,.7))}}
+@keyframes glFlow{to{background-position:250% 0}}
+
+/* ---------- titluri: gradient care curge ---------- */
+h2 em,h3 em,.section-heading h2 em,.events-column h2 em,.join-banner h2 em,.page-heading h1 em,
+.mafia-copy h3 em,.platform-card h3 em,.gl-grad-text{
+  background:var(--gl-grad-loop);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent!important;animation:glFlow 6s linear infinite;text-shadow:none!important}
+.hero h1 em{animation:glHeroEm 3.6s ease-in-out infinite alternate!important}
+@keyframes glHeroEm{0%{color:#ffd23f;text-shadow:0 0 24px rgba(255,198,26,.6)}50%{color:#ff9d1c;text-shadow:0 0 34px rgba(255,122,26,.65)}100%{color:#ff5a45;text-shadow:0 0 40px rgba(255,57,79,.7)}}
+.admin-body .page-heading h1{background:linear-gradient(100deg,#fff3d6 20%,#ffc61a 60%,#ff6a3a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none}
+.guide-page h1{color:#fff6e0!important;text-shadow:0 0 30px rgba(255,184,0,.35)!important}
+
+/* linii mici decorative (kicker) care pulsează */
+.section-kicker:before,.panel-kicker:before{animation:glKick 2.4s ease-in-out infinite}
+@keyframes glKick{0%,100%{width:22px;opacity:.7}50%{width:44px;opacity:1}}
+
+/* ---------- butoane principale ---------- */
+.btn-primary,.primary-button,.role-apply,.vreau,.copy-btn.primary,.shop-buy,.connect-actions .btn-primary{
+  position:relative;color:#1b0d05!important;font-weight:850;
+  background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.62) 50%,transparent 62%) no-repeat,
+             linear-gradient(110deg,#ffd23f,#ff9d1c 55%,#ff394f)!important;
+  background-size:260% 100%,100% 100%!important;background-position:160% 0,0 0!important;
+  border:0!important;
+  box-shadow:0 0 0 0 rgba(255,198,26,.55),0 8px 26px rgba(255,120,20,.28);
+  animation:glShine 3.8s ease-in-out infinite,glPulse 2.6s ease-out infinite;
+  transition:transform .25s,filter .25s}
+.btn-primary:hover,.primary-button:hover,.role-apply:hover,.vreau:hover{transform:translateY(-3px) scale(1.03);filter:saturate(1.2) brightness(1.06)}
+@keyframes glShine{0%,35%{background-position:160% 0,0 0}75%,100%{background-position:-60% 0,0 0}}
+@keyframes glPulse{0%{box-shadow:0 0 0 0 rgba(255,198,26,.5),0 8px 26px rgba(255,120,20,.28)}70%,100%{box-shadow:0 0 0 16px rgba(255,198,26,0),0 8px 26px rgba(255,120,20,.28)}}
+.btn-outline,.secondary-button,.icon-btn{border-color:rgba(255,198,26,.32)!important;transition:transform .25s,border-color .25s,box-shadow .25s,color .25s}
+.btn-outline:hover,.secondary-button:hover,.icon-btn:hover{border-color:#ffc61a!important;color:#ffd966!important;box-shadow:0 0 22px rgba(255,198,26,.35),inset 0 0 14px rgba(255,57,79,.12);transform:translateY(-2px)}
+.gl-mag{translate:var(--gl-tx,0px) var(--gl-ty,0px);transition:translate .18s ease-out}
+
+/* ---------- carduri: intrare + hover cu lumină aurie/roșie ---------- */
+.surface-card,.stat-card,.platform-card,.news-card,.mafia-feature,.info-panel,.steps-panel,.events-column,
+.mini-stats article,.staff-role-card,.step-card,.connect-panel,.help-panel,.shop-category,.public-event-card,
+.sidebar-panel,.gate-card,.quick-action,.event-card,.media-card,.shop-card,.shop-item,.join-banner{
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .35s}
+.surface-card:hover,.stat-card:hover,.news-card:hover,.info-panel:hover,.steps-panel:hover,.staff-role-card:hover,
+.step-card:hover,.shop-category:hover,.public-event-card:hover,.quick-action:hover,.media-card:hover,.shop-card:hover,.shop-item:hover{
+  border-color:rgba(255,198,26,.55)!important;
+  box-shadow:0 18px 44px rgba(255,120,20,.16),0 0 0 1px rgba(255,198,26,.18),inset 0 0 30px rgba(255,57,79,.06)!important;
+  animation:glGlowPulse 2.2s ease-in-out infinite}
+@keyframes glGlowPulse{0%,100%{box-shadow:0 18px 44px rgba(255,120,20,.14),0 0 0 1px rgba(255,198,26,.18)}50%{box-shadow:0 22px 56px rgba(255,57,79,.2),0 0 0 1px rgba(255,57,79,.3)}}
+
+/* intrarea la scroll (clasa e pusă și scoasă de gl-theme.js) */
+.gl-rv{opacity:0;transform:translateY(34px) scale(.975);filter:blur(6px);
+  transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1),filter .8s;transition-delay:var(--gl-d,0s)}
+.gl-rv.gl-in{opacity:1;transform:none;filter:none}
+
+/* ---------- puncte "live" și indicatori ---------- */
+.pulse,.status-pulse,.events-eyebrow-dot,.staff-kicker-dot,.header-live-dot,.shop-status-led{position:relative}
+.pulse:after,.status-pulse:after,.events-eyebrow-dot:after,.staff-kicker-dot:after,.header-live-dot:after,.shop-status-led:after{
+  content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid #ffc61a;animation:glPing 1.8s ease-out infinite;pointer-events:none}
+@keyframes glPing{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+.eyebrow,.shop-eyebrow,.events-eyebrow,.guide-eyebrow,.staff-overline,.section-overline{border-color:rgba(255,198,26,.45)!important;animation:glEyebrow 3.4s ease-in-out infinite}
+@keyframes glEyebrow{0%,100%{box-shadow:0 0 0 rgba(255,198,26,0)}50%{box-shadow:0 0 22px rgba(255,198,26,.28),0 0 40px rgba(255,57,79,.12)}}
+
+/* iconițe care plutesc */
+.feature-icon,.platform-icon,.panel-symbol,.role-icon,.stat-icon,.shop-category-icon,.help-icon,.step-number{animation:glFloat 4.2s ease-in-out infinite}
+.feature:nth-child(2) .feature-icon,.platform-card:nth-child(2) .platform-icon{animation-delay:-1s}
+.feature:nth-child(3) .feature-icon,.platform-card:nth-child(3) .platform-icon{animation-delay:-2s}
+.feature:nth-child(4) .feature-icon{animation-delay:-3s}
+@keyframes glFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+/* ---------- bandă rulantă (pe paginile secundare) ---------- */
+.gl-marquee{position:relative;z-index:4;overflow:hidden;height:30px;display:flex;align-items:center;
+  background:linear-gradient(90deg,#ffc61a,#ff9d1c 45%,#ff394f);color:#1b0d05;font-size:11px;font-weight:900;letter-spacing:2.4px;white-space:nowrap}
+.gl-marquee-track{display:inline-flex;gap:0;animation:glMarq 32s linear infinite;will-change:transform}
+.gl-marquee:hover .gl-marquee-track{animation-play-state:paused}
+.gl-marquee span{padding:0 22px}.gl-marquee b{font-weight:900;opacity:.55}
+@keyframes glMarq{to{transform:translateX(-50%)}}
+
+/* ---------- footer, linkuri, taburi ---------- */
+.footer-col a,.text-link,.events-link,.back-link,.back-home,.header-back{transition:color .25s,transform .25s,letter-spacing .25s}
+.footer-col a:hover{transform:translateX(5px);color:#ffd966!important}
+.text-link:hover,.events-link:hover{color:#ffd966!important;letter-spacing:.5px}
+.footer-bottom{border-top-color:rgba(255,198,26,.14)!important}
+
+/* ---------- formulare ---------- */
+input:focus,textarea:focus,select:focus{outline:none!important;border-color:#ffc61a!important;
+  box-shadow:0 0 0 3px rgba(255,198,26,.16),0 0 24px rgba(255,198,26,.2)!important}
+
+/* =====================================================================
+   PANOU ADMIN
+   ===================================================================== */
+.admin-body{background:radial-gradient(900px 500px at 8% -5%,rgba(255,184,0,.1),transparent 60%),radial-gradient(800px 500px at 100% 100%,rgba(255,57,79,.1),transparent 60%),#090605}
+.admin-body .admin-sidebar{background:linear-gradient(185deg,rgba(26,15,9,.9),rgba(9,6,5,.95))!important;border-right-color:rgba(255,198,26,.2)!important}
+.admin-body .nav-item{position:relative;transition:transform .25s,background .25s,color .25s,box-shadow .25s}
+.admin-body .nav-item:hover{transform:translateX(5px);color:#ffd966!important;background:linear-gradient(90deg,rgba(255,198,26,.13),transparent)!important}
+.admin-body .nav-item.active{
+  background:linear-gradient(90deg,rgba(255,198,26,.2),rgba(255,57,79,.08) 70%,transparent)!important;color:#ffd966!important;
+  box-shadow:inset 3px 0 0 #ffc61a,0 0 28px rgba(255,198,26,.14);animation:glNavGlow 2.8s ease-in-out infinite}
+@keyframes glNavGlow{0%,100%{box-shadow:inset 3px 0 0 #ffc61a,0 0 18px rgba(255,198,26,.1)}50%{box-shadow:inset 3px 0 0 #ff394f,0 0 34px rgba(255,57,79,.2)}}
+.admin-body .nav-count{background:linear-gradient(110deg,#ffc61a,#ff394f)!important;color:#1b0d05!important;animation:glBadge 2s ease-in-out infinite}
+@keyframes glBadge{50%{transform:scale(1.15)}}
+.admin-body .stat-card b{background:var(--gl-grad-loop);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:glFlow 7s linear infinite}
+.admin-body .stat-card{position:relative;overflow:hidden}
+.admin-body .stat-card:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(255,198,26,.1) 50%,transparent 60%);transform:translateX(-120%);animation:glSweep 6s ease-in-out infinite}
+.admin-body .stat-card:nth-child(2):before{animation-delay:-1.5s}.admin-body .stat-card:nth-child(3):before{animation-delay:-3s}.admin-body .stat-card:nth-child(4):before{animation-delay:-4.5s}
+@keyframes glSweep{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.admin-body .view-section{animation:glView .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes glView{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.admin-body .staff-table tbody tr{transition:background .25s,transform .25s}
+.admin-body .staff-table tbody tr:hover{background:linear-gradient(90deg,rgba(255,198,26,.1),rgba(255,57,79,.05))!important;transform:translateX(3px)}
+.admin-body .sync-banner,.admin-body .permission-note{border-color:rgba(255,198,26,.35)!important}
+.admin-body .gate-card{box-shadow:0 0 70px rgba(255,198,26,.14),0 0 120px rgba(255,57,79,.1)}
+.admin-body .gate-spinner,.shop-spinner,.gate-spinner{border-top-color:#ffc61a!important;border-right-color:#ff394f!important}
+.admin-body .gate-logo,.admin-body .gate-icon{animation:glLogo 3s ease-in-out infinite alternate,glFloat 4s ease-in-out infinite}
+.admin-body .quick-action:hover{transform:translateY(-4px) scale(1.02)}
+.admin-body .activity-list>*{animation:glRow .5s both}
+.admin-body .activity-list>*:nth-child(2){animation-delay:.07s}.admin-body .activity-list>*:nth-child(3){animation-delay:.14s}
+.admin-body .activity-list>*:nth-child(4){animation-delay:.21s}.admin-body .activity-list>*:nth-child(5){animation-delay:.28s}
+@keyframes glRow{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+
+/* bara de progres existentă: aur → roșu */
+.fx-progress,.progress,.reading-progress{background:linear-gradient(90deg,#ffc61a,#ff7a1a,#ff394f)!important;box-shadow:0 0 16px rgba(255,198,26,.8)!important}
+
+/* temă luminoasă: păstrez culori calde */
+body.light{--bg:#fbf1da;--white:#2a1608}
+body.light .gl-aurora i{opacity:.2}
+body.light .gl-embers{display:none}
+
+@media(max-width:700px){.gl-aurora i{filter:blur(60px)}.gl-marquee{height:26px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .gl-embers,.gl-aurora{display:none}.gl-rv{opacity:1;transform:none;filter:none}
+}
+
+/* grila de platforme: dacă un card e ascuns, celelalte ocupă tot rândul */
+@media(min-width:901px){.platform-grid{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))!important}}

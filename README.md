@@ -126,3 +126,8 @@ Botul trebuie să fie în serverul GoldLegacy și să aibă, în fiecare din cel
 
 ### Deploy
 Render instalează automat dependența `discord.js` din `package.json` la deploy. Versiunea `14.28.1` acceptă Node.js 18 sau mai nou. După instalarea SQL, fă commit + push și redeploy. Pagina este disponibilă la `/magazin`.
+
+## Tema vizuală (galben auriu + roșu)
+- `gl-theme.css` și `gl-theme.js` sunt încărcate ultimele pe TOATE paginile (site + admin) și conțin paleta și animațiile noi.
+- Culorile principale se schimbă din variabilele de la începutul `gl-theme.css` (`--gl-gold`, `--gl-red`, `--gl-grad`).
+- Animațiile se dezactivează automat pentru utilizatorii cu „Reduce motion”.

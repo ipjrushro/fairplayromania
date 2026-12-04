@@ -18,6 +18,6 @@
 @media(max-width:800px){.actions .btn-outline.account{padding:0 6px;height:43px}.actions .btn-outline.account .acc-avatar{display:grid}.acc-name,.acc-chev{display:none}.acc-menu{position:fixed;right:12px;top:76px}}
 
 .acc-admin{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:12px 13px;border:1px solid #f5b90050;border-radius:4px 12px 4px 12px;background:linear-gradient(110deg,#f5b90016,#080606);color:#ffc647;font:800 12px Inter,sans-serif;transition:background .2s,border-color .2s,transform .2s}
-.acc-admin:before{content:"⌑";display:grid;place-items:center;width:25px;height:25px;border:1px solid #f5b9003f;border-radius:7px;background:#f5b90012;color:#f5b900;font-size:16px}
+.acc-admin:before{content:"⌑";display:grid;place-items:center;width:25px;height:25px;border:1px solid #f5b9003f;border-radius:7px;background:#f5b90012;color:#c9ba9c;font-size:16px}
 .acc-admin:hover{transform:translateY(-1px);border-color:#f5b900aa;background:linear-gradient(110deg,#f5b90025,#080606);color:#fff}
 .acc-admin[hidden],#footerAdminLink[hidden],#platformAdminCard[hidden]{display:none!important}
