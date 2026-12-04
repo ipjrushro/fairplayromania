@@ -41,7 +41,7 @@
     if (!featured) return;
     if (!events.length) {
       featured.innerHTML = `<div class="events-featured-shell events-featured-empty">
-        <div class="events-featured-cover"><span class="events-featured-monogram">FP</span><span class="events-featured-cover-tag"><i></i> GoldLegacy COMMUNITY</span></div>
+        <div class="events-featured-cover"><span class="events-featured-monogram">GL</span><span class="events-featured-cover-tag"><i></i> GoldLegacy COMMUNITY</span></div>
         <div class="events-featured-info"><div class="events-featured-meta"><span class="events-featured-kicker">AGENDA COMUNITĂȚII</span></div><h2>Următorul eveniment se pregătește.</h2><p>Momentan nu există evenimente publicate. Urmărește comunitatea GoldLegacy pentru următorul anunț.</p><div class="events-featured-foot"><small>GoldLegacy / LIVE AGENDA</small><a href="/#discordCta">INTRĂ PE DISCORD ↗</a></div></div>
       </div>`;
       return;
@@ -53,7 +53,7 @@
     const imageUrl = safeHttps(event.imageUrl);
     const image = imageUrl
       ? `<img src="${escapeHtml(imageUrl)}" alt="Poster ${escapeHtml(event.title)}" loading="eager" referrerpolicy="no-referrer"><span class="events-featured-cover-tag"><i></i> ${active ? 'URMĂTORUL EVENIMENT' : 'ULTIMUL EVENIMENT'}</span>`
-      : `<span class="events-featured-monogram">FP</span><span class="events-featured-cover-tag"><i></i> ${active ? 'URMĂTORUL EVENIMENT' : 'ULTIMUL EVENIMENT'}</span>`;
+      : `<span class="events-featured-monogram">GL</span><span class="events-featured-cover-tag"><i></i> ${active ? 'URMĂTORUL EVENIMENT' : 'ULTIMUL EVENIMENT'}</span>`;
     const prizes = Array.isArray(event.prizes) ? event.prizes.slice(0, 3) : [];
     const prizeMarkup = prizes.length
       ? `<div class="events-featured-prizes">${prizes.map(prize => `<span>✦ ${escapeHtml(prize)}</span>`).join('')}</div>` : '';
@@ -92,7 +92,7 @@
     const sourceUrl = safeHttps(event.sourceUrl);
     const image = imageUrl
       ? `<div class="events-page-image"><img src="${escapeHtml(imageUrl)}" alt="Poster ${escapeHtml(event.title)}" loading="lazy" referrerpolicy="no-referrer"><span class="public-event-image-glow"></span></div>`
-      : `<div class="events-page-image-placeholder"><span>FP</span></div>`;
+      : `<div class="events-page-image-placeholder"><span>GL</span></div>`;
     const prizes = Array.isArray(event.prizes) && event.prizes.length
       ? `<section class="events-page-prizes"><small>✦ PREMI I PREGĂTITE</small><ul>${event.prizes.map(prize => `<li>${escapeHtml(prize)}</li>`).join('')}</ul></section>`
       : '';

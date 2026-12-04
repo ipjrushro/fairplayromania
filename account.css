@@ -1,23 +1,23 @@
 /* CONT */
 .actions{position:relative}
-.btn-outline.account{height:46px;padding:0 14px 0 6px;gap:10px;border-color:#f5b90077;background:linear-gradient(135deg,#0a2326,#100d0e);box-shadow:0 0 22px #f5b90022;cursor:pointer;font-family:inherit}
+.btn-outline.account{height:46px;padding:0 14px 0 6px;gap:10px;border-color:#f5b90077;background:linear-gradient(135deg,#080606,#100d0e);box-shadow:0 0 22px #f5b90022;cursor:pointer;font-family:inherit}
 .btn-outline.account:hover,.btn-outline.account.open{box-shadow:0 0 28px #f5b90055;color:#fff}
-.acc-avatar{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;overflow:visible;background:linear-gradient(135deg,#f5b900,#ff394f);color:#001514;font-weight:900;font-size:15px;flex-shrink:0}
-.acc-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:2px solid #061416}
-.acc-avatar:after{content:"";position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:#ff394f;border:2px solid #061416;box-shadow:0 0 8px #ff394f}
+.acc-avatar{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;overflow:visible;background:linear-gradient(135deg,#f5b900,#ff394f);color:#080606;font-weight:900;font-size:15px;flex-shrink:0}
+.acc-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:2px solid #080606}
+.acc-avatar:after{content:"";position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:#ff394f;border:2px solid #080606;box-shadow:0 0 8px #ff394f}
 .acc-name{max-width:150px;overflow:hidden;text-overflow:ellipsis;font-weight:750}
 .acc-chev{font-style:normal;font-size:11px;color:var(--teal);transition:transform .25s}
 .account.open .acc-chev{transform:rotate(180deg)}
-.acc-menu{position:absolute;right:0;top:calc(100% + 16px);width:270px;padding:18px;border:1px solid #f5b90066;border-radius:6px 22px 6px 22px;background:linear-gradient(155deg,#0f1b1d,#060b0d);box-shadow:0 24px 60px #000c,0 0 34px #f5b90022;backdrop-filter:blur(16px);opacity:0;visibility:hidden;transform:translateY(-10px) scale(.97);transform-origin:top right;transition:.25s cubic-bezier(.2,.8,.2,1);z-index:60}
+.acc-menu{position:absolute;right:0;top:calc(100% + 16px);width:270px;padding:18px;border:1px solid #f5b90066;border-radius:6px 22px 6px 22px;background:linear-gradient(155deg,#080606,#080606);box-shadow:0 24px 60px #000c,0 0 34px #f5b90022;backdrop-filter:blur(16px);opacity:0;visibility:hidden;transform:translateY(-10px) scale(.97);transform-origin:top right;transition:.25s cubic-bezier(.2,.8,.2,1);z-index:60}
 .acc-menu.open{opacity:1;visibility:visible;transform:none}
 .acc-head{display:flex;align-items:center;gap:13px;padding-bottom:16px;border-bottom:1px solid var(--line)}
 .acc-head .acc-avatar{width:46px;height:46px;font-size:19px}
-.acc-head strong{display:block;font-size:14px;word-break:break-all}.acc-head small{font-size:11px;color:#9be9d8}
+.acc-head strong{display:block;font-size:14px;word-break:break-all}.acc-head small{font-size:11px;color:#e9b441}
 .acc-out{width:100%;margin-top:14px;height:42px;border-radius:3px 13px 3px 13px;border:1px solid #ff2a4d66;background:#ff2a4d14;color:#ff8da0;font:750 13px Inter,sans-serif;cursor:pointer;transition:.2s}
 .acc-out:hover{background:#ff2a4d33;color:#fff}
 @media(max-width:800px){.actions .btn-outline.account{padding:0 6px;height:43px}.actions .btn-outline.account .acc-avatar{display:grid}.acc-name,.acc-chev{display:none}.acc-menu{position:fixed;right:12px;top:76px}}
 
-.acc-admin{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:12px 13px;border:1px solid #f5b90050;border-radius:4px 12px 4px 12px;background:linear-gradient(110deg,#f5b90016,#0b2325);color:#a7fff4;font:800 12px Inter,sans-serif;transition:background .2s,border-color .2s,transform .2s}
+.acc-admin{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:12px 13px;border:1px solid #f5b90050;border-radius:4px 12px 4px 12px;background:linear-gradient(110deg,#f5b90016,#080606);color:#ffc647;font:800 12px Inter,sans-serif;transition:background .2s,border-color .2s,transform .2s}
 .acc-admin:before{content:"⌑";display:grid;place-items:center;width:25px;height:25px;border:1px solid #f5b9003f;border-radius:7px;background:#f5b90012;color:#f5b900;font-size:16px}
-.acc-admin:hover{transform:translateY(-1px);border-color:#f5b900aa;background:linear-gradient(110deg,#f5b90025,#0b2325);color:#fff}
+.acc-admin:hover{transform:translateY(-1px);border-color:#f5b900aa;background:linear-gradient(110deg,#f5b90025,#080606);color:#fff}
 .acc-admin[hidden],#footerAdminLink[hidden],#platformAdminCard[hidden]{display:none!important}

@@ -98,7 +98,7 @@
       const data = await api('/api/media/me');
       state.mediaUser = data.user;
       state.ownPosts = Array.isArray(data.posts) ? data.posts : [];
-      $('mediaUserStrip').innerHTML = `${data.user.avatarUrl ? `<img src="${escapeHtml(data.user.avatarUrl)}" alt="">` : '<span class="media-avatar-fallback">FP</span>'}<span>Conectat ca <b>${escapeHtml(data.user.displayName)}</b> · rol Media Team verificat pe Discord</span>`;
+      $('mediaUserStrip').innerHTML = `${data.user.avatarUrl ? `<img src="${escapeHtml(data.user.avatarUrl)}" alt="">` : '<span class="media-avatar-fallback">GL</span>'}<span>Conectat ca <b>${escapeHtml(data.user.displayName)}</b> · rol Media Team verificat pe Discord</span>`;
       $('mediaChannelUrl').value = data.creator?.channel_url || '';
       renderOwnPosts(); setPortalState('allowed');
       $('mediaPlatformDetected').value = 'Se detectează automat din link';

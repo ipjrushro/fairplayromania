@@ -1,9 +1,9 @@
 /* GoldLegacy PREMIUM layer */
 html,body{overflow-x:clip}
-::selection{background:#f5b900;color:#001514}
-html{scrollbar-width:thin;scrollbar-color:#f5b90055 #050b0d}
-::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#050b0d}
-::-webkit-scrollbar-thumb{background:linear-gradient(#f5b90066,#ff394f66);border-radius:10px;border:2px solid #050b0d}
+::selection{background:#f5b900;color:#080606}
+html{scrollbar-width:thin;scrollbar-color:#f5b90055 #080606}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#080606}
+::-webkit-scrollbar-thumb{background:linear-gradient(#f5b90066,#ff394f66);border-radius:10px;border:2px solid #080606}
 :focus-visible{outline:2px solid #f5b900;outline-offset:3px;border-radius:6px}
 
 .fx-bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
@@ -28,7 +28,7 @@ h1 em,h2 em{animation:fxEm 4.5s ease-in-out infinite alternate}
 
 /* tranziție între pagini */
 .fx-curtain{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;pointer-events:none;transform:scaleY(0);transform-origin:50% 100%;
-  background:radial-gradient(ellipse at 50% 50%,#073b3a,#03090b 70%);transition:transform .42s cubic-bezier(.7,0,.2,1)}
+  background:radial-gradient(ellipse at 50% 50%,#080606,#080606 70%);transition:transform .42s cubic-bezier(.7,0,.2,1)}
 .fx-curtain:before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,#f5b900,transparent);box-shadow:0 0 24px #f5b900}
 .fx-curtain span{font:italic 900 64px Inter,sans-serif;letter-spacing:-8px;color:#f5b900;text-shadow:0 0 40px #f5b900;opacity:0;transform:skew(-12deg) scale(.8);transition:.35s .12s}
 .fx-curtain.in{transform:scaleY(1);pointer-events:all}.fx-curtain.in span{opacity:1;transform:skew(-12deg)}

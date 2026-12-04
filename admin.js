@@ -605,36 +605,36 @@
 <style>
 @page{size:A4 landscape;margin:12mm 11mm 13mm;mso-page-orientation:landscape}
 *{box-sizing:border-box}
-body{font-family:Arial,Helvetica,sans-serif;color:#173236;margin:0;font-size:10.5pt;line-height:1.35;background:#fff}
-.hero{width:100%;border-collapse:collapse;background:#071e21;margin:0 0 15px;border-bottom:5px solid #d99a00}
+body{font-family:Arial,Helvetica,sans-serif;color:#080606;margin:0;font-size:10.5pt;line-height:1.35;background:#fff}
+.hero{width:100%;border-collapse:collapse;background:#080606;margin:0 0 15px;border-bottom:5px solid #d99a00}
 .hero td{padding:16px 15px;vertical-align:middle}
-.hero-mark{width:70px;text-align:center;background:#0d3437;color:#36e1d0;font-size:25pt;font-weight:900;letter-spacing:-2px;border-right:1px solid #285052}
-.hero-copy{background:#071e21}
-.brand-line{font-size:8pt;letter-spacing:2.2px;font-weight:800;color:#71bdb5;margin-bottom:7px}
+.hero-mark{width:70px;text-align:center;background:#080606;color:#e1ab36;font-size:25pt;font-weight:900;letter-spacing:-2px;border-right:1px solid #1e130e}
+.hero-copy{background:#080606}
+.brand-line{font-size:8pt;letter-spacing:2.2px;font-weight:800;color:#bd9234;margin-bottom:7px}
 .hero-title{font-size:26pt;line-height:1.05;font-weight:900;letter-spacing:-.7px;color:#f1fffc;margin:0}
 .hero-subtitle{margin-top:7px;color:#a6c5c0;font-size:9pt;letter-spacing:.4px}
-.hero-side{width:150px;text-align:right;background:#0a292c;color:#b9d4cf;font-size:8pt;line-height:1.65;letter-spacing:1px}
-.hero-side strong{display:block;color:#45e0d0;font-size:9pt;letter-spacing:1.5px}
+.hero-side{width:150px;text-align:right;background:#080606;color:#b9d4cf;font-size:8pt;line-height:1.65;letter-spacing:1px}
+.hero-side strong{display:block;color:#e0ae3e;font-size:9pt;letter-spacing:1.5px}
 .summary{width:100%;border-collapse:separate;border-spacing:7px 0;margin:0 0 12px}
 .summary td{width:25%;padding:10px 12px;border:1px solid #d5e5e2;background:#f3f8f7;vertical-align:middle}
-.summary-label{display:block;font-size:7.5pt;font-weight:800;letter-spacing:1.25px;color:#67827f}
-.summary-value{display:block;margin-top:3px;font-size:19pt;line-height:1.05;font-weight:900;color:#103b3b}
-.summary-note{display:block;margin-top:4px;font-size:7.5pt;color:#69817f}
-.notice{padding:9px 12px;margin:0 0 18px;border-left:4px solid #d99a00;background:#edf8f6;color:#476360;font-size:8.5pt;line-height:1.5}
+.summary-label{display:block;font-size:7.5pt;font-weight:800;letter-spacing:1.25px;color:#1e130e}
+.summary-value{display:block;margin-top:3px;font-size:19pt;line-height:1.05;font-weight:900;color:#080606}
+.summary-note{display:block;margin-top:4px;font-size:7.5pt;color:#1e130e}
+.notice{padding:9px 12px;margin:0 0 18px;border-left:4px solid #d99a00;background:#edf8f6;color:#1e130e;font-size:8.5pt;line-height:1.5}
 .section-wrap{margin:0 0 18px;page-break-inside:auto}
-.section-heading{width:100%;border-collapse:collapse;margin:0 0 7px;background:#0a292c}
+.section-heading{width:100%;border-collapse:collapse;margin:0 0 7px;background:#080606}
 .section-heading td{padding:9px 12px;vertical-align:middle}
-.section-index{width:44px;color:#6ce4d7;font-size:16pt;font-weight:900;border-right:1px solid #315356}
+.section-index{width:44px;color:#e4b13f;font-size:16pt;font-weight:900;border-right:1px solid #1e130e}
 .leadership-section .section-index{color:#e8c978}
 .section-title{font-size:13pt;font-weight:900;letter-spacing:1.6px;color:#f0fbf9}
-.section-subtitle{margin-top:3px;color:#a2c2bd;font-size:8pt}
-.section-count{width:100px;text-align:right;color:#75d8cd;font-size:8pt;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.section-subtitle{margin-top:3px;color:#c29636;font-size:8pt}
+.section-count{width:100px;text-align:right;color:#d8a73c;font-size:8pt;font-weight:900;letter-spacing:1px;white-space:nowrap}
 .leadership-section .section-count{color:#e8c978}
 .roster-table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 4px;font-size:9.5pt}
 .roster-table thead{display:table-header-group}
-.roster-table th{padding:8px 6px;background:#123d3e;color:#f0fffc;text-align:left;font-size:7.2pt;font-weight:900;letter-spacing:.6px;line-height:1.2;border-right:1px solid #285456}
-.roster-table th:first-child{border-left:1px solid #285456}
-.roster-table td{padding:8px 6px;border-bottom:1px solid #dce8e6;vertical-align:middle;color:#294447;font-size:9pt;line-height:1.25;overflow-wrap:anywhere}
+.roster-table th{padding:8px 6px;background:#080606;color:#f0fffc;text-align:left;font-size:7.2pt;font-weight:900;letter-spacing:.6px;line-height:1.2;border-right:1px solid #1e130e}
+.roster-table th:first-child{border-left:1px solid #1e130e}
+.roster-table td{padding:8px 6px;border-bottom:1px solid #dce8e6;vertical-align:middle;color:#080606;font-size:9pt;line-height:1.25;overflow-wrap:anywhere}
 .roster-table tr:nth-child(even) td{background:#f4f8f7}
 .roster-table tr{page-break-inside:avoid}
 .roster-table th:nth-child(1),.roster-table td:nth-child(1){width:4%;text-align:center}
@@ -646,26 +646,26 @@ body{font-family:Arial,Helvetica,sans-serif;color:#173236;margin:0;font-size:10.
 .roster-table th:nth-child(7),.roster-table td:nth-child(7){width:12%;text-align:center}
 .roster-table th:nth-child(8),.roster-table td:nth-child(8){width:12%;text-align:center}
 .roster-table th:nth-child(9),.roster-table td:nth-child(9){width:8%;text-align:center}
-.number-cell{color:#62817c!important;font-weight:700}
-.grade-cell{font-weight:900;color:#123e3d!important}
-.name-cell{font-weight:700;color:#1b3336!important}
-.id-cell{font-family:Consolas,'Courier New',monospace;font-size:8pt!important;color:#607b78!important}
+.number-cell{color:#1e130e!important;font-weight:700}
+.grade-cell{font-weight:900;color:#080606!important}
+.name-cell{font-weight:700;color:#080606!important}
+.id-cell{font-family:Consolas,'Courier New',monospace;font-size:8pt!important;color:#1e130e!important}
 .ticket-cell,.days-cell{font-weight:800;text-align:center}
 .recommendation{display:inline-block;padding:4px 7px;font-size:7pt;font-weight:900;letter-spacing:.5px;border:1px solid #d7e4e1}
-.rec-up{color:#087a52;background:#e5f7ef;border-color:#b8e4cf}
+.rec-up{color:#1e130e;background:#e5f7ef;border-color:#e4b13f}
 .rec-down{color:#b43e54;background:#fff0f2;border-color:#f0c4cc}
-.rec-remain{color:#087d79;background:#e6f8f6;border-color:#b8e8e2}
+.rec-remain{color:#1e130e;background:#e6f8f6;border-color:#e8b440}
 .rec-empty{color:#839794;background:#f3f6f5;border-color:#dbe5e3}
 .empty-message{padding:12px;background:#f5f8f7;color:#708581;font-style:italic}
-.footer{margin-top:15px;padding-top:9px;border-top:2px solid #d7e5e2;color:#657d79;font-size:8pt}
-.footer strong{color:#174a48;letter-spacing:1px}
+.footer{margin-top:15px;padding-top:9px;border-top:2px solid #d7e5e2;color:#1e130e;font-size:8pt}
+.footer strong{color:#080606;letter-spacing:1px}
 .footer-note{margin-top:4px;color:#859894;font-size:7pt}
 @media print{body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}thead{display:table-header-group}.section-wrap{page-break-inside:auto}.roster-table tr{page-break-inside:avoid}}
 </style>
 </head>
 <body>
 <table class="hero" cellspacing="0" cellpadding="0"><tr>
-<td class="hero-mark">FP</td>
+<td class="hero-mark">GL</td>
 <td class="hero-copy"><div class="brand-line">GoldLegacy ROMANIA ROLEPLAY · CONTROL CENTER</div><div class="hero-title">Registrul Echipei</div><div class="hero-subtitle">DOCUMENT INTERN DE EVALUARE · STAFF &amp; CONDUCERE</div></td>
 <td class="hero-side"><strong>CONFIDENȚIAL</strong>GENERAT LA<br>${todayLabel}<br>EDIȚIE ${dateStamp}</td>
 </tr></table>
@@ -729,7 +729,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
     host.innerHTML = items.map(item => {
       const date = item.starts_at ? new Intl.DateTimeFormat('ro-RO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Bucharest' }).format(new Date(item.starts_at)) : 'Dată indisponibilă';
       const ended = item.starts_at && new Date(item.starts_at).getTime() <= Date.now();
-      const image = item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="" loading="lazy">` : '<span class="admin-event-no-image">FP</span>';
+      const image = item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="" loading="lazy">` : '<span class="admin-event-no-image">GL</span>';
       return `<article class="admin-event-entry"><div class="admin-event-thumb">${image}</div><div class="admin-event-copy"><div><span class="public-event-status ${ended ? 'finished' : 'active'}"><i></i>${ended ? 'ÎNCHEIAT' : 'ACTIV'}</span><small>${escapeHtml(date)}</small></div><b>${escapeHtml(item.title)}</b><p>${escapeHtml((item.prizes || []).join(' · ') || 'Fără premii detectate')}</p></div>${item.source_url ? `<a href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener noreferrer">Discord ↗</a>` : ''}</article>`;
     }).join('');
   }

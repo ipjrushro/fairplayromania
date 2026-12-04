@@ -116,7 +116,7 @@
   }).observe(document.body, { childList: true, subtree: true });
 
   /* ---------- tranziție între pagini ---------- */
-  const cv = Object.assign(document.createElement('div'), { className: 'fx-curtain', innerHTML: '<span>FP</span>' });
+  const cv = Object.assign(document.createElement('div'), { className: 'fx-curtain', innerHTML: '<span>GL</span>' });
   document.body.append(cv);
   if (!RM && sessionStorage.getItem('fx-pt')) {
     sessionStorage.removeItem('fx-pt');
