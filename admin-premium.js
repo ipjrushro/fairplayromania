@@ -1,4 +1,4 @@
-/* FairPlay Control Center — PREMIUM (doar efecte; nu atinge logica din admin.js) */
+/* GoldLegacy Control Center — PREMIUM (doar efecte; nu atinge logica din admin.js) */
 (() => {
   'use strict';
   const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;

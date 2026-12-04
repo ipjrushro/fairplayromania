@@ -41,8 +41,8 @@
     if (!featured) return;
     if (!events.length) {
       featured.innerHTML = `<div class="events-featured-shell events-featured-empty">
-        <div class="events-featured-cover"><span class="events-featured-monogram">FP</span><span class="events-featured-cover-tag"><i></i> FAIRPLAY COMMUNITY</span></div>
-        <div class="events-featured-info"><div class="events-featured-meta"><span class="events-featured-kicker">AGENDA COMUNITĂȚII</span></div><h2>Următorul eveniment se pregătește.</h2><p>Momentan nu există evenimente publicate. Urmărește comunitatea FairPlay pentru următorul anunț.</p><div class="events-featured-foot"><small>FAIRPLAY / LIVE AGENDA</small><a href="/#discordCta">INTRĂ PE DISCORD ↗</a></div></div>
+        <div class="events-featured-cover"><span class="events-featured-monogram">FP</span><span class="events-featured-cover-tag"><i></i> GoldLegacy COMMUNITY</span></div>
+        <div class="events-featured-info"><div class="events-featured-meta"><span class="events-featured-kicker">AGENDA COMUNITĂȚII</span></div><h2>Următorul eveniment se pregătește.</h2><p>Momentan nu există evenimente publicate. Urmărește comunitatea GoldLegacy pentru următorul anunț.</p><div class="events-featured-foot"><small>GoldLegacy / LIVE AGENDA</small><a href="/#discordCta">INTRĂ PE DISCORD ↗</a></div></div>
       </div>`;
       return;
     }
@@ -65,12 +65,12 @@
     featured.innerHTML = `<article class="events-featured-shell">
       <div class="events-featured-cover">${image}</div>
       <div class="events-featured-info">
-        <div class="events-featured-meta"><span class="events-featured-kicker">FAIRPLAY / SPOTLIGHT</span><span class="events-featured-status ${active ? '' : 'finished'}">${active ? 'EVENIMENT ACTIV' : 'ÎNCHEIAT'}</span></div>
+        <div class="events-featured-meta"><span class="events-featured-kicker">GoldLegacy / SPOTLIGHT</span><span class="events-featured-status ${active ? '' : 'finished'}">${active ? 'EVENIMENT ACTIV' : 'ÎNCHEIAT'}</span></div>
         <h2>${escapeHtml(event.title)}</h2>
         <div class="events-featured-date"><b>${date.day} ${date.month}</b><span>·</span><span>${escapeHtml(formatDateTime(event.startsAt))}</span></div>
         ${description ? `<p class="events-featured-description">${escapeHtml(description)}</p>` : ''}
         ${prizeMarkup}
-        <div class="events-featured-foot"><small>${active ? 'PREGĂTEȘTE-TE SĂ PARTICIPI' : 'ÎN ARHIVA FAIRPLAY'}</small>${source}</div>
+        <div class="events-featured-foot"><small>${active ? 'PREGĂTEȘTE-TE SĂ PARTICIPI' : 'ÎN ARHIVA GoldLegacy'}</small>${source}</div>
       </div>
     </article>`;
   }
@@ -122,7 +122,7 @@
     grid.setAttribute('aria-busy', 'false');
     if (!visible.length) {
       const hasEvents = state.events.length > 0;
-      grid.innerHTML = `<div class="events-page-empty"><span>${hasEvents ? '⌕' : '✦'}</span><b>${hasEvents ? 'Nu am găsit evenimente pentru filtrul ales.' : 'Nu există evenimente publicate momentan.'}</b><small>${hasEvents ? 'Încearcă alt filtru sau o căutare diferită.' : 'Urmărește Discordul FairPlay. Următorul eveniment va apărea aici automat.'}</small></div>`;
+      grid.innerHTML = `<div class="events-page-empty"><span>${hasEvents ? '⌕' : '✦'}</span><b>${hasEvents ? 'Nu am găsit evenimente pentru filtrul ales.' : 'Nu există evenimente publicate momentan.'}</b><small>${hasEvents ? 'Încearcă alt filtru sau o căutare diferită.' : 'Urmărește Discordul GoldLegacy. Următorul eveniment va apărea aici automat.'}</small></div>`;
       return;
     }
     grid.innerHTML = visible.map(renderCard).join('');
@@ -151,7 +151,7 @@
         : 'SINCRONIZARE AUTOMATĂ';
       render();
     } catch (error) {
-      console.warn('FairPlay events page:', error.message);
+      console.warn('GoldLegacy events page:', error.message);
       renderFeatured([]);
       grid.setAttribute('aria-busy', 'false');
       grid.innerHTML = '<div class="events-page-empty"><span>!</span><b>Nu am putut încărca evenimentele.</b><small>Verifică conexiunea și revino în câteva momente.</small></div>';

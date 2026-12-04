@@ -11,7 +11,7 @@ const types = {
   '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon'
 };
 
-// Ierarhia FairPlay, în ordinea comunicată de conducere.
+// Ierarhia GoldLegacy, în ordinea comunicată de conducere.
 // Primele 9 grade sunt Staff; Coordonator Staff și toate gradele deasupra sunt Conducere.
 const STAFF_GRADES = [
   { key: 'staff_member', label: 'Staff Member', group: 'staff', rank: 10, defaultRoleId: '1576607753361690754' },
@@ -38,10 +38,10 @@ const STAFF_APPLICATION_TYPES = [
   { key: 'reentry', label: 'Reintrare Staff', defaultOpen: true }
 ];
 const APPLICATION_TYPE_BY_KEY = new Map(STAFF_APPLICATION_TYPES.map(item => [item.key, item]));
-// Destinații Discord furnizate de conducerea FairPlay: canal de evidență și chat pentru programarea testelor.
+// Destinații Discord furnizate de conducerea GoldLegacy: canal de evidență și chat pentru programarea testelor.
 const STAFF_APPLICATION_LOG_CHANNEL_ID = '1576714337865834736';
 const STAFF_TESTER_CHAT_CHANNEL_ID = '1576714041030615040';
-const FAIRPLAY_DISCORD_GUILD_ID = '1292570139547406356';
+const GoldLegacy_DISCORD_GUILD_ID = '1292570139547406356';
 const MEDIA_TEAM_ROLE_ID = '1292570139568509072';
 const ROLE_RANK = { none: 0, staff: 1, conducere: 2, owner: 3 };
 // ID-urile de bootstrap acordă acces de recuperare la nivelul Coordonator Staff,
@@ -67,7 +67,7 @@ function getConfig() {
     discordBotToken: process.env.DISCORD_BOT_TOKEN || '',
     discordGuildId: process.env.DISCORD_GUILD_ID || '',
     // Opțional, doar ca acces de recuperare. Nu este necesar în configurarea normală.
-    bootstrapIds: (process.env.FAIRPLAY_BOOTSTRAP_DISCORD_IDS || '').split(',').map(x => x.trim()).filter(Boolean)
+    bootstrapIds: (process.env.GoldLegacy_BOOTSTRAP_DISCORD_IDS || '').split(',').map(x => x.trim()).filter(Boolean)
   };
 }
 
@@ -98,7 +98,7 @@ async function getStaffApplicationSettings() {
     }
     return { settings, configured: true };
   } catch (error) {
-    console.error('Nu am putut citi setările de recrutare FairPlay:', error.message);
+    console.error('Nu am putut citi setările de recrutare GoldLegacy:', error.message);
     return { settings, configured: false, error: error.message };
   }
 }
@@ -113,10 +113,10 @@ function publicStaffApplicationSettings(data) {
 
 async function getAdminSettings() {
   try {
-    const rows = await supabaseRest('fairplay_admin_settings', 'select=id,discord_role_map,updated_at,updated_by&id=eq.1&limit=1');
+    const rows = await supabaseRest('GoldLegacy_admin_settings', 'select=id,discord_role_map,updated_at,updated_by&id=eq.1&limit=1');
     if (rows?.[0]) return { roleMap: normalizeGradeRoleMap(rows[0].discord_role_map), updatedAt: rows[0].updated_at || null };
   } catch (error) {
-    console.error('Nu am putut citi setările FairPlay; folosesc maparea inițială:', error.message);
+    console.error('Nu am putut citi setările GoldLegacy; folosesc maparea inițială:', error.message);
   }
   return { roleMap: defaultGradeRoleMap(), updatedAt: null };
 }
@@ -302,7 +302,7 @@ function applicationDecisionMessage(application, status, candidateMessage = '') 
       `✅ Cererea ta de **${label}** a fost acceptată!`,
       '🎉 Felicitări!!!',
       '',
-      'Conducerea a aprobat revenirea ta în echipa FairPlay.',
+      'Conducerea a aprobat revenirea ta în echipa GoldLegacy.',
       `Pentru stabilirea următorilor pași, ia legătura cu echipa în canalul <#${STAFF_TESTER_CHAT_CHANNEL_ID}>.`
     ].join('\n');
   } else if (status === 'approved') {
@@ -318,13 +318,13 @@ function applicationDecisionMessage(application, status, candidateMessage = '') 
     ].join('\n');
   } else {
     message = [
-      '📋 **Rezultatul aplicației Staff — FairPlay**',
+      '📋 **Rezultatul aplicației Staff — GoldLegacy**',
       '',
       '❌ **Verdict: RESPINSĂ**',
       `**Cerere:** ${label}`,
       '',
       'Din păcate, cererea ta nu a fost acceptată de Conducere.',
-      'Îți mulțumim pentru timpul acordat și pentru interesul față de echipa FairPlay.',
+      'Îți mulțumim pentru timpul acordat și pentru interesul față de echipa GoldLegacy.',
       '',
       'Te încurajăm să recitești regulamentul și condițiile de recrutare înainte de a trimite o nouă aplicație.'
     ].join('\n');
@@ -352,14 +352,14 @@ async function sendApplicationDecisionLog({ application, status, discordId, user
   const accepted = status === 'approved';
   const embed = {
     title: accepted ? 'Aplicație Staff acceptată' : 'Aplicație Staff respinsă',
-    description: `**Candidat:** ${String(username || 'Membru FairPlay').slice(0, 100)}\n**Discord ID:** \`${String(discordId || 'indisponibil')}\`\n**Evaluator:** ${String(reviewerName || 'Conducere').slice(0, 100)}`,
+    description: `**Candidat:** ${String(username || 'Membru GoldLegacy').slice(0, 100)}\n**Discord ID:** \`${String(discordId || 'indisponibil')}\`\n**Evaluator:** ${String(reviewerName || 'Conducere').slice(0, 100)}`,
     color: accepted ? 0x11CDB8 : 0xE05264,
     fields: [
       { name: 'Tip aplicație', value: String(label).slice(0, 100), inline: true },
       { name: 'Verdict', value: accepted ? 'ACCEPTATĂ' : 'RESPINSĂ', inline: true },
       { name: 'Notificare privată', value: dmStatus === 'sent' ? 'Trimisă cu succes' : 'Netreusită — verifică DM-ul candidatului', inline: false }
     ],
-    footer: { text: 'FAIRPLAY ROMANIA ROLEPLAY • STAFF RECRUITMENT' },
+    footer: { text: 'GoldLegacy ROMANIA ROLEPLAY • STAFF RECRUITMENT' },
     timestamp: new Date().toISOString()
   };
   await discordBotRequest(`/channels/${STAFF_APPLICATION_LOG_CHANNEL_ID}/messages`, {
@@ -429,7 +429,7 @@ let eventsSyncLastResult = null;
 
 async function getDiscordEventsSettings() {
   try {
-    const rows = await supabaseRest('fairplay_events_settings', 'select=id,discord_channel_id,last_synced_at,last_sync_count,last_sync_error,updated_at,updated_by&id=eq.1&limit=1');
+    const rows = await supabaseRest('GoldLegacy_events_settings', 'select=id,discord_channel_id,last_synced_at,last_sync_count,last_sync_error,updated_at,updated_by&id=eq.1&limit=1');
     return { configured: true, ...(rows?.[0] || { discord_channel_id: null, last_synced_at: null, last_sync_count: 0, last_sync_error: null }) };
   } catch (error) {
     return { configured: false, discord_channel_id: null, last_synced_at: null, last_sync_count: 0, last_sync_error: error.message };
@@ -518,7 +518,7 @@ function extractDiscordEvent(message) {
 
   const firstEmbed = embeds[0] || {};
   const content = String(message?.content || '').trim();
-  const title = String(firstEmbed.title || content.split(/\r?\n/).find(line => line.trim()) || 'Eveniment FairPlay')
+  const title = String(firstEmbed.title || content.split(/\r?\n/).find(line => line.trim()) || 'Eveniment GoldLegacy')
     .replace(/\*{1,2}/g, '').slice(0, 180);
   const description = String(firstEmbed.description || content || '')
     .replace(/https?:\/\/\S+/g, link => link.length > 240 ? `${link.slice(0, 237)}...` : link)
@@ -581,7 +581,7 @@ async function persistDiscordEventImage(imageUrl, messageId, previous = null) {
   const cfg = getConfig();
   const source = String(imageUrl || '').trim();
   if (!source || !/^https:\/\//i.test(source)) return { imageUrl: null, sourceUrl: null };
-  if (previous?.image_source_url === source && String(previous?.image_url || '').includes('/storage/v1/object/public/fairplay-event-images/')) {
+  if (previous?.image_source_url === source && String(previous?.image_url || '').includes('/storage/v1/object/public/GoldLegacy-event-images/')) {
     return { imageUrl: previous.image_url, sourceUrl: source };
   }
   let parsed;
@@ -600,7 +600,7 @@ async function persistDiscordEventImage(imageUrl, messageId, previous = null) {
     if (!bytes.length || bytes.length > 8 * 1024 * 1024) return { imageUrl: source, sourceUrl: source };
     const hash = crypto.createHash('sha256').update(`${messageId}:${source}`).digest('hex').slice(0, 24);
     const objectPath = `${hash}.${extensions[contentType]}`;
-    const upload = await fetch(`${cfg.supabaseUrl}/storage/v1/object/fairplay-event-images/${objectPath}`, {
+    const upload = await fetch(`${cfg.supabaseUrl}/storage/v1/object/GoldLegacy-event-images/${objectPath}`, {
       method: 'POST',
       headers: {
         apikey: cfg.serviceKey,
@@ -615,7 +615,7 @@ async function persistDiscordEventImage(imageUrl, messageId, previous = null) {
       console.warn('Nu am putut arhiva imaginea evenimentului în Supabase Storage:', details.slice(0, 160));
       return { imageUrl: source, sourceUrl: source };
     }
-    return { imageUrl: `${cfg.supabaseUrl}/storage/v1/object/public/fairplay-event-images/${objectPath}`, sourceUrl: source };
+    return { imageUrl: `${cfg.supabaseUrl}/storage/v1/object/public/GoldLegacy-event-images/${objectPath}`, sourceUrl: source };
   } catch (error) {
     console.warn('Imaginea Discord nu a putut fi arhivată:', error.message);
     return { imageUrl: source, sourceUrl: source };
@@ -630,7 +630,7 @@ async function syncDiscordEvents(force = false) {
     const settings = await getDiscordEventsSettings();
     if (!settings.configured) throw new Error('Rulează migrarea SQL pentru integrarea Evenimente.');
     // Curățarea expirărilor nu depinde de disponibilitatea Discord sau de existența canalului.
-    await supabaseRest('fairplay_discord_events', `expires_at=lt.${encodeURIComponent(new Date().toISOString())}`, { method: 'DELETE', prefer: 'return=minimal' });
+    await supabaseRest('GoldLegacy_discord_events', `expires_at=lt.${encodeURIComponent(new Date().toISOString())}`, { method: 'DELETE', prefer: 'return=minimal' });
     const channelId = String(settings.discord_channel_id || '').trim();
     if (!channelId) return { configured: false, synced: 0, message: 'Adaugă ID-ul canalului Discord în Admin → Evenimente.' };
     const cfg = getConfig();
@@ -642,7 +642,7 @@ async function syncDiscordEvents(force = false) {
     if (channelResponse.status === 404) throw new Error('Canalul Discord nu a fost găsit. Verifică ID-ul canalului.');
     if (!channelResponse.ok) throw new Error(`Discord nu a putut verifica canalul (${channelResponse.status}).`);
     const channel = await channelResponse.json();
-    if (String(channel.guild_id || '') !== String(cfg.discordGuildId)) throw new Error('Canalul selectat nu aparține serverului Discord configurat în FairPlay.');
+    if (String(channel.guild_id || '') !== String(cfg.discordGuildId)) throw new Error('Canalul selectat nu aparține serverului Discord configurat în GoldLegacy.');
 
     const allMessages = [];
     let before = null;
@@ -664,7 +664,7 @@ async function syncDiscordEvents(force = false) {
     const rows = allMessages.map(extractDiscordEvent).filter(Boolean);
     const nowIso = new Date().toISOString();
     if (rows.length) {
-      const previousRows = await supabaseRest('fairplay_discord_events', `select=discord_message_id,image_url,image_source_url&discord_message_id=in.(${rows.map(row => encodeURIComponent(row.discord_message_id)).join(',')})`).catch(() => []);
+      const previousRows = await supabaseRest('GoldLegacy_discord_events', `select=discord_message_id,image_url,image_source_url&discord_message_id=in.(${rows.map(row => encodeURIComponent(row.discord_message_id)).join(',')})`).catch(() => []);
       const previousById = new Map((previousRows || []).map(row => [String(row.discord_message_id), row]));
       for (const row of rows) {
         const savedImage = await persistDiscordEventImage(row.image_url, row.discord_message_id, previousById.get(row.discord_message_id));
@@ -673,13 +673,13 @@ async function syncDiscordEvents(force = false) {
       }
       // Evenimentele sunt identificate prin ID-ul mesajului Discord; editarea unui mesaj actualizează cardul.
       for (let index = 0; index < rows.length; index += 100) {
-        await supabaseRest('fairplay_discord_events', 'on_conflict=discord_message_id', {
+        await supabaseRest('GoldLegacy_discord_events', 'on_conflict=discord_message_id', {
           method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: rows.slice(index, index + 100)
         });
       }
     }
-    await supabaseRest('fairplay_discord_events', `expires_at=lt.${encodeURIComponent(nowIso)}`, { method: 'DELETE', prefer: 'return=minimal' });
-    await supabaseRest('fairplay_events_settings', 'on_conflict=id', {
+    await supabaseRest('GoldLegacy_discord_events', `expires_at=lt.${encodeURIComponent(nowIso)}`, { method: 'DELETE', prefer: 'return=minimal' });
+    await supabaseRest('GoldLegacy_events_settings', 'on_conflict=id', {
       method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
       body: { id: 1, discord_channel_id: channelId, last_synced_at: nowIso, last_sync_count: rows.length, last_sync_error: null }
     });
@@ -692,7 +692,7 @@ async function syncDiscordEvents(force = false) {
   } catch (error) {
     const settings = await getDiscordEventsSettings().catch(() => null);
     if (settings?.configured) {
-      await supabaseRest('fairplay_events_settings', 'on_conflict=id', {
+      await supabaseRest('GoldLegacy_events_settings', 'on_conflict=id', {
         method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
         body: { id: 1, discord_channel_id: settings.discord_channel_id || null, last_sync_error: error.message }
       }).catch(() => {});
@@ -926,7 +926,7 @@ async function handleAdminApi(req, res, pathname) {
       const settings = await getDiscordEventsSettings();
       let recentEvents = [];
       if (settings.configured) {
-        recentEvents = await supabaseRest('fairplay_discord_events', 'select=discord_message_id,title,starts_at,expires_at,image_url,prizes,source_url,synced_at&order=starts_at.asc&limit=12').catch(() => []);
+        recentEvents = await supabaseRest('GoldLegacy_discord_events', 'select=discord_message_id,title,starts_at,expires_at,image_url,prizes,source_url,synced_at&order=starts_at.asc&limit=12').catch(() => []);
       }
       return sendJson(res, 200, { ok: true, configured: settings.configured, channelId: settings.discord_channel_id || '', lastSyncedAt: settings.last_synced_at || null, lastSyncCount: settings.last_sync_count || 0, lastSyncError: settings.last_sync_error || null, recentEvents });
     }
@@ -937,7 +937,7 @@ async function handleAdminApi(req, res, pathname) {
       const body = await readJsonBody(req);
       const channelId = String(body.channelId || '').trim();
       if (channelId && !/^\d{15,25}$/.test(channelId)) return sendJson(res, 400, { error: 'ID-ul canalului Discord trebuie să conțină doar 15–25 cifre.' });
-      await supabaseRest('fairplay_events_settings', 'on_conflict=id', {
+      await supabaseRest('GoldLegacy_events_settings', 'on_conflict=id', {
         method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
         body: { id: 1, discord_channel_id: channelId || null, updated_by: manager.user.id, updated_at: new Date().toISOString(), last_sync_error: null }
       });
@@ -960,7 +960,7 @@ async function handleAdminApi(req, res, pathname) {
         ok: true,
         user: {
           id: context.user.id,
-          username: context.access.profile?.username || context.user.user_metadata?.full_name || context.user.user_metadata?.name || 'Membru FairPlay',
+          username: context.access.profile?.username || context.user.user_metadata?.full_name || context.user.user_metadata?.name || 'Membru GoldLegacy',
           avatarUrl: context.access.profile?.avatar_url || context.user.user_metadata?.avatar_url || null,
           discordId: context.access.discordId
         },
@@ -1024,7 +1024,7 @@ async function handleAdminApi(req, res, pathname) {
         };
       };
 
-      // Mai întâi toate persoanele găsite direct în Discord care au unul dintre gradele FairPlay.
+      // Mai întâi toate persoanele găsite direct în Discord care au unul dintre gradele GoldLegacy.
       for (const discordRow of directory || []) {
         const profile = profileByDiscord.get(String(discordRow.discord_id)) || null;
         const sync = profile ? syncById.get(profile.id) : null;
@@ -1177,13 +1177,13 @@ async function handleAdminApi(req, res, pathname) {
       if (!STAFF_GRADES.filter(grade => grade.group === 'conducere').some(grade => roleMap[grade.key])) {
         return sendJson(res, 400, { error: 'Păstrează cel puțin un rol Discord mapat la categoria Conducere pentru a nu bloca administrarea panoului.' });
       }
-      await supabaseRest('fairplay_admin_settings', 'on_conflict=id', {
+      await supabaseRest('GoldLegacy_admin_settings', 'on_conflict=id', {
         method: 'POST', prefer: 'resolution=merge-duplicates,return=representation',
         body: { id: 1, discord_role_map: roleMap, updated_by: manager.user.id, updated_at: new Date().toISOString() }
       });
       const changed = STAFF_GRADES.filter(grade => roleMap[grade.key]).map(grade => grade.key);
       await writeAudit(manager.user.id, 'settings.discord_roles.update', null, { configuredRoleCount: configured.length, grades: changed });
-      return sendJson(res, 200, { ok: true, message: 'ID-urile rolurilor Discord au fost salvate în FairPlay.', roleMap, configuredRoleCount: configured.length });
+      return sendJson(res, 200, { ok: true, message: 'ID-urile rolurilor Discord au fost salvate în GoldLegacy.', roleMap, configuredRoleCount: configured.length });
     }
 
     if (req.method === 'POST' && pathname === '/api/admin/sync') {
@@ -1349,7 +1349,7 @@ async function handleAdminApi(req, res, pathname) {
         const profile = profileMap.get(item.user_id) || {};
         return {
           id: String(item.id), userId: item.user_id,
-          username: profile.username || 'Membru FairPlay', avatarUrl: profile.avatar_url || null,
+          username: profile.username || 'Membru GoldLegacy', avatarUrl: profile.avatar_url || null,
           discordId: item.discord_id || profile.discord_id || null,
           applicationType: item.application_type,
           applicationTypeLabel: APPLICATION_TYPE_BY_KEY.get(item.application_type)?.label || item.application_type,
@@ -1411,7 +1411,7 @@ async function handleAdminApi(req, res, pathname) {
       const reviewerName = manager.access?.profile?.username || meta.global_name || meta.full_name || meta.name || 'Conducere';
       const notification = await sendApplicationDecisionNotifications({
         application, status, candidateMessage,
-        username: profile?.username || 'Membru FairPlay', reviewerName, sendLog: true
+        username: profile?.username || 'Membru GoldLegacy', reviewerName, sendLog: true
       });
       const notificationSentAt = notification.dmStatus === 'sent' ? new Date().toISOString() : null;
       await supabaseRest('staff_applications', `id=eq.${encodeURIComponent(id)}`, {
@@ -1456,7 +1456,7 @@ async function handleAdminApi(req, res, pathname) {
       const reviewerName = manager.access?.profile?.username || meta.global_name || meta.full_name || meta.name || 'Conducere';
       const notification = await sendApplicationDecisionNotifications({
         application, status: application.status, candidateMessage: application.candidate_message || '',
-        username: profile?.username || 'Membru FairPlay', reviewerName,
+        username: profile?.username || 'Membru GoldLegacy', reviewerName,
         sendLog: application.notification_log_status !== 'sent'
       });
       const notificationSentAt = notification.dmStatus === 'sent' ? new Date().toISOString() : null;
@@ -1595,7 +1595,7 @@ async function handleStaffApi(req, res, pathname) {
         method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
         body: {
           id: user.id,
-          username: meta.global_name || meta.full_name || meta.name || meta.preferred_username || profile?.username || 'Membru FairPlay',
+          username: meta.global_name || meta.full_name || meta.name || meta.preferred_username || profile?.username || 'Membru GoldLegacy',
           avatar_url: meta.avatar_url || profile?.avatar_url || null,
           discord_id: discordId
         }
@@ -1624,7 +1624,7 @@ async function handleStaffApi(req, res, pathname) {
 }
 
 
-// FAIRPLAY MEDIA TEAM — accesul este verificat server-side folosind rolul Discord dedicat.
+// GoldLegacy MEDIA TEAM — accesul este verificat server-side folosind rolul Discord dedicat.
 function parseMediaChannelUrl(raw) {
   const value = String(raw || '').trim();
   if (!value) return null;
@@ -1724,7 +1724,7 @@ async function resolveTikTokShortUrl(shortUrl) {
       response = await fetch(current.href, {
         method: 'GET', redirect: 'manual', signal: controller.signal,
         headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; FairPlayMediaBot/1.0)',
+          'User-Agent': 'Mozilla/5.0 (compatible; GoldLegacyMediaBot/1.0)',
           'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
           'Range': 'bytes=0-262143'
         }
@@ -1813,14 +1813,14 @@ async function getMediaTeamContext(req) {
   const member = await fetchDiscordMember(discordId, defaultGradeRoleMap());
   if (!member.configured) return { error: 'Conectarea botului Discord nu este configurată pe server.', status: 503 };
   if (member.error) return { error: member.error, status: 503 };
-  if (!member.inGuild) return { error: 'Contul tău nu este membru al serverului Discord FairPlay.', status: 403 };
+  if (!member.inGuild) return { error: 'Contul tău nu este membru al serverului Discord GoldLegacy.', status: 403 };
   if (!member.roles.includes(MEDIA_TEAM_ROLE_ID)) return { error: 'Portalul este disponibil doar membrilor cu rolul Media Team.', status: 403 };
   const meta = verified.user.user_metadata || {};
   return {
     user: verified.user,
     token: verified.token,
     discordId,
-    displayName: String(profile?.username || meta.global_name || meta.full_name || meta.name || 'Creator FairPlay').slice(0, 80),
+    displayName: String(profile?.username || meta.global_name || meta.full_name || meta.name || 'Creator GoldLegacy').slice(0, 80),
     avatarUrl: (() => { const candidate = String(profile?.avatar_url || meta.avatar_url || '').slice(0, 500); return /^https:\/\//i.test(candidate) ? candidate : ''; })(),
     profile
   };
@@ -1832,15 +1832,15 @@ async function handleMediaApi(req, res, pathname) {
     if (context.error) return sendJson(res, context.status || 401, { error: context.error });
 
     if (req.method === 'GET' && pathname === '/api/media/me') {
-      const creators = await supabaseRest('fairplay_media_creators', `select=platform,channel_url,updated_at&user_id=eq.${encodeURIComponent(context.user.id)}&limit=1`).catch(() => []);
-      const posts = await supabaseRest('fairplay_media_posts', `select=id,platform,title,description,video_url,embed_type,embed_id,created_at&user_id=eq.${encodeURIComponent(context.user.id)}&order=created_at.desc&limit=30`).catch(() => []);
+      const creators = await supabaseRest('GoldLegacy_media_creators', `select=platform,channel_url,updated_at&user_id=eq.${encodeURIComponent(context.user.id)}&limit=1`).catch(() => []);
+      const posts = await supabaseRest('GoldLegacy_media_posts', `select=id,platform,title,description,video_url,embed_type,embed_id,created_at&user_id=eq.${encodeURIComponent(context.user.id)}&order=created_at.desc&limit=30`).catch(() => []);
       return sendJson(res, 200, { ok: true, user: { discordId: context.discordId, displayName: context.displayName, avatarUrl: context.avatarUrl }, creator: creators?.[0] || null, posts: posts || [] });
     }
 
     if (req.method === 'POST' && pathname === '/api/media/profile') {
       const body = await readJsonBody(req, 5000);
       const parsed = parseMediaChannelUrl(body.channelUrl);
-      await supabaseRest('fairplay_media_creators', 'on_conflict=user_id', {
+      await supabaseRest('GoldLegacy_media_creators', 'on_conflict=user_id', {
         method: 'POST', prefer: 'resolution=merge-duplicates,return=representation',
         body: {
           user_id: context.user.id, discord_id: context.discordId,
@@ -1859,7 +1859,7 @@ async function handleMediaApi(req, res, pathname) {
       let creator = null;
       if (String(body.channelUrl || '').trim()) creator = parseMediaChannelUrl(body.channelUrl);
       if (creator) {
-        await supabaseRest('fairplay_media_creators', 'on_conflict=user_id', {
+        await supabaseRest('GoldLegacy_media_creators', 'on_conflict=user_id', {
           method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
           body: {
             user_id: context.user.id, discord_id: context.discordId,
@@ -1868,7 +1868,7 @@ async function handleMediaApi(req, res, pathname) {
           }
         });
       } else {
-        await supabaseRest('fairplay_media_creators', 'on_conflict=user_id', {
+        await supabaseRest('GoldLegacy_media_creators', 'on_conflict=user_id', {
           method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
           body: {
             user_id: context.user.id, discord_id: context.discordId,
@@ -1877,7 +1877,7 @@ async function handleMediaApi(req, res, pathname) {
           }
         });
       }
-      const rows = await supabaseRest('fairplay_media_posts', '', {
+      const rows = await supabaseRest('GoldLegacy_media_posts', '', {
         method: 'POST', prefer: 'return=representation',
         body: [{
           user_id: context.user.id, discord_id: context.discordId,
@@ -1888,12 +1888,12 @@ async function handleMediaApi(req, res, pathname) {
           is_published: true
         }]
       });
-      return sendJson(res, 201, { ok: true, post: rows?.[0] || null, message: 'Clipul a fost publicat pe pagina Media FairPlay.' });
+      return sendJson(res, 201, { ok: true, post: rows?.[0] || null, message: 'Clipul a fost publicat pe pagina Media GoldLegacy.' });
     }
 
     const deleteMatch = pathname.match(/^\/api\/media\/posts\/([0-9a-f-]{36})$/i);
     if (req.method === 'DELETE' && deleteMatch) {
-      await supabaseRest('fairplay_media_posts', `id=eq.${encodeURIComponent(deleteMatch[1])}&user_id=eq.${encodeURIComponent(context.user.id)}`, { method: 'DELETE', prefer: 'return=minimal' });
+      await supabaseRest('GoldLegacy_media_posts', `id=eq.${encodeURIComponent(deleteMatch[1])}&user_id=eq.${encodeURIComponent(context.user.id)}`, { method: 'DELETE', prefer: 'return=minimal' });
       return sendJson(res, 200, { ok: true, message: 'Clipul a fost eliminat din pagina Media.' });
     }
     return sendJson(res, 404, { error: 'Ruta Media nu există.' });
@@ -1907,12 +1907,12 @@ async function handleMediaApi(req, res, pathname) {
 async function handlePublicMediaApi(res) {
   try {
     const [postRows, creatorRows] = await Promise.all([
-      supabaseRest('fairplay_media_posts', 'select=id,discord_id,display_name,avatar_url,platform,title,description,video_url,embed_type,embed_id,thumbnail_url,created_at&is_published=eq.true&order=created_at.desc&limit=100'),
-      supabaseRest('fairplay_media_creators', 'select=discord_id,display_name,avatar_url,platform,channel_url,updated_at&order=updated_at.desc&limit=300')
+      supabaseRest('GoldLegacy_media_posts', 'select=id,discord_id,display_name,avatar_url,platform,title,description,video_url,embed_type,embed_id,thumbnail_url,created_at&is_published=eq.true&order=created_at.desc&limit=100'),
+      supabaseRest('GoldLegacy_media_creators', 'select=discord_id,display_name,avatar_url,platform,channel_url,updated_at&order=updated_at.desc&limit=300')
     ]);
     const creatorByDiscord = new Map((creatorRows || []).map(row => [String(row.discord_id), row]));
     const posts = (postRows || []).map(row => ({
-      id: row.id, discordId: row.discord_id, displayName: row.display_name || 'Creator FairPlay',
+      id: row.id, discordId: row.discord_id, displayName: row.display_name || 'Creator GoldLegacy',
       avatarUrl: row.avatar_url || null, platform: row.platform, title: row.title,
       description: row.description || '', videoUrl: row.video_url,
       embedType: row.embed_type, embedId: row.embed_id, thumbnailUrl: row.thumbnail_url || null,
@@ -1927,7 +1927,7 @@ async function handlePublicMediaApi(res) {
       });
     }
     const creators = [...creatorsMap.values()].map(row => ({
-      discordId: row.discord_id, displayName: row.display_name || 'Creator FairPlay',
+      discordId: row.discord_id, displayName: row.display_name || 'Creator GoldLegacy',
       avatarUrl: row.avatar_url || null, platform: row.platform || 'youtube', channelUrl: row.channel_url || null,
       clips: posts.filter(post => post.discordId === String(row.discord_id)).length,
       weeklyClips: posts.filter(post => post.discordId === String(row.discord_id) && Date.now() - new Date(post.createdAt).getTime() <= 7 * 86400000).length
@@ -1962,7 +1962,7 @@ async function handleRequest(req, res) {
     catch (error) { console.error('Sincronizare automată evenimente Discord:', error.message); }
     try {
       const now = new Date().toISOString();
-      const rows = await supabaseRest('fairplay_discord_events', `select=discord_message_id,title,description,image_url,prizes,starts_at,expires_at,source_url&expires_at=gt.${encodeURIComponent(now)}&order=starts_at.asc&limit=60`);
+      const rows = await supabaseRest('GoldLegacy_discord_events', `select=discord_message_id,title,description,image_url,prizes,starts_at,expires_at,source_url&expires_at=gt.${encodeURIComponent(now)}&order=starts_at.asc&limit=60`);
       const current = new Date();
       const events = (rows || []).map(row => ({
         id: row.discord_message_id,
@@ -1983,7 +1983,7 @@ async function handleRequest(req, res) {
       });
       return sendJson(res, 200, { ok: true, events, syncedAt: eventsSyncLastResult?.lastSyncedAt || null });
     } catch (error) {
-      console.error('Nu am putut încărca evenimentele FairPlay:', error.message);
+      console.error('Nu am putut încărca evenimentele GoldLegacy:', error.message);
       return sendJson(res, 200, { ok: true, events: [], warning: 'Evenimentele nu sunt configurate încă.' });
     }
   }
@@ -1996,7 +1996,7 @@ async function handleRequest(req, res) {
       'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff'
     });
-    return res.end(`window.FAIRPLAY_CONFIG = ${JSON.stringify({ supabaseUrl: cfg.supabaseUrl, supabaseAnonKey: cfg.anonKey })};`);
+    return res.end(`window.GoldLegacy_CONFIG = ${JSON.stringify({ supabaseUrl: cfg.supabaseUrl, supabaseAnonKey: cfg.anonKey })};`);
   }
 
   const routeAliases = { '/aplica': '/aplica.html', '/evenimente': '/evenimente.html', '/media': '/media.html' };
@@ -2027,7 +2027,7 @@ http.createServer((req, res) => {
     else res.end();
   });
 }).listen(process.env.PORT || 3000, '0.0.0.0', () => {
-  console.log('FairPlay site running');
+  console.log('GoldLegacy site running');
   setTimeout(() => syncDiscordEvents(false).catch(error => console.error('Evenimente Discord:', error.message)), 12_000).unref?.();
   const eventsTimer = setInterval(() => syncDiscordEvents(false).catch(error => console.error('Evenimente Discord:', error.message)), EVENTS_SYNC_INTERVAL_MS);
   eventsTimer.unref?.();

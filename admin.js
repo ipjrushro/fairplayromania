@@ -1,7 +1,7 @@
 (() => {
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-  const config = window.FAIRPLAY_CONFIG || {};
+  const config = window.GoldLegacy_CONFIG || {};
   const sbLib = window.supabase;
   let client = null;
   let session = null;
@@ -55,7 +55,7 @@
   function getUserMeta() { return session?.user?.user_metadata || {}; }
   function avatarUrl() { return me?.user?.avatarUrl || getUserMeta().avatar_url || ''; }
   function userLabel() {
-    return me?.user?.username || getUserMeta().global_name || getUserMeta().full_name || getUserMeta().name || getUserMeta().preferred_username || 'Membru FairPlay';
+    return me?.user?.username || getUserMeta().global_name || getUserMeta().full_name || getUserMeta().name || getUserMeta().preferred_username || 'Membru GoldLegacy';
   }
 
   function createAvatar(element, url, label) {
@@ -253,7 +253,7 @@
   function renderApplicationControls() {
     const host = $('#applicationControls');
     if (!host) return;
-    const warning = applicationSettingsConfigured ? '' : '<div class="application-settings-warning">Setările recrutării nu sunt inițializate în Supabase. Rulează <b>FAIRPLAY_STAFF_APPLICATION_CONTROLS_SETUP.sql</b> pentru a activa comenzile de deschidere și închidere.</div>' ;
+    const warning = applicationSettingsConfigured ? '' : '<div class="application-settings-warning">Setările recrutării nu sunt inițializate în Supabase. Rulează <b>GoldLegacy_STAFF_APPLICATION_CONTROLS_SETUP.sql</b> pentru a activa comenzile de deschidere și închidere.</div>' ;
     host.innerHTML = warning + applicationControlTypes.map(type => {
       const isOpen = applicationSettings[type.key] === true;
       return `<article class="application-control-item ${isOpen ? 'is-open' : 'is-closed'}">
@@ -269,7 +269,7 @@
   async function toggleApplication(type, button) {
     const definition = applicationControlTypes.find(item => item.key === type);
     if (!definition) return;
-    if (!applicationSettingsConfigured) return notify('Rulează mai întâi migrarea FAIRPLAY_STAFF_APPLICATION_CONTROLS_SETUP.sql în Supabase.', 'error');
+    if (!applicationSettingsConfigured) return notify('Rulează mai întâi migrarea GoldLegacy_STAFF_APPLICATION_CONTROLS_SETUP.sql în Supabase.', 'error');
     const nextOpen = applicationSettings[type] !== true;
     const action = nextOpen ? 'deschizi' : 'închizi';
     if (!window.confirm(`Confirmi că dorești să ${action} aplicațiile pentru ${definition.label}?`)) return;
@@ -597,13 +597,13 @@
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head>
 <meta charset="utf-8"><meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-<title>FairPlay · Registrul Echipei</title>
+<title>GoldLegacy · Registrul Echipei</title>
 <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>90</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
 <style>
 @page{size:A4 landscape;margin:12mm 11mm 13mm;mso-page-orientation:landscape}
 *{box-sizing:border-box}
 body{font-family:Arial,Helvetica,sans-serif;color:#173236;margin:0;font-size:10.5pt;line-height:1.35;background:#fff}
-.hero{width:100%;border-collapse:collapse;background:#071e21;margin:0 0 15px;border-bottom:5px solid #00b9aa}
+.hero{width:100%;border-collapse:collapse;background:#071e21;margin:0 0 15px;border-bottom:5px solid #d99a00}
 .hero td{padding:16px 15px;vertical-align:middle}
 .hero-mark{width:70px;text-align:center;background:#0d3437;color:#36e1d0;font-size:25pt;font-weight:900;letter-spacing:-2px;border-right:1px solid #285052}
 .hero-copy{background:#071e21}
@@ -617,7 +617,7 @@ body{font-family:Arial,Helvetica,sans-serif;color:#173236;margin:0;font-size:10.
 .summary-label{display:block;font-size:7.5pt;font-weight:800;letter-spacing:1.25px;color:#67827f}
 .summary-value{display:block;margin-top:3px;font-size:19pt;line-height:1.05;font-weight:900;color:#103b3b}
 .summary-note{display:block;margin-top:4px;font-size:7.5pt;color:#69817f}
-.notice{padding:9px 12px;margin:0 0 18px;border-left:4px solid #00b9aa;background:#edf8f6;color:#476360;font-size:8.5pt;line-height:1.5}
+.notice{padding:9px 12px;margin:0 0 18px;border-left:4px solid #d99a00;background:#edf8f6;color:#476360;font-size:8.5pt;line-height:1.5}
 .section-wrap{margin:0 0 18px;page-break-inside:auto}
 .section-heading{width:100%;border-collapse:collapse;margin:0 0 7px;background:#0a292c}
 .section-heading td{padding:9px 12px;vertical-align:middle}
@@ -663,18 +663,18 @@ body{font-family:Arial,Helvetica,sans-serif;color:#173236;margin:0;font-size:10.
 <body>
 <table class="hero" cellspacing="0" cellpadding="0"><tr>
 <td class="hero-mark">FP</td>
-<td class="hero-copy"><div class="brand-line">FAIRPLAY ROMANIA ROLEPLAY · CONTROL CENTER</div><div class="hero-title">Registrul Echipei</div><div class="hero-subtitle">DOCUMENT INTERN DE EVALUARE · STAFF &amp; CONDUCERE</div></td>
+<td class="hero-copy"><div class="brand-line">GoldLegacy ROMANIA ROLEPLAY · CONTROL CENTER</div><div class="hero-title">Registrul Echipei</div><div class="hero-subtitle">DOCUMENT INTERN DE EVALUARE · STAFF &amp; CONDUCERE</div></td>
 <td class="hero-side"><strong>CONFIDENȚIAL</strong>GENERAT LA<br>${todayLabel}<br>EDIȚIE ${dateStamp}</td>
 </tr></table>
 <table class="summary" cellspacing="7" cellpadding="0"><tr>
-<td><span class="summary-label">TOTAL MEMBRI</span><span class="summary-value">${ordered.length}</span><span class="summary-note">Echipa FairPlay</span></td>
+<td><span class="summary-label">TOTAL MEMBRI</span><span class="summary-value">${ordered.length}</span><span class="summary-note">Echipa GoldLegacy</span></td>
 <td><span class="summary-label">CONDUCERE</span><span class="summary-value">${leadership.length}</span><span class="summary-note">Coordonare și management</span></td>
 <td><span class="summary-label">STAFF</span><span class="summary-value">${staff.length}</span><span class="summary-note">Echipă operațională</span></td>
 <td><span class="summary-label">DATA GENERĂRII</span><span class="summary-value" style="font-size:15pt">${dateStamp.split('-').reverse().join('.')}</span><span class="summary-note">Ultima versiune exportată</span></td>
 </tr></table>
 <div class="notice"><strong>ORDINE IERARHICĂ DESCRESCĂTOARE.</strong> Documentul începe cu gradul cel mai înalt — Fondator Comunitate — și continuă până la Staff Member. În cadrul aceluiași grad, membrii sunt ordonați alfabetic. Datele de evaluare sunt completate și aprobate de Conducere.</div>
 ${content || '<div class="empty-message">Nu există membri eligibili pentru document.</div>'}
-<div class="footer"><strong>FAIRPLAY · DOCUMENT INTERN</strong> &nbsp;|&nbsp; Registru generat din Control Center</div>
+<div class="footer"><strong>GoldLegacy · DOCUMENT INTERN</strong> &nbsp;|&nbsp; Registru generat din Control Center</div>
 <div class="footer-note">Distribuirea documentului se face doar către persoanele autorizate din Conducere. Datele de vechime sunt calculate pe baza datei de numire salvate în registru.</div>
 </body></html>`;
 
@@ -682,12 +682,12 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `FairPlay_Registrul_Echipei_${dateStamp}.doc`;
+    link.download = `GoldLegacy_Registrul_Echipei_${dateStamp}.doc`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    notify('Registrul FairPlay a fost generat și descărcat. Ordine: grad maxim → grad minim.');
+    notify('Registrul GoldLegacy a fost generat și descărcat. Ordine: grad maxim → grad minim.');
   }
 
   async function saveAndGenerateStaffDocs() {
@@ -828,7 +828,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
     }).join('');
     $('#roleSettingsCount').textContent = `${settingsData.configuredRoleCount || 0} / ${grades.length} roluri configurate`;
     $('#roleBotStatus').textContent = settingsData.discordBotConfigured ? 'BOT CONECTAT' : 'BOT NECONFIGURAT';
-    $('#roleSettingsUpdated').textContent = settingsData.updatedAt ? `Ultima salvare: ${relativeDate(settingsData.updatedAt)}` : 'Mapare inițială FairPlay';
+    $('#roleSettingsUpdated').textContent = settingsData.updatedAt ? `Ultima salvare: ${relativeDate(settingsData.updatedAt)}` : 'Mapare inițială GoldLegacy';
   }
 
   async function saveRoleSettings() {
@@ -840,7 +840,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
     try {
       await api('/api/admin/settings', { method: 'POST', body: { roleMap } });
       await loadSettings();
-      notify('ID-urile rolurilor au fost salvate direct în FairPlay.');
+      notify('ID-urile rolurilor au fost salvate direct în GoldLegacy.');
       loadActivity().catch(() => {});
     } catch (error) {
       notify(error.message, 'error');
@@ -864,7 +864,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
     $('#leadCount').textContent = data.stats?.leadership ?? 0;
     $('#linkedCount').textContent = data.stats?.discordLinked ?? 0;
     $('#syncState').textContent = data.discordConfigured ? 'CONFIGURAT' : 'NECONFIGURAT';
-    $('#staffFoot').textContent = `${data.stats?.total ?? staffItems.length} membri cu grade FairPlay găsiți. ${data.stats?.unlinked ?? 0} pot fi vizualizați fără cont conectat la site; override-urile manuale devin disponibile după prima autentificare.`;
+    $('#staffFoot').textContent = `${data.stats?.total ?? staffItems.length} membri cu grade GoldLegacy găsiți. ${data.stats?.unlinked ?? 0} pot fi vizualizați fără cont conectat la site; override-urile manuale devin disponibile după prima autentificare.`;
     renderStaff();
   }
 
@@ -877,7 +877,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
     const term = ($('#staffSearch')?.value || '').trim().toLocaleLowerCase('ro');
     const filtered = staffItems.filter(row => `${row.username} ${row.discordId || ''} ${row.gradeLabel || ''}`.toLocaleLowerCase('ro').includes(term));
     if (!filtered.length) {
-      host.innerHTML = '<tr><td colspan="5" class="empty-state">Nu am găsit membri cu grade FairPlay pentru această căutare.</td></tr>';
+      host.innerHTML = '<tr><td colspan="5" class="empty-state">Nu am găsit membri cu grade GoldLegacy pentru această căutare.</td></tr>';
       return;
     }
     const myRank = gradeRank(me?.access?.grade);
@@ -1019,7 +1019,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
         discord_id: discordId
       }, { onConflict: 'id' });
     } catch (profileError) {
-      console.warn('Profilul FairPlay nu a putut fi sincronizat:', profileError?.message || profileError);
+      console.warn('Profilul GoldLegacy nu a putut fi sincronizat:', profileError?.message || profileError);
     }
 
     try { me = await api('/api/admin/me'); }
@@ -1066,7 +1066,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
 
   setupAuthControls();
   initialize().catch(error => {
-    console.error('FairPlay Admin init:', error);
+    console.error('GoldLegacy Admin init:', error);
     showGate('denied');
     $('#deniedMessage').textContent = error.message || 'Nu am putut inițializa panoul.';
   });

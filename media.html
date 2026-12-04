@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#050b0d">
-  <meta name="description" content="FairPlay Media Hub — clipuri, live-uri și creatori ai comunității FairPlay Roleplay.">
-  <title>Media Hub — FairPlay Roleplay</title>
+  <meta name="theme-color" content="#090707">
+  <meta name="description" content="GoldLegacy Media Hub — clipuri, live-uri și creatori ai comunității GoldLegacy Roleplay.">
+  <title>Media Hub — GoldLegacy Roleplay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -17,7 +17,7 @@
 </head>
 <body class="media-page">
   <header class="topbar">
-    <a class="brand" href="/" aria-label="FairPlay acasă"><span class="brand-mark">FP</span><span>FAIRPLAY</span></a>
+    <a class="brand" href="/" aria-label="GoldLegacy acasă"><span class="brand-mark">GL</span><span>GoldLegacy</span></a>
     <button class="menu-toggle" id="menuToggle" aria-label="Deschide meniul">☰</button>
     <nav class="nav" id="nav">
       <a href="/#acasa">Acasă</a><a href="/#departamente">Departamente</a><a href="/evenimente">Evenimente</a>
@@ -34,9 +34,9 @@
     <section class="media-hero">
       <div class="media-hero-grid" aria-hidden="true"></div><div class="media-hero-glow media-glow-one" aria-hidden="true"></div><div class="media-hero-glow media-glow-two" aria-hidden="true"></div>
       <div class="media-hero-copy">
-        <span class="media-kicker"><i></i> FAIRPLAY / MEDIA HUB</span>
+        <span class="media-kicker"><i></i> GoldLegacy / MEDIA HUB</span>
         <h1>MOMENTELE<br>CARE <em>RĂMÂN.</em></h1>
-        <p>Clipuri, live-uri și povești surprinse de creatorii FairPlay. Tot conținutul comunității, într-un singur loc.</p>
+        <p>Clipuri, live-uri și povești surprinse de creatorii GoldLegacy. Tot conținutul comunității, într-un singur loc.</p>
         <div class="media-hero-actions"><a class="btn btn-primary btn-large" href="#media-clips">▶ Vezi clipurile</a><button class="media-portal-trigger" id="mediaPortalOpen" type="button"><span>✦</span> Portal Media Team <b>↗</b></button></div>
         <div class="media-platforms"><span>YOUTUBE</span><i></i><span>TWITCH</span><i></i><span>TIKTOK</span><i></i><span>KICK</span></div>
       </div>
@@ -48,14 +48,14 @@
 
     <section class="media-portal" id="mediaPortal" hidden>
       <div class="media-portal-head"><div><span class="media-kicker"><i></i> MEDIA TEAM / CREATOR PORTAL</span><h2>PUBLICĂ UN <em>CLIP.</em></h2><p>Acces verificat prin rolul Media Team de pe Discord.</p></div><span class="media-access-pill" id="mediaAccessStatus">VERIFICARE ACCES</span></div>
-      <div class="media-login-state" id="mediaLoginState"><div class="media-state-icon">✦</div><div><h3>Conectează-te cu Discord</h3><p>Autentifică-te cu același cont care deține rolul Media Team pe serverul FairPlay.</p></div><button class="btn btn-primary" id="mediaLoginButton" type="button">Conectare Discord ↗</button></div>
+      <div class="media-login-state" id="mediaLoginState"><div class="media-state-icon">✦</div><div><h3>Conectează-te cu Discord</h3><p>Autentifică-te cu același cont care deține rolul Media Team pe serverul GoldLegacy.</p></div><button class="btn btn-primary" id="mediaLoginButton" type="button">Conectare Discord ↗</button></div>
       <div class="media-denied-state" id="mediaDeniedState" hidden><div class="media-state-icon">⌑</div><div><h3>Portal rezervat echipei Media</h3><p id="mediaDeniedMessage">Nu am putut confirma rolul Media Team pentru contul tău.</p></div></div>
       <form class="media-submit-form" id="mediaSubmitForm" hidden>
         <div class="media-user-strip" id="mediaUserStrip"></div>
         <div class="media-form-grid">
           <label class="media-field media-field-wide"><span>LINKUL CANALULUI TĂU <small>opțional, apare pe profilul creatorului</small></span><input id="mediaChannelUrl" type="url" placeholder="https://www.youtube.com/@numele-tau"></label>
           <label class="media-field media-field-wide"><span>LINK VIDEO / CLIP <i>*</i></span><input id="mediaVideoUrl" type="url" required placeholder="https://youtu.be/... sau link Twitch / TikTok / Kick"><small>Site-ul recunoaște automat platforma, inclusiv linkurile scurte TikTok (vm.tiktok.com / vt.tiktok.com), și generează playerul acolo unde platforma permite încorporarea.</small></label>
-          <label class="media-field"><span>TITLUL CLIPULUI</span><input id="mediaVideoTitle" maxlength="120" placeholder="Ex. Cel mai bun moment din FairPlay"></label>
+          <label class="media-field"><span>TITLUL CLIPULUI</span><input id="mediaVideoTitle" maxlength="120" placeholder="Ex. Cel mai bun moment din GoldLegacy"></label>
           <label class="media-field"><span>PLATFORMĂ</span><input id="mediaPlatformDetected" value="Se detectează automat din link" readonly></label>
           <label class="media-field media-field-wide"><span>DESCRIERE <small>opțional</small></span><textarea id="mediaVideoDescription" rows="3" maxlength="700" placeholder="Adaugă câteva detalii despre clip..."></textarea></label>
         </div>
@@ -65,25 +65,25 @@
     </section>
 
     <section class="media-content" id="media-clips">
-      <div class="media-section-head"><div><span class="media-kicker"><i></i> FAIRPLAY CREATOR NETWORK</span><h2>CLIPURI & <em>LIVE-URI.</em></h2><p>Videoclipurile publicate de echipa Media apar aici. Apasă play pentru vizionare sau deschide sursa pe platforma originală.</p></div><div class="media-count-box"><b id="mediaResultCount">0</b><span>POSTĂRI ÎN GALERIE</span></div></div>
+      <div class="media-section-head"><div><span class="media-kicker"><i></i> GoldLegacy CREATOR NETWORK</span><h2>CLIPURI & <em>LIVE-URI.</em></h2><p>Videoclipurile publicate de echipa Media apar aici. Apasă play pentru vizionare sau deschide sursa pe platforma originală.</p></div><div class="media-count-box"><b id="mediaResultCount">0</b><span>POSTĂRI ÎN GALERIE</span></div></div>
       <div class="media-toolbar"><div class="media-filters" role="group" aria-label="Filtrează clipurile"><button class="media-filter active" data-platform="all" type="button">Toate</button><button class="media-filter" data-platform="youtube" type="button">YouTube</button><button class="media-filter" data-platform="twitch" type="button">Twitch</button><button class="media-filter" data-platform="tiktok" type="button">TikTok</button><button class="media-filter" data-platform="kick" type="button">Kick</button></div><label class="media-search"><span>⌕</span><input id="mediaSearch" type="search" placeholder="Caută un clip sau creator..." autocomplete="off"></label></div>
       <div class="media-grid" id="mediaVideoGrid" aria-live="polite"><div class="media-loading"><span></span> Se încarcă Media Hub...</div></div>
       <div class="media-empty" id="mediaEmpty" hidden><span>▶</span><h3>Încă nu sunt clipuri publicate.</h3><p>Primul videoclip adăugat de echipa Media va apărea aici.</p></div>
     </section>
 
     <section class="media-community">
-      <div class="media-section-head"><div><span class="media-kicker"><i></i> OAMENII DIN SPATELE CADRELOR</span><h2>CREATORII <em>FAIRPLAY.</em></h2><p>Descoperă membrii echipei Media și canalele lor.</p></div></div>
+      <div class="media-section-head"><div><span class="media-kicker"><i></i> OAMENII DIN SPATELE CADRELOR</span><h2>CREATORII <em>GoldLegacy.</em></h2><p>Descoperă membrii echipei Media și canalele lor.</p></div></div>
       <div class="media-creator-grid" id="mediaCreatorGrid"><div class="media-loading"><span></span> Se încarcă creatorii...</div></div>
     </section>
-    <div class="media-bottom-line"><span>FAIRPLAY / MEDIA HUB</span><a href="/">ÎNAPOI ACASĂ <b>↗</b></a></div>
+    <div class="media-bottom-line"><span>GoldLegacy / MEDIA HUB</span><a href="/">ÎNAPOI ACASĂ <b>↗</b></a></div>
   </main>
 
   <footer class="site-footer media-footer">
-    <div class="footer-brand"><a class="brand" href="/"><span class="brand-mark">FP</span><span>FAIRPLAY</span></a><p>Orașul e al tău. Scrie-ți povestea.</p><small>Comunitate românească FiveM Roleplay.</small></div>
+    <div class="footer-brand"><a class="brand" href="/"><span class="brand-mark">GL</span><span>GoldLegacy</span></a><p>Orașul e al tău. Scrie-ți povestea.</p><small>Comunitate românească FiveM Roleplay.</small></div>
     <div class="footer-col"><b>PLATFORME</b><a href="/#departamente">Departamente</a><a href="/aplica">Staff</a><a href="/admin.html">Panou Admin</a></div>
     <div class="footer-col"><b>COMUNITATE</b><a href="/evenimente">Evenimente</a><a href="/media">Media</a><a href="/#discordCta">Discord</a></div>
     <div class="footer-col"><b>INFORMAȚII</b><a href="/regulament.html">Regulament & Sancțiuni</a><a href="/">Acasă</a></div>
-    <div class="footer-bottom"><span>© 2026 FAIRPLAY ROLEPLAY. TOATE DREPTURILE REZERVATE.</span><span>FĂCUT PENTRU COMUNITATE.</span></div>
+    <div class="footer-bottom"><span>© 2026 GoldLegacy ROLEPLAY. TOATE DREPTURILE REZERVATE.</span><span>FĂCUT PENTRU COMUNITATE.</span></div>
   </footer>
 
   <script src="/config.js"></script>

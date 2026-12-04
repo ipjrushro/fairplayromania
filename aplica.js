@@ -1,6 +1,6 @@
 (() => {
   const $ = (selector, root = document) => root.querySelector(selector);
-  const config = window.FAIRPLAY_CONFIG || {};
+  const config = window.GoldLegacy_CONFIG || {};
   const sbLib = window.supabase;
   let client = null;
   let session = null;
@@ -19,7 +19,7 @@
   }[ch]));
 
   const applicationMeta = {
-    helper: { label: 'Helper', button: 'Aplică pentru Helper', title: 'Aplicație <em>Helper.</em>', intro: 'Spune-ne ce experiență ai și cum poți contribui la echipa FairPlay.' },
+    helper: { label: 'Helper', button: 'Aplică pentru Helper', title: 'Aplicație <em>Helper.</em>', intro: 'Spune-ne ce experiență ai și cum poți contribui la echipa GoldLegacy.' },
     helper_advanced: { label: 'Helper Avansat', button: 'Aplică pentru Helper Avansat', title: 'Aplicație <em>Helper Avansat.</em>', intro: 'Prezintă-ne experiența ta în Staff și felul în care poți sprijini echipa.' },
     moderator: { label: 'Moderator', button: 'Aplică pentru Moderator', title: 'Aplicație <em>Moderator.</em>', intro: 'Descrie experiența ta și modul în care ai gestiona situațiile dificile din comunitate.' },
     reentry: { label: 'Reintrare Staff', button: 'Solicită reintrarea', title: 'Reintrare <em>Staff.</em>', intro: 'Oferă detalii despre experiența anterioară și atașează 1–3 dovezi relevante.' }
@@ -35,7 +35,7 @@
 
   function userLabel() {
     const meta = session?.user?.user_metadata || {};
-    return meta.global_name || meta.full_name || meta.name || meta.preferred_username || 'Membru FairPlay';
+    return meta.global_name || meta.full_name || meta.name || meta.preferred_username || 'Membru GoldLegacy';
   }
 
   function discordId() {
@@ -171,7 +171,7 @@
     hoursInput.required = isBasicHelper;
     hoursInput.min = isBasicHelper ? '20' : '0';
     hoursInput.placeholder = isBasicHelper ? 'Minimum 20 ore' : 'Completează dacă dorești';
-    $('#playedHoursLabel').innerHTML = isBasicHelper ? 'Ore jucate pe FairPlay <i>*</i>' : 'Ore jucate pe FairPlay';
+    $('#playedHoursLabel').innerHTML = isBasicHelper ? 'Ore jucate pe GoldLegacy <i>*</i>' : 'Ore jucate pe GoldLegacy';
     $('#playedHoursHint').textContent = isBasicHelper ? 'Condiția minimă pentru aplicația Helper este de 20 de ore pe server.' : 'Opțional pentru această poziție; experiența va fi evaluată din răspunsuri.';
     updateAccount();
     modal.classList.add('open');

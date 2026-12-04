@@ -65,7 +65,7 @@
   }
   function renderMessage(message, index) {
     const category = CATEGORIES.find(item => item.key === message.category_key) || { label: message.category_label || 'Magazin', icon: '✦' };
-    const authorName = message.author_username || 'FairPlay Community';
+    const authorName = message.author_username || 'GoldLegacy Community';
     const avatar = safeHttps(message.author_avatar_url);
     const author = avatar ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy">` : `<span class="shop-author-fallback">${escapeHtml(authorName.charAt(0).toUpperCase())}</span>`;
     const content = String(message.content || '').trim();
@@ -85,7 +85,7 @@
       <div class="shop-card-body">
         <div class="shop-message-author">${author}<span><b>${escapeHtml(authorName)}</b><small>${escapeHtml(message.channel_name || category.label)} ${pinned}</small></span></div>
         ${contentHtml}${embedHtml}${mediaHtml}
-        <footer class="shop-card-footer"><small>FAIRPLAY · DISCORD SYNC</small>${source ? `<a class="shop-discord-link" href="${escapeHtml(source)}" target="_blank" rel="noopener noreferrer">MESAJ ORIGINAL ↗</a>` : ''}</footer>
+        <footer class="shop-card-footer"><small>GoldLegacy · DISCORD SYNC</small>${source ? `<a class="shop-discord-link" href="${escapeHtml(source)}" target="_blank" rel="noopener noreferrer">MESAJ ORIGINAL ↗</a>` : ''}</footer>
       </div>
     </article>`;
   }
@@ -137,7 +137,7 @@
       state.lastPayload = data;
       render();
     } catch (error) {
-      console.warn('FairPlay shop:', error.message);
+      console.warn('GoldLegacy shop:', error.message);
       if (!quiet) root.innerHTML = `<div class="shop-error"><span>!</span><b>Nu am putut încărca magazinul.</b><small>${escapeHtml(error.message)}</small></div>`;
     } finally {
       state.loading = false;

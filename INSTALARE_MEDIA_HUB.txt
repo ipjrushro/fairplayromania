@@ -1,6 +1,6 @@
-FAIRPLAY MEDIA HUB — INSTALARE
+GoldLegacy MEDIA HUB — INSTALARE
 
-1. În Supabase → SQL Editor, rulează tot conținutul din FAIRPLAY_MEDIA_HUB_SETUP.sql.
+1. În Supabase → SQL Editor, rulează tot conținutul din GoldLegacy_MEDIA_HUB_SETUP.sql.
 
 2. Înlocuiește în proiectul GitHub fișierele din patch:
    - server.js
@@ -20,9 +20,9 @@ FAIRPLAY MEDIA HUB — INSTALARE
    - SUPABASE_ANON_KEY
    - SUPABASE_SERVICE_ROLE_KEY
    - DISCORD_BOT_TOKEN
-   - DISCORD_GUILD_ID (serverul FairPlay: 1292570139547406356)
+   - DISCORD_GUILD_ID (serverul GoldLegacy: 1292570139547406356)
 
-5. Botul trebuie să fie pe serverul FairPlay și să poată citi datele membrului prin Discord API. Rolul verificat în server este Media Team: 1292570139568509072.
+5. Botul trebuie să fie pe serverul GoldLegacy și să poată citi datele membrului prin Discord API. Rolul verificat în server este Media Team: 1292570139568509072.
    Nu este nevoie de un scope OAuth Discord nou; site-ul verifică rolul prin bot, server-side, după login-ul Discord existent.
 
 6. Fă commit + push pe GitHub și așteaptă redeploy-ul Render. Pagina va fi disponibilă la /media.

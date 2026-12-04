@@ -16,12 +16,12 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
   });
 });
 
-const config = window.FAIRPLAY_CONFIG || {};
+const config = window.GoldLegacy_CONFIG || {};
 const supabaseLib = window.supabase;
-let fairplaySupabase = null;
+let GoldLegacySupabase = null;
 
 if (supabaseLib?.createClient && config.supabaseUrl && config.supabaseAnonKey) {
-  fairplaySupabase = supabaseLib.createClient(
+  GoldLegacySupabase = supabaseLib.createClient(
     config.supabaseUrl,
     config.supabaseAnonKey
   );
@@ -138,14 +138,14 @@ async function refreshAdminMenuAccess(authSession) {
 }
 
 async function signOutNow() {
-  if (!fairplaySupabase) return;
-  const { error } = await fairplaySupabase.auth.signOut();
+  if (!GoldLegacySupabase) return;
+  const { error } = await GoldLegacySupabase.auth.signOut();
   if (error) alert('Deconectarea nu a reușit: ' + error.message);
   else location.reload();
 }
 
 async function saveProfile(user) {
-  if (!fairplaySupabase || !user) return;
+  if (!GoldLegacySupabase || !user) return;
 
   const discordIdentity = user.identities?.find(identity => identity.provider === 'discord');
   const profile = {
@@ -158,22 +158,22 @@ async function saveProfile(user) {
     discord_id: discordIdentity?.id || user.user_metadata?.provider_id || null
   };
 
-  const { error } = await fairplaySupabase
+  const { error } = await GoldLegacySupabase
     .from('profiles')
     .upsert(profile, { onConflict: 'id' });
 
-  if (error) console.error('Nu am putut salva profilul FairPlay:', error.message);
+  if (error) console.error('Nu am putut salva profilul GoldLegacy:', error.message);
 }
 
 async function handleLoginClick(event) {
   event.preventDefault();
 
-  if (!fairplaySupabase) {
+  if (!GoldLegacySupabase) {
     alert('Conexiunea Supabase nu este configurată. Verifică variabilele Render.');
     return;
   }
 
-  const { data } = await fairplaySupabase.auth.getSession();
+  const { data } = await GoldLegacySupabase.auth.getSession();
 
   if (data.session) {
     // Logat: butonul din meniu deschide dropdown-ul, butonul din hero nu face nimic.
@@ -185,7 +185,7 @@ async function handleLoginClick(event) {
     return;
   }
 
-  const { error } = await fairplaySupabase.auth.signInWithOAuth({
+  const { error } = await GoldLegacySupabase.auth.signInWithOAuth({
     provider: 'discord',
     options: {
       redirectTo: window.location.origin,
@@ -198,8 +198,8 @@ async function handleLoginClick(event) {
 
 loginButtons.forEach(button => button.addEventListener('click', handleLoginClick));
 
-if (fairplaySupabase) {
-  fairplaySupabase.auth.onAuthStateChange((event, authSession) => {
+if (GoldLegacySupabase) {
+  GoldLegacySupabase.auth.onAuthStateChange((event, authSession) => {
     if (authSession?.user) {
       showLoggedIn(authSession.user);
       // Verificarea este făcută prin endpoint-ul serverului, nu prin roluri stocate în browser.
@@ -212,7 +212,7 @@ if (fairplaySupabase) {
     }
   });
 
-  fairplaySupabase.auth.getSession().then(({ data, error }) => {
+  GoldLegacySupabase.auth.getSession().then(({ data, error }) => {
     if (error) console.error('Nu am putut verifica sesiunea:', error.message);
     if (data.session?.user) {
       showLoggedIn(data.session.user);
@@ -241,7 +241,7 @@ if (fairplaySupabase) {
   };
   function render(events) {
     if (!events.length) {
-      host.innerHTML = '<div class="events-empty"><span>✦</span><b>Nu există evenimente programate momentan.</b><small>Urmărește Discordul FairPlay pentru următorul anunț.</small></div>';
+      host.innerHTML = '<div class="events-empty"><span>✦</span><b>Nu există evenimente programate momentan.</b><small>Urmărește Discordul GoldLegacy pentru următorul anunț.</small></div>';
       return;
     }
     host.innerHTML = events.map(event => {
@@ -255,7 +255,7 @@ if (fairplaySupabase) {
       return `<article class="public-event-card ${isActive ? 'is-upcoming' : 'is-finished'}">
         ${image}
         <div class="public-event-body">
-          <div class="public-event-topline"><span class="public-event-status ${isActive ? 'active' : 'finished'}"><i></i>${isActive ? 'EVENIMENT ACTIV' : 'EVENIMENT ÎNCHEIAT'}</span><span class="public-event-index">FAIRPLAY / EVENT</span></div>
+          <div class="public-event-topline"><span class="public-event-status ${isActive ? 'active' : 'finished'}"><i></i>${isActive ? 'EVENIMENT ACTIV' : 'EVENIMENT ÎNCHEIAT'}</span><span class="public-event-index">GoldLegacy / EVENT</span></div>
           <div class="public-event-main"><span class="public-event-date"><b>${badge.day}</b><small>${badge.month}</small></span><div class="public-event-heading"><h3>${escapeEvent(event.title)}</h3><p>${escapeEvent(dateTime(event.startsAt))}</p></div></div>
           ${event.description ? `<p class="public-event-description">${escapeEvent(event.description)}</p>` : ''}
           ${prizes}
@@ -272,7 +272,7 @@ if (fairplaySupabase) {
       render(Array.isArray(data.events) ? data.events : []);
     } catch (error) {
       host.innerHTML = '<div class="events-empty"><span>!</span><b>Nu am putut încărca evenimentele.</b><small>Revino în câteva momente.</small></div>';
-      console.warn('FairPlay events:', error.message);
+      console.warn('GoldLegacy events:', error.message);
     }
   }
   load();

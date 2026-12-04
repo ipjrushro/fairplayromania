@@ -1,6 +1,6 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const config = window.FAIRPLAY_CONFIG || {};
+  const config = window.GoldLegacy_CONFIG || {};
   const supabaseLib = window.supabase;
   const supabase = supabaseLib?.createClient && config.supabaseUrl && config.supabaseAnonKey
     ? supabaseLib.createClient(config.supabaseUrl, config.supabaseAnonKey) : null;

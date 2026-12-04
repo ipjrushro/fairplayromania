@@ -1,4 +1,4 @@
-/* FairPlay PREMIUM layer — efecte vizuale comune (nu modifică nicio funcție a site-ului) */
+/* GoldLegacy PREMIUM layer — efecte vizuale comune (nu modifică nicio funcție a site-ului) */
 (() => {
   'use strict';
   const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;

@@ -1,16 +1,16 @@
-# FairPlay Roleplay – Site & Control Center
+# GoldLegacy Roleplay – Site & Control Center
 
 ## Ce include
-- Site-ul public FairPlay și regulamentul premium.
+- Site-ul public GoldLegacy și regulamentul premium.
 - `/admin.html` – Control Center pentru Staff și Conducere.
 - Autentificare prin Discord OAuth folosind Supabase Auth.
 - Verificare de acces pe server pentru fiecare cerere administrativă.
-- 14 grade FairPlay cu ierarhie distinctă și niveluri de acces.
+- 14 grade GoldLegacy cu ierarhie distinctă și niveluri de acces.
 - Maparea ID-urilor rolurilor Discord administrată direct din Control Center.
 - Override de grad din site: `Discord`, `Site` sau `Dezactivat`.
 - Jurnal de audit pentru schimbările administrative, mapări și sincronizări.
 
-## Ierarhia FairPlay
+## Ierarhia GoldLegacy
 
 **Staff**
 1. Staff Member
@@ -35,10 +35,10 @@ Pragul Conducerii este **Coordonator Staff inclusiv**. Gradele sunt folosite la 
 ## 1. Supabase – setup / migrare
 1. Deschide Supabase Dashboard > SQL Editor.
 2. Rulează integral `supabase/setup.sql`.
-3. Scriptul este reexecutabil: adaugă coloanele noi, creează tabela de setări și inserează maparea inițială furnizată de FairPlay doar dacă nu există deja o mapare.
+3. Scriptul este reexecutabil: adaugă coloanele noi, creează tabela de setări și inserează maparea inițială furnizată de GoldLegacy doar dacă nu există deja o mapare.
 4. Păstrează RLS activ. Tabelele administrative sunt accesate de server prin `SUPABASE_SERVICE_ROLE_KEY`.
 
-Tabela `fairplay_admin_settings` stochează ID-urile rolurilor Discord. Aceste ID-uri se pot modifica ulterior din **Control Center > Roluri & permisiuni**, fără editarea Environment-ului Render.
+Tabela `GoldLegacy_admin_settings` stochează ID-urile rolurilor Discord. Aceste ID-uri se pot modifica ulterior din **Control Center > Roluri & permisiuni**, fără editarea Environment-ului Render.
 
 ## 2. Render – variabile Environment
 
@@ -50,13 +50,13 @@ Adaugă sau păstrează:
 | `SUPABASE_ANON_KEY` | cheia anon/publishable Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | cheia privată service_role – doar pe server |
 | `DISCORD_BOT_TOKEN` | tokenul privat al botului Discord |
-| `DISCORD_GUILD_ID` | ID-ul serverului Discord FairPlay |
-| `FAIRPLAY_BOOTSTRAP_DISCORD_IDS` | opțional, ID-uri personale Discord pentru acces de recuperare de urgență |
+| `DISCORD_GUILD_ID` | ID-ul serverului Discord GoldLegacy |
+| `GoldLegacy_BOOTSTRAP_DISCORD_IDS` | opțional, ID-uri personale Discord pentru acces de recuperare de urgență |
 
 **Nu mai este necesară variabila `DISCORD_ROLE_MAP_JSON`.** Maparea celor 14 roluri este deja precompletată în SQL și se gestionează din site. `DISCORD_BOT_TOKEN` și `DISCORD_GUILD_ID` rămân în Render, deoarece sunt necesare apelurilor server-la-server către Discord.
 
 ## 3. Bot Discord
-- Invită botul în serverul FairPlay.
+- Invită botul în serverul GoldLegacy.
 - În Discord Developer Portal > Bot, activează `Server Members Intent`.
 - Verifică tokenul și ID-ul serverului.
 - Nu publica tokenul botului și nu îl trimite în conversații.
@@ -70,7 +70,7 @@ Adaugă sau păstrează:
 - După rularea SQL-ului și configurarea botului, un membru care deține unul dintre rolurile mapate se poate autentifica prin Discord.
 - Gradul `Coordonator Staff` sau orice grad deasupra oferă acces la administrare.
 - Nu este necesar un Discord User ID de bootstrap în configurarea normală.
-- `FAIRPLAY_BOOTSTRAP_DISCORD_IDS` rămâne opțional, exclusiv ca mecanism de recuperare.
+- `GoldLegacy_BOOTSTRAP_DISCORD_IDS` rămâne opțional, exclusiv ca mecanism de recuperare.
 
 ## 6. Administrarea din site
 
@@ -102,7 +102,7 @@ Un manager poate modifica doar membri cu grad inferior propriului grad și nu î
 
 ## 8. Magazin sincronizat automat din Discord
 
-Pagina publică `/magazin` afișează mesajele din cele cinci canale FairPlay:
+Pagina publică `/magazin` afișează mesajele din cele cinci canale GoldLegacy:
 - Oferte Speciale: `1576743521187135578`
 - Diverse: `1576743581904015510`
 - Grade Staff: `1576743652158607581`
@@ -114,15 +114,15 @@ Sincronizarea folosește Discord Gateway prin `discord.js`:
 - Actualizare imediată la mesaj nou sau editat.
 - Eliminarea mesajului din site la ștergere în Discord.
 - Reconciliere completă la fiecare 6 ore pentru recuperarea evenimentelor ratate în timpul opririlor.
-- Atașamentele Discord acceptate sunt arhivate în bucket-ul public `fairplay-shop-media`, pentru a evita expirarea adreselor CDN semnate.
+- Atașamentele Discord acceptate sunt arhivate în bucket-ul public `GoldLegacy-shop-media`, pentru a evita expirarea adreselor CDN semnate.
 
 ### Migrare Supabase
-Rulează integral `supabase/fairplay_shop_setup.sql` în Supabase SQL Editor înainte de redeploy. Tabelele nu sunt accesibile direct din browser; citirea și scrierea sunt făcute de server prin `SUPABASE_SERVICE_ROLE_KEY`.
+Rulează integral `supabase/GoldLegacy_shop_setup.sql` în Supabase SQL Editor înainte de redeploy. Tabelele nu sunt accesibile direct din browser; citirea și scrierea sunt făcute de server prin `SUPABASE_SERVICE_ROLE_KEY`.
 
 ### Discord Developer Portal
 În Bot > Privileged Gateway Intents, activează **Message Content Intent**. Discord cere acest intent pentru ca aplicația să primească `content`, `embeds`, `attachments` și alte câmpuri de mesaj. Referință: https://discord.com/developers/docs/events/gateway#message-content-intent.
 
-Botul trebuie să fie în serverul FairPlay și să aibă, în fiecare din cele cinci canale, permisiunile `View Channel` și `Read Message History`. Nu este necesară o variabilă nouă în Render: se reutilizează `DISCORD_BOT_TOKEN` și `DISCORD_GUILD_ID` existente.
+Botul trebuie să fie în serverul GoldLegacy și să aibă, în fiecare din cele cinci canale, permisiunile `View Channel` și `Read Message History`. Nu este necesară o variabilă nouă în Render: se reutilizează `DISCORD_BOT_TOKEN` și `DISCORD_GUILD_ID` existente.
 
 ### Deploy
 Render instalează automat dependența `discord.js` din `package.json` la deploy. Versiunea `14.28.1` acceptă Node.js 18 sau mai nou. După instalarea SQL, fă commit + push și redeploy. Pagina este disponibilă la `/magazin`.
