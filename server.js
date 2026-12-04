@@ -499,8 +499,17 @@ function parseEventStartAt(message, embeds) {
 
   const dateField = fieldPairs.find(field => /data|dată|ziua|când|cand|when|date/i.test(field.name));
   const timeField = fieldPairs.find(field => /ora|time|începe|incepe|start/i.test(field.name));
-  const dateParts = parseRomanianDateParts(`${dateField?.value || ''}\n${allText}`);
-  if (!dateParts) return null;
+  let dateParts = parseRomanianDateParts(`${dateField?.value || ''}\n${allText}`);
+  // Formatul GoldLegacy folosit în canal poate conține doar „Ora: 20:20”,
+  // fără o dată explicită. În acest caz folosim data mesajului Discord
+  // (fusul Europe/Bucharest), iar dacă ora anunțată a trecut deja în ziua
+  // publicării, presupunem următoarea zi pentru eveniment.
+  const messageTimestamp = message?.timestamp ? new Date(message.timestamp) : null;
+  const messageLocalParts = messageTimestamp && Number.isFinite(messageTimestamp.getTime())
+    ? new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(messageTimestamp).split('-').map(Number)
+    : null;
   // Câmpul „Ora” are prioritate. La căutarea generică eliminăm mai întâi datele,
   // ca 05.12.2026 să nu fie confundat cu ora 05:12.
   const explicitTimeSource = timeField?.value || '';
@@ -514,6 +523,21 @@ function parseEventStartAt(message, embeds) {
   if (!timeMatch) return null;
   const hour = Number(timeMatch[1]);
   const minute = Number(timeMatch[2]);
+  if (!dateParts && messageLocalParts?.length === 3) {
+    const [year, month, day] = messageLocalParts;
+    dateParts = { year, month, day };
+    const publishedHour = Number(new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Bucharest', hour: '2-digit', hourCycle: 'h23'
+    }).format(messageTimestamp));
+    const publishedMinute = Number(new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Bucharest', minute: '2-digit'
+    }).format(messageTimestamp));
+    if (hour * 60 + minute <= publishedHour * 60 + publishedMinute) {
+      const nextDay = new Date(Date.UTC(year, month - 1, day + 1));
+      dateParts = { year: nextDay.getUTCFullYear(), month: nextDay.getUTCMonth() + 1, day: nextDay.getUTCDate() };
+    }
+  }
+  if (!dateParts) return null;
   const { year, month, day } = dateParts;
   if (year < 2020 || month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return null;
   const parsed = romanianLocalDateToUtc(year, month, day, hour, minute);
