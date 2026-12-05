@@ -8,6 +8,7 @@
   let me = null;
   let staffItems = [];
   let applicationItems = [];
+  let leaveItems = [];
   let staffDocItems = [];
   let staffDocSaved = new Map();
   let settingsData = null;
@@ -772,7 +773,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
   }
 
   function setupViewNavigation() {
-    const labels = { overview: 'OVERVIEW', staff: 'MANAGEMENT STAFF', docs: 'DOCUMENT STAFF', applications: 'APLICAȚII STAFF', settings: 'ROLURI & PERMISIUNI', events: 'EVENIMENTE', activity: 'ACTIVITATE' };
+    const labels = { overview: 'OVERVIEW', staff: 'MANAGEMENT STAFF', leave: 'CONCEDII & ÎNVOIRI', docs: 'DOCUMENT STAFF', applications: 'APLICAȚII STAFF', settings: 'ROLURI & PERMISIUNI', events: 'EVENIMENTE', activity: 'ACTIVITATE' };
     function openView(name) {
       const isManager = me?.access?.role === 'conducere';
       if ((name === 'staff' || name === 'docs' || name === 'applications' || name === 'settings' || name === 'events') && !isManager) return;
@@ -781,6 +782,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
       $('#breadcrumbCurrent').textContent = labels[name] || 'OVERVIEW';
       $('#adminSidebar').classList.remove('open');
       if (name === 'staff') loadStaff().catch(error => notify(error.message, 'error'));
+      if (name === 'leave') loadLeaveRequests().catch(error => notify(error.message, 'error'));
       if (name === 'docs') loadStaffDocs().catch(error => notify(error.message, 'error'));
       if (name === 'applications') loadApplications().catch(error => notify(error.message, 'error'));
       if (name === 'settings') loadSettings().catch(error => notify(error.message, 'error'));
@@ -884,7 +886,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
     const term = ($('#staffSearch')?.value || '').trim().toLocaleLowerCase('ro');
     const filtered = staffItems.filter(row => `${row.username} ${row.discordId || ''} ${row.gradeLabel || ''}`.toLocaleLowerCase('ro').includes(term));
     if (!filtered.length) {
-      host.innerHTML = '<tr><td colspan="5" class="empty-state">Nu am găsit membri cu grade GoldLegacy pentru această căutare.</td></tr>';
+      host.innerHTML = '<tr><td colspan="6" class="empty-state">Nu am găsit membri cu grade GoldLegacy pentru această căutare.</td></tr>';
       return;
     }
     const myRank = gradeRank(me?.access?.grade);
@@ -907,6 +909,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
       return `<tr data-user-row="${escapeHtml(row.id || '')}" data-discord-id="${escapeHtml(row.discordId || '')}">
         <td><div class="member-cell"><span class="member-mini">${avatar}</span><span><b>${escapeHtml(row.username)}</b><small>${escapeHtml(row.discordId || 'Discord ID indisponibil')}</small></span></div></td>
         <td><span class="table-role ${escapeHtml(row.role)}">${escapeHtml(row.gradeLabel || 'Fără acces')}</span></td>
+        <td><span class="absence-pill ${row.absence ? 'active' : 'available'}">${row.absence ? `● ${escapeHtml(row.absence)}` : '● Disponibil'}</span></td>
         <td><span class="source-label">${escapeHtml(displaySource(row.source))}</span></td>
         <td>${accessControls}</td>
         <td><div class="row-actions">${action}</div></td>
@@ -938,6 +941,74 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
       button.disabled = false;
       button.textContent = 'Salvează';
     }
+  }
+
+  function leaveDate(value) {
+    try { return new Date(value).toLocaleString('ro-RO', { dateStyle: 'medium', timeStyle: 'short' }); }
+    catch { return String(value || '—'); }
+  }
+
+  function leaveStatusLabel(status) {
+    return status === 'approved' ? 'Acceptată' : status === 'rejected' ? 'Respinsă' : 'În așteptare';
+  }
+
+  function renderLeaveRequests() {
+    const host = $('#leaveRequestsList');
+    if (!host) return;
+    const filter = $('#leaveFilter')?.value || 'all';
+    const rows = leaveItems.filter(item => filter === 'all' || item.status === filter);
+    const isManager = me?.access?.role === 'conducere';
+    $('#leaveListTitle').textContent = isManager ? 'Solicitările echipei' : 'Solicitările mele';
+    $('#leaveNavCount').textContent = isManager ? String(leaveItems.filter(x => x.status === 'pending').length) : '';
+    if (!rows.length) {
+      host.innerHTML = '<div class="empty-state">Nu există solicitări pentru filtrul selectat.</div>';
+      return;
+    }
+    host.innerHTML = rows.map(item => {
+      const type = item.request_type === 'concediu' ? 'Concediu' : 'Învoire';
+      const controls = isManager && item.status === 'pending' ? `<div class="leave-actions"><button class="primary-button" data-leave-decision="approved" data-leave-id="${escapeHtml(item.id)}">Acceptă</button><button class="secondary-button danger-button" data-leave-decision="rejected" data-leave-id="${escapeHtml(item.id)}">Respinge</button></div>` : '';
+      const notification = item.notification_status === 'failed' ? '<small class="leave-notice-error">DM-ul Discord nu a putut fi trimis. Verifică dacă utilizatorul permite mesaje private.</small>' : item.notification_status === 'sent' ? '<small class="leave-notice-ok">Mesaj privat trimis pe Discord</small>' : '';
+      return `<article class="leave-request-item"><div class="leave-request-main"><div class="leave-request-top"><b>${escapeHtml(item.username || (item.request_type === 'concediu' ? 'Solicitare concediu' : 'Solicitare învoire'))}</b><span class="application-status-badge ${escapeHtml(item.status)}">${leaveStatusLabel(item.status)}</span></div><div class="leave-request-meta"><span>${type}</span><span>${leaveDate(item.starts_at)} – ${leaveDate(item.ends_at)}</span>${isManager ? `<span>Discord: ${escapeHtml(item.discord_id || '—')}</span>` : ''}</div><p>${escapeHtml(item.reason || '')}</p>${item.reviewer_note ? `<small>Mesaj conducere: ${escapeHtml(item.reviewer_note)}</small>` : ''}${notification}</div>${controls}</article>`;
+    }).join('');
+    $$('[data-leave-decision]').forEach(button => button.addEventListener('click', () => decideLeave(button.dataset.leaveId, button.dataset.leaveDecision)));
+  }
+
+  async function loadLeaveRequests() {
+    const isManager = me?.access?.role === 'conducere';
+    const data = await api(isManager ? '/api/admin/leave-requests' : '/api/staff/leave-requests/mine');
+    leaveItems = data.items || [];
+    renderLeaveRequests();
+  }
+
+  async function decideLeave(id, status) {
+    const action = status === 'approved' ? 'accepți' : 'respingi';
+    if (!confirm(`Confirmi că ${action} această solicitare? Membrul va primi un mesaj privat pe Discord.`)) return;
+    const reviewerNote = prompt('Mesaj pentru membru (opțional):') || '';
+    try {
+      const result = await api('/api/admin/leave-requests/decision', { method: 'POST', body: { id, status, reviewerNote } });
+      notify(status === 'approved' ? 'Solicitarea a fost acceptată.' : 'Solicitarea a fost respinsă.');
+      if (result.dmStatus !== 'sent') notify(`Decizia a fost salvată, dar DM-ul nu a plecat: ${result.dmError || 'verifică botul Discord.'}`, 'error');
+      await Promise.all([loadLeaveRequests(), loadStaff().catch(() => {})]);
+      loadActivity().catch(() => {});
+    } catch (error) { notify(error.message, 'error'); }
+  }
+
+  async function submitLeaveRequest(event) {
+    event.preventDefault();
+    const button = $('#submitLeave');
+    button.disabled = true;
+    try {
+      await api('/api/staff/leave-requests', { method: 'POST', body: {
+        requestType: $('#leaveType').value,
+        startsAt: new Date($('#leaveStarts').value).toISOString(),
+        endsAt: new Date($('#leaveEnds').value).toISOString(),
+        reason: $('#leaveReason').value
+      }});
+      $('#leaveRequestForm').reset();
+      notify('Solicitarea a fost trimisă către Conducere.');
+      await loadLeaveRequests();
+    } catch (error) { notify(error.message, 'error'); }
+    finally { button.disabled = false; }
   }
 
   async function syncDiscord() {
@@ -986,6 +1057,9 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
     $('#generateStaffDocs')?.addEventListener('click', saveAndGenerateStaffDocs);
     $('#generateStaffDocsBottom')?.addEventListener('click', saveAndGenerateStaffDocs);
     $('#refreshStaffDocs')?.addEventListener('click', () => loadStaffDocs().then(() => notify('Documentul Staff a fost reîmprospătat.')).catch(error => notify(error.message, 'error')));
+    $('#leaveRequestForm')?.addEventListener('submit', submitLeaveRequest);
+    $('#leaveFilter')?.addEventListener('change', renderLeaveRequests);
+    $('#refreshLeave')?.addEventListener('click', () => loadLeaveRequests().then(() => notify('Solicitările au fost actualizate.')).catch(error => notify(error.message, 'error')));
     $('#applicationsSearch')?.addEventListener('input', renderApplications);
     $('#applicationFilter')?.addEventListener('change', renderApplications);
     $('#refreshApplications')?.addEventListener('click', () => loadApplications().then(() => notify('Aplicațiile au fost actualizate.')).catch(error => notify(error.message, 'error')));
@@ -1066,6 +1140,7 @@ ${content || '<div class="empty-message">Nu există membri eligibili pentru docu
         await loadDiscordEventsSettings();
       }
       await loadActivity();
+      await loadLeaveRequests().catch(() => {});
     } catch (loadError) {
       notify(loadError.message, 'error');
     }

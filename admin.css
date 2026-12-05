@@ -266,3 +266,29 @@
 .application-notification .application-log-status{margin-left:auto}
 .application-notification button{height:30px;padding:0 11px;border:1px solid #ffbd5a55;border-radius:4px 9px 4px 9px;background:#ffbd5a12;color:#f5d38f;font-size:8px;font-weight:850;cursor:pointer}
 .application-notification button:disabled{opacity:.55;cursor:wait}
+
+/* GoldLegacy staff leave / permission requests */
+.leave-request-card,.leave-inbox-card{padding:22px;margin-top:16px}
+.leave-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:16px}
+.leave-form label{display:grid;gap:7px;color:#c9ba9c;font-size:9px;font-weight:850;letter-spacing:.7px}
+.leave-form input,.leave-form select,.leave-form textarea{width:100%;min-height:42px;padding:10px 12px;border:1px solid #3b2b16;border-radius:5px 11px 5px 11px;background:#100d0e;color:#fcf3e0;font:inherit;font-size:11px;letter-spacing:0;outline:none}
+.leave-form textarea{resize:vertical;min-height:82px}
+.leave-form input:focus,.leave-form select:focus,.leave-form textarea:focus{border-color:#f5b900;box-shadow:0 0 0 3px #f5b90012}
+.leave-form .leave-reason{grid-column:1/-1}
+.leave-form .primary-button{justify-self:start;min-width:190px}
+.leave-list{display:grid}
+.leave-request-item{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:17px 2px;border-top:1px solid #ffffff12}
+.leave-request-main{min-width:0;flex:1}
+.leave-request-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.leave-request-top>b{color:#f9eacb;font-size:12px}
+.leave-request-meta{display:flex;gap:9px 16px;flex-wrap:wrap;margin-top:9px;color:#c9ba9c;font-size:9px}
+.leave-request-main>p{margin:10px 0 0;color:#ddd2bd;font-size:10px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.leave-request-main>small{display:block;margin-top:8px;color:#c9ba9c;font-size:9px}
+.leave-request-main .leave-notice-error{color:#ff9ba8}.leave-request-main .leave-notice-ok{color:#e7b340}
+.leave-actions{display:flex;gap:8px;flex-wrap:wrap;flex:0 0 auto}
+.leave-actions .primary-button,.leave-actions .secondary-button{min-height:34px;padding:0 12px;font-size:9px}
+.danger-button{border-color:#ff536655!important;color:#ff9ba8!important}
+.absence-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:20px;font-size:8px;font-weight:850;white-space:nowrap}
+.absence-pill.active{background:#ffbd5a16;border:1px solid #ffbd5a55;color:#f5cf7a}
+.absence-pill.available{background:#ffffff08;border:1px solid #ffffff16;color:#9eaa9d}
+@media(max-width:720px){.leave-form{grid-template-columns:1fr}.leave-form .leave-reason{grid-column:auto}.leave-request-item{flex-direction:column}.leave-actions{width:100%}.leave-actions button{flex:1}}

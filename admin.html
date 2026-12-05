@@ -54,6 +54,7 @@
       <nav class="admin-nav" aria-label="Navigare administrare">
         <button class="nav-item active" data-view="overview"><span class="nav-ico">◈</span> Overview</button>
         <button class="nav-item" data-view="staff" id="staffNav" hidden><span class="nav-ico">♙</span> Management Staff <span class="nav-count" id="staffNavCount">0</span></button>
+        <button class="nav-item" data-view="leave"><span class="nav-ico">▣</span> Concedii & învoiri <span class="nav-count" id="leaveNavCount">0</span></button>
         <button class="nav-item" data-view="docs" id="docsNav" hidden><span class="nav-ico">▤</span> Document Staff</button>
         <button class="nav-item" data-view="applications" id="applicationsNav" hidden><span class="nav-ico">✉</span> Aplicații Staff <span class="nav-count" id="applicationsNavCount">0</span></button>
         <button class="nav-item" data-view="settings" id="settingsNav" hidden><span class="nav-ico">⚙</span> Roluri & permisiuni</button>
@@ -121,10 +122,29 @@
           <div class="stats-grid staff-stats"><article class="stat-card"><small>MEMBRI LISTAȚI</small><b id="staffTotal">—</b><span>Membri Staff din Discord și site</span></article><article class="stat-card"><small>STAFF ACTIV</small><b id="staffCount">—</b><span>Acces Staff</span></article><article class="stat-card"><small>CONDUCERE</small><b id="leadCount">—</b><span>Acces de conducere</span></article><article class="stat-card"><small>CONTURI DISCORD</small><b id="linkedCount">—</b><span>Identități Discord importate</span></article></div>
           <article class="surface-card roster-card">
             <div class="roster-toolbar"><div><span class="eyebrow">MEMBERS DIRECTORY</span><h3>Directorul echipei</h3></div><label class="search-box"><span>⌕</span><input id="staffSearch" type="search" placeholder="Caută după nume sau Discord ID..."></label></div>
-            <div class="table-wrap"><table class="staff-table"><thead><tr><th>MEMBRU</th><th>GRAD EFECTIV</th><th>SURSĂ ACCES</th><th>MOD DE ACCES</th><th>ACȚIUNI</th></tr></thead><tbody id="staffRows"><tr><td colspan="5" class="empty-state">Se încarcă membrii…</td></tr></tbody></table></div>
+            <div class="table-wrap"><table class="staff-table"><thead><tr><th>MEMBRU</th><th>GRAD EFECTIV</th><th>DISPONIBILITATE</th><th>SURSĂ ACCES</th><th>MOD DE ACCES</th><th>ACȚIUNI</th></tr></thead><tbody id="staffRows"><tr><td colspan="6" class="empty-state">Se încarcă membrii…</td></tr></tbody></table></div>
             <div class="table-foot" id="staffFoot">Membrii cu roluri GoldLegacy apar după sincronizarea listei Discord.</div>
           </article>
           <p class="permission-note"><b>Notă:</b> toți membrii cu unul dintre rolurile GoldLegacy apar după sincronizarea Discord, chiar dacă nu s-au autentificat încă pe site. Pentru override manual de grad sau dezactivarea accesului, membrul trebuie să se autentifice cel puțin o dată.</p>
+        </section>
+
+        <section class="view-section" id="view-leave">
+          <div class="page-heading compact-heading"><div><span class="eyebrow">PEOPLE / TIME OFF</span><h1>Concedii & <em>învoiri.</em></h1><p>Trimite o solicitare sau gestionează cererile de absență ale echipei.</p></div><button class="secondary-button" id="refreshLeave">↻ Reîmprospătează</button></div>
+          <article class="surface-card leave-request-card">
+            <div class="card-head"><div><span class="eyebrow">NEW REQUEST</span><h3>Trimite o solicitare</h3><p class="settings-subcopy">Alege concediu pentru o perioadă mai lungă sau învoire pentru o absență punctuală.</p></div></div>
+            <form id="leaveRequestForm" class="leave-form">
+              <label>Tip solicitare<select id="leaveType" class="mode-select" required><option value="concediu">Concediu</option><option value="invoire">Învoire</option></select></label>
+              <label>Începe la<input id="leaveStarts" type="datetime-local" required></label>
+              <label>Se încheie la<input id="leaveEnds" type="datetime-local" required></label>
+              <label class="leave-reason">Motiv / detalii<textarea id="leaveReason" rows="3" maxlength="1000" required placeholder="Descrie motivul solicitării..."></textarea></label>
+              <button class="primary-button" type="submit" id="submitLeave">Trimite solicitarea</button>
+            </form>
+          </article>
+          <article class="surface-card leave-inbox-card">
+            <div class="roster-toolbar"><div><span class="eyebrow">REQUEST INBOX</span><h3 id="leaveListTitle">Solicitările mele</h3></div><select id="leaveFilter" class="mode-select"><option value="all">Toate solicitările</option><option value="pending">În așteptare</option><option value="approved">Acceptate</option><option value="rejected">Respinse</option></select></div>
+            <div id="leaveRequestsList" class="leave-list"><div class="empty-state">Se încarcă solicitările…</div></div>
+          </article>
+          <p class="permission-note">Solicitările acceptate sunt afișate automat în Management Staff pe perioada aprobată. La acceptare sau respingere, membrul primește un mesaj privat pe Discord.</p>
         </section>
 
         <section class="view-section" id="view-applications">

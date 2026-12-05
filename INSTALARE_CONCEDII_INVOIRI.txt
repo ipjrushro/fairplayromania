@@ -1,0 +1,11 @@
+GoldLegacy — Concedii & învoiri Staff
+
+1. Rulează fișierul supabase/GoldLegacy_staff_leave_requests.sql în Supabase Dashboard > SQL Editor.
+2. Înlocuiește fișierele proiectului din GitHub cu cele din această arhivă (sau încarcă întregul proiect, păstrând valorile Environment din Render).
+3. Fă commit/push și așteaptă deploy-ul Render.
+4. Verifică în Render Environment că DISCORD_BOT_TOKEN, SUPABASE_URL și SUPABASE_SERVICE_ROLE_KEY sunt configurate.
+5. Intră în Control Center > Concedii & învoiri. Membrii Staff pot trimite solicitări; Conducerea poate accepta sau respinge.
+6. După aprobare/respingere, serverul încearcă să trimită DM pe Discord. În caz de eșec, panoul afișează eroarea de notificare.
+7. Solicitările aprobate care sunt în perioada curentă apar în Management Staff la coloana DISPONIBILITATE.
+
+Notă: nu publica cheia service_role în frontend și nu o introduce în GitHub. Migrarea activează RLS fără politici publice; operațiile se fac exclusiv prin server.

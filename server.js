@@ -1005,13 +1005,15 @@ async function handleAdminApi(req, res, pathname) {
     if (req.method === 'GET' && pathname === '/api/admin/staff') {
       const manager = await requireManager(req, res);
       if (!manager) return;
-      const [profiles, overrides, syncs, directory, settings] = await Promise.all([
+      const [profiles, overrides, syncs, directory, settings, leaveRequests] = await Promise.all([
         supabaseRest('profiles', 'select=id,username,avatar_url,discord_id&order=username.asc&limit=5000'),
         supabaseRest('staff_access', 'select=user_id,access_mode,site_role,site_grade,note,updated_at&limit=5000'),
         supabaseRest('discord_role_sync', 'select=user_id,discord_id,discord_roles,mapped_role,mapped_grade,in_guild,synced_at,last_error&limit=5000'),
         supabaseRest('discord_staff_directory', 'select=discord_id,username,display_name,avatar_url,discord_roles,mapped_role,mapped_grade,in_guild,is_staff,synced_at&is_staff=eq.true&in_guild=eq.true&limit=5000'),
-        getAdminSettings()
+        getAdminSettings(),
+        supabaseRest('staff_leave_requests', 'select=discord_id,request_type,starts_at,ends_at,status&status=eq.approved&limit=2000').catch(() => [])
       ]);
+      const activeLeaveByDiscord = new Map((leaveRequests || []).filter(item => { const now = Date.now(); return new Date(item.starts_at).getTime() <= now && new Date(item.ends_at).getTime() >= now; }).map(item => [String(item.discord_id), item]));
       const profileById = new Map((profiles || []).map(row => [row.id, row]));
       const profileByDiscord = new Map((profiles || []).filter(row => row.discord_id).map(row => [String(row.discord_id), row]));
       const overrideById = new Map((overrides || []).map(row => [row.user_id, row]));
@@ -1054,7 +1056,8 @@ async function handleAdminApi(req, res, pathname) {
           inGuild: discordRow?.in_guild ?? sync?.in_guild ?? null,
           lastSyncedAt: discordRow?.synced_at || sync?.synced_at || null,
           note: override?.note || '',
-          linkedToSite: Boolean(profile?.id)
+          linkedToSite: Boolean(profile?.id),
+          absence: discordId && activeLeaveByDiscord.has(discordId) ? (activeLeaveByDiscord.get(discordId).request_type === 'concediu' ? 'Concediu' : 'Învoire') : null
         };
       };
 
@@ -1335,6 +1338,43 @@ async function handleAdminApi(req, res, pathname) {
       return sendJson(res, 200, { ok: true, message: 'Permisiunile și gradul au fost actualizate.' });
     }
 
+    if (req.method === 'GET' && pathname === '/api/admin/leave-requests') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const [rows, profiles] = await Promise.all([
+        supabaseRest('staff_leave_requests', 'select=id,user_id,discord_id,request_type,starts_at,ends_at,reason,status,reviewer_note,submitted_at,reviewed_at,notification_status,notification_error&order=submitted_at.desc&limit=300'),
+        supabaseRest('profiles', 'select=id,username&limit=2000')
+      ]);
+      const names = new Map((profiles || []).map(x => [x.id, x.username || 'Membru']));
+      return sendJson(res, 200, { ok: true, items: (rows || []).map(row => ({ ...row, username: names.get(row.user_id) || 'Membru GoldLegacy' })) });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/leave-requests/decision') {
+      const manager = await requireManager(req, res);
+      if (!manager) return;
+      const body = await readJsonBody(req);
+      const id = String(body.id || '').trim();
+      const status = String(body.status || '');
+      const reviewerNote = String(body.reviewerNote || '').trim().slice(0, 800);
+      if (!UUID_RE.test(id) || !['approved', 'rejected'].includes(status)) return sendJson(res, 400, { error: 'Cererea sau decizia nu este validă.' });
+      const rows = await supabaseRest('staff_leave_requests', `select=id,user_id,discord_id,request_type,starts_at,ends_at,reason,status&id=eq.${encodeURIComponent(id)}&limit=1`);
+      const request = rows?.[0];
+      if (!request) return sendJson(res, 404, { error: 'Solicitarea nu a fost găsită.' });
+      if (request.status !== 'pending') return sendJson(res, 409, { error: 'Această solicitare a fost deja soluționată.' });
+      const reviewedAt = new Date().toISOString();
+      await supabaseRest('staff_leave_requests', `id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', prefer: 'return=minimal', body: { status, reviewer_note: reviewerNote, reviewed_by: manager.user.id, reviewed_at: reviewedAt } });
+      let dmStatus = 'sent', dmError = null;
+      try {
+        const typeLabel = request.request_type === 'concediu' ? 'concediu' : 'învoire';
+        const fmt = value => new Date(value).toLocaleString('ro-RO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Bucharest' });
+        const message = ['📋 **GoldLegacy — răspuns solicitare**', '', status === 'approved' ? '✅ **Solicitarea ta a fost ACCEPTATĂ.**' : '❌ **Solicitarea ta a fost RESPINSĂ.**', `**Tip:** ${typeLabel}`, `**Perioadă:** ${fmt(request.starts_at)} – ${fmt(request.ends_at)}`, reviewerNote ? `**Mesaj din partea Conducerii:** ${reviewerNote}` : '', '', 'GoldLegacy România Roleplay'].filter(Boolean).join('\n');
+        await sendDiscordUserDm(request.discord_id, message);
+      } catch (error) { dmStatus = 'failed'; dmError = error.message || 'Nu am putut trimite mesajul privat.'; }
+      await supabaseRest('staff_leave_requests', `id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', prefer: 'return=minimal', body: { notification_status: dmStatus, notification_error: dmError } });
+      await writeAudit(manager.user.id, `staff.leave.${status}`, request.user_id, { requestId: id, requestType: request.request_type, dmStatus });
+      return sendJson(res, 200, { ok: true, dmStatus, dmError });
+    }
+
     if (req.method === 'GET' && pathname === '/api/admin/application-settings') {
       const manager = await requireManager(req, res);
       if (!manager) return;
@@ -1551,6 +1591,33 @@ async function handleStaffApi(req, res, pathname) {
     const verified = await verifyUser(req);
     if (verified.error) return sendJson(res, verified.status || 401, { error: verified.error });
     const user = verified.user;
+
+    if (req.method === 'GET' && pathname === '/api/staff/leave-requests/mine') {
+      const rows = await supabaseRest('staff_leave_requests', `select=id,request_type,starts_at,ends_at,reason,status,reviewer_note,submitted_at,reviewed_at,notification_status&user_id=eq.${encodeURIComponent(user.id)}&order=submitted_at.desc&limit=30`);
+      return sendJson(res, 200, { ok: true, items: rows || [] });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/staff/leave-requests') {
+      const accessContext = await getAuthedContext(req);
+      if (accessContext.error) return sendJson(res, accessContext.status || 401, { error: accessContext.error });
+      if (!accessContext.access.allowed || !['staff', 'conducere'].includes(accessContext.access.role)) return sendJson(res, 403, { error: 'Doar membrii Staff pot trimite solicitări de concediu sau învoire.' });
+      const body = await readJsonBody(req);
+      const requestType = String(body.requestType || '');
+      const startsAt = new Date(body.startsAt);
+      const endsAt = new Date(body.endsAt);
+      const reason = String(body.reason || '').trim().slice(0, 1000);
+      if (!['concediu', 'invoire'].includes(requestType) || !Number.isFinite(startsAt.getTime()) || !Number.isFinite(endsAt.getTime()) || endsAt <= startsAt || !reason) return sendJson(res, 400, { error: 'Completează corect tipul, perioada și motivul solicitării.' });
+      if (startsAt.getTime() < Date.now() - 86400000 || endsAt.getTime() - startsAt.getTime() > 45 * 86400000) return sendJson(res, 400, { error: 'Perioada trebuie să fie viitoare și nu poate depăși 45 de zile.' });
+      const profileRows = await supabaseRest('profiles', `select=id,username,discord_id&id=eq.${encodeURIComponent(user.id)}&limit=1`);
+      const profile = profileRows?.[0];
+      const discordId = String(accessContext.access.discordId || profile?.discord_id || '').trim();
+      if (!/^\d{15,25}$/.test(discordId)) return sendJson(res, 400, { error: 'Conectează contul Discord la profil înainte să trimiți o solicitare.' });
+      const pending = await supabaseRest('staff_leave_requests', `select=id&user_id=eq.${encodeURIComponent(user.id)}&status=eq.pending&limit=1`);
+      if (pending?.length) return sendJson(res, 409, { error: 'Ai deja o solicitare în așteptare.' });
+      const created = await supabaseRest('staff_leave_requests', '', { method: 'POST', prefer: 'return=representation', body: { user_id: user.id, discord_id: discordId, request_type: requestType, starts_at: startsAt.toISOString(), ends_at: endsAt.toISOString(), reason, status: 'pending' } });
+      await writeAudit(user.id, 'staff.leave.submit', null, { requestType, requestId: created?.[0]?.id || null });
+      return sendJson(res, 201, { ok: true, id: created?.[0]?.id || null });
+    }
 
     if (req.method === 'GET' && pathname === '/api/staff/applications/mine') {
       const rows = await supabaseRest('staff_applications', `select=id,application_type,status,payload,submitted_at,reviewed_at,reviewer_note&user_id=eq.${encodeURIComponent(user.id)}&order=submitted_at.desc&limit=5`);
